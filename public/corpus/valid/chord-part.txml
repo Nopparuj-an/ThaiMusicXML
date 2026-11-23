@@ -6,7 +6,7 @@
      sounding carries on. A chord part shares the line and measure grid but is
      exempt from agreeing on beat count, subject only to the ceiling: never
      more items than the measure has beats. -->
-<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.0">
+<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.1">
   <header>
     <title>ลาวดวงเดือน</title>
     <arranger>Example Arranger</arranger>

@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolve } from "../src/resolve.mjs";
-import { NS } from "../../renderer/src/parse.mjs";
+import { NS, VERSION } from "../../renderer/src/parse.mjs";
 
 const corpus = (name) =>
   readFileSync(
@@ -32,6 +32,22 @@ const score = (body, { partAttrs = "", structure = `<section id="s1" name="s1"/>
 
 const num = (f) => f.n / f.d;
 const pitches = (notes) => notes.map((n) => n.rest ? "-" : n.pitch);
+
+test("conversion uses the same best-effort reading for playback order and notes", () => {
+  const warnings = [];
+  const futureVersion = `1.${Number(VERSION.split(".")[1]) + 1}`;
+  const source = score('<line number="1"><measure number="1"><note pitch="ด"/></measure></line>', {
+    structure: '<direction><bpm>90<future-mark>120</future-mark></bpm></direction><section id="s1"/>',
+  }).replace(`${NS}" version="1.0"`, `${NS}" version="${futureVersion}"`);
+  const doc = resolve(source, { warn: (m) => warnings.push(m) });
+
+  assert.equal(doc.playOrder[0].bpm, 90);
+  assert.deepEqual(pitches(doc.unroll("P1").notes), ["ด"]);
+  assert.deepEqual(warnings.map((warning) => warning.split(";")[0]), [
+    `ThaiMusicXML version "${futureVersion}" is newer than supported version "${VERSION}"`,
+    "skipping unsupported <future-mark> inside <bpm>",
+  ]);
+});
 
 test("line-repeat ranges expand nested, in document order", () => {
   const doc = resolve(corpus("line-repeats.txml"));

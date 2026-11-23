@@ -11,12 +11,9 @@
 // renderer draws a section once regardless of how many times it plays. This
 // module adds that layer on top rather than duplicating parse.mjs's XML walk.
 
-import { DOMParser } from "#dom-parser";
-import { parse } from "../../renderer/src/parse.mjs";
+import { NS, parseDocument } from "../../renderer/src/parse.mjs";
 import { isTextPart } from "../../renderer/src/parts.mjs";
 import { frac, add, subtract, compare, ZERO } from "./fraction.mjs";
-
-const NS = "https://thaimusicxml.anan.ovh/ns/1";
 
 const els = (node, name) =>
   Array.from(node.getElementsByTagNameNS(NS, name)).filter((el) => el.parentNode === node);
@@ -68,7 +65,7 @@ function playOrder(structureEl) {
 
   const walk = (node) => {
     for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType !== 1) continue;
+      if (child.namespaceURI !== NS) continue;
       if (child.localName === "repeat") {
         const times = child.hasAttribute("times") ? Number(child.getAttribute("times")) : DEFAULT_TIMES;
         for (let t = 0; t < times; t++) walk(child);
@@ -400,9 +397,8 @@ function resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics = [
 }
 
 export function resolve(source, { warn = () => {} } = {}) {
-  const parsed = parse(source, { warn });
-  const doc = new DOMParser().parseFromString(source, "text/xml");
-  const structureEl = els(doc.documentElement, "structure")[0];
+  const { root, parsed } = parseDocument(source, { warn });
+  const structureEl = els(root, "structure")[0];
   const order = playOrder(structureEl);
   const rangesBySection = Object.fromEntries(
     parsed.sections.map((s) => [s.id, s.lineRepeats]),

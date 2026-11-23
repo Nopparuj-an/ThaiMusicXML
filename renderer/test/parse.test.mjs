@@ -15,9 +15,9 @@ import assert from "node:assert/strict";
 import { parse, NS, VERSION } from "../src/parse.mjs";
 
 /** A one-part score whose section-ref body is written out in full. */
-const score = (body, { partAttrs = "", structure = `<section id="s1" name="s1"/>` } = {}) =>
+const score = (body, { partAttrs = "", structure = `<section id="s1" name="s1"/>`, version = "1.0" } = {}) =>
   `<?xml version="1.0" encoding="UTF-8"?>
-<thai-score xmlns="${NS}" version="1.0">
+<thai-score xmlns="${NS}" version="${version}">
   <header><title>ทดสอบ</title></header>
   <structure>${structure}</structure>
   <ensemble><part id="P1"${partAttrs}/></ensemble>
@@ -43,29 +43,42 @@ test("reports an unsupported namespace instead of crashing", () => {
   });
 });
 
-// The namespace is the compatibility boundary; `version` only tells releases
-// apart inside it. <thai-score>'s conformance rules: a validator "should warn
-// when `version` does not match the namespace it appears in, and must not
-// reject on that alone."
-
-test("a version from another release of a namespace it implements warns and parses", () => {
-  const doc = score("").replace(`${NS}" version="${VERSION}"`, `${NS}" version="1.3"`);
-  const warnings = [];
-
-  const parsed = parse(doc, { warn: (m) => warnings.push(m) });
-
-  assert.equal(parsed.title, "ทดสอบ", "the document is read, not rejected");
-  assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /version "1\.3" does not match "1\.0"/);
+test("older and current v1 releases parse without a version warning", () => {
+  for (const version of ["1.0", VERSION]) {
+    const warnings = [];
+    const parsed = parse(score("", { version }), { warn: (m) => warnings.push(m) });
+    assert.equal(parsed.version, version);
+    assert.deepEqual(warnings, []);
+  }
 });
 
-test("a version mismatch parses even when the caller passes no warn callback", () => {
-  const doc = score("").replace(`${NS}" version="${VERSION}"`, `${NS}" version="1.3"`);
+const futureVersion = `1.${Number(VERSION.split(".")[1]) + 1}`;
+
+test("a newer release warns and reads the supported content", () => {
+  const body = line(1, '<note pitch="ด" future-accent="true"/><future-mark><note pitch="ร"/></future-mark><note pitch="ม"/>');
+  const doc = score(body, { version: futureVersion });
+  const warnings = [];
+  const parsed = parse(doc, { warn: (m) => warnings.push(m) });
+
+  assert.equal(parsed.version, futureVersion);
+  assert.deepEqual(parsed.music.P1.s1.lines[0].measures[0].beats.map((beat) => beat.slots[0].pitch), ["ด", "ม"]);
+  assert.equal(warnings.length, 3);
+  assert.match(warnings[0], /is newer than supported version/);
+  assert.match(warnings[1], /skipping unsupported <future-mark> inside <measure>/);
+  assert.match(warnings[2], /skipping unsupported attribute "future-accent" on <note>/);
   assert.equal(parse(doc).title, "ทดสอบ");
 });
 
+test("a release outside the declared namespace warns and uses the namespace", () => {
+  const warnings = [];
+  const parsed = parse(score("", { version: "2.0" }), { warn: (m) => warnings.push(m) });
+  assert.equal(parsed.namespace, NS);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /does not match the v1 namespace/);
+});
+
 test("rejects a root carrying no version at all, which the attribute being required means", () => {
-  const doc = score("").replace(`${NS}" version="${VERSION}"`, `${NS}"`);
+  const doc = score("").replace(' version="1.0">', ">");
   assert.throws(() => parse(doc), {
     message: "invalid ThaiMusicXML document: <thai-score> has no version",
   });

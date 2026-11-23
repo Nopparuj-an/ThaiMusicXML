@@ -19,7 +19,64 @@ export const NS = "https://thaimusicxml.anan.ovh/ns/1";
 
 /** The release this parser implements. The namespace is the compatibility
  *  boundary; this only tells releases apart inside it. */
-export const VERSION = "1.0";
+export const VERSION = "1.1";
+
+const [major, minor] = VERSION.split(".").map(BigInt);
+
+export function getVersionWarning(version) {
+  if (!version) return null;
+  const match = /^(\d+)\.(\d+)$/.exec(version);
+  if (!match || BigInt(match[1]) !== major)
+    return `ThaiMusicXML version "${version}" does not match the v${major} namespace; reading with v${VERSION} support`;
+  if (BigInt(match[2]) > minor)
+    return `ThaiMusicXML version "${version}" is newer than supported version "${VERSION}"; reading supported content only`;
+  return null;
+}
+
+// Native markup known to this release, including converter-only elements
+// and metadata that neither tool needs to render or play the score.
+const KNOWN_ATTRIBUTES = new Map([
+  ["thai-score", ["version"]],
+  ["header", []], ["title", []], ["composer", []], ["lyricist", []], ["arranger", []],
+  ["tuning", ["reference"]], ["license", []], ["text", ["align"]],
+  ["structure", []], ["annotation", []], ["br", []], ["direction", []],
+  ["nathap", ["value"]], ["chan", ["value"]], ["bpm", []],
+  ["repeat", ["times"]], ["section", ["id", "name"]],
+  ["line-repeat", ["first", "last", "times"]], ["play", ["section"]],
+  ["ensemble", []], ["part", ["id", "type", "stack", "row"]],
+  ["instrument-name", []], ["instrument-short-name", []],
+  ["part-data", ["part"]], ["section-ref", ["section"]], ["ending", ["pass"]],
+  ["line", ["number", "id"]], ["measure", ["number", "id"]],
+  ["note", ["pitch", "sound", "octave", "id"]], ["rest", ["id"]], ["group", ["id"]],
+  ["bow", ["type", "direction"]], ["parenthesis", ["type", "dim", "mute"]],
+  ["link", ["type"]], ["syllable", []], ["chord", []],
+]);
+
+const elements = (node) =>
+  Array.from(node.childNodes).filter((child) => child.namespaceURI === NS);
+
+function skipUnknownMarkup(score, warn) {
+  const skipped = new Set();
+  const pending = [score];
+  while (pending.length) {
+    const parent = pending.pop();
+    const knownAttributes = KNOWN_ATTRIBUTES.get(parent.localName);
+    for (const attribute of Array.from(parent.attributes)) {
+      if (attribute.namespaceURI || knownAttributes.includes(attribute.localName)) continue;
+      skipped.add(`skipping unsupported attribute "${attribute.localName}" on <${parent.localName}>`);
+      parent.removeAttributeNode(attribute);
+    }
+    for (const child of elements(parent)) {
+      if (KNOWN_ATTRIBUTES.has(child.localName)) {
+        pending.push(child);
+      } else {
+        skipped.add(`skipping unsupported <${child.localName}> inside <${parent.localName}>`);
+        parent.removeChild(child);
+      }
+    }
+  }
+  for (const message of skipped) warn(message);
+}
 
 const els = (node, name) =>
   Array.from(node.getElementsByTagNameNS(NS, name)).filter(
@@ -49,8 +106,7 @@ function slot(node) {
   };
 }
 
-const sounds = (node) =>
-  node.nodeType === 1 && (node.localName === "note" || node.localName === "rest");
+const sounds = (node) => node.localName === "note" || node.localName === "rest";
 
 // The zero-duration markers. All three open and close spans the same way, so
 // the walk in resolveSpans() tests membership rather than naming each one.
@@ -87,12 +143,11 @@ const credit = (node) => aligned(node, "center");
 /** A measure's children become beats of one or more slots each. */
 function beats(measure) {
   const out = [];
-  for (const child of Array.from(measure.childNodes)) {
-    if (child.nodeType !== 1) continue;
+  for (const child of elements(measure)) {
     if (child.localName === "group") {
       // <bow>, <parenthesis>, and <link> have zero duration, so they take no
       // slot and do not count toward the group's division of its beat.
-      const slots = Array.from(child.childNodes).filter(sounds).map(slot);
+      const slots = elements(child).filter(sounds).map(slot);
       out.push({ slots, group: true });
     } else if (child.localName === "note" || child.localName === "rest") {
       out.push({ slots: [slot(child)], group: false });
@@ -108,8 +163,7 @@ function beats(measure) {
  */
 function textItems(measure) {
   const out = [];
-  for (const child of Array.from(measure.childNodes)) {
-    if (child.nodeType !== 1) continue;
+  for (const child of elements(measure)) {
     if (child.localName === "syllable") out.push({ kind: "syllable", text: text(child) });
     else if (child.localName === "chord") out.push({ kind: "chord", text: text(child) });
     else if (child.localName === "rest") out.push({ kind: "rest" });
@@ -200,13 +254,11 @@ function resolveSpans(lineEls) {
   lineEls.forEach((lineEl, lineIndex) => {
     els(lineEl, "measure").forEach((measureEl, measureIndex) => {
       let beatIndex = -1;
-      for (const child of Array.from(measureEl.childNodes)) {
-        if (child.nodeType !== 1) continue;
+      for (const child of elements(measureEl)) {
         if (child.localName === "group") {
           beatIndex++;
           let slotIndex = 0;
-          for (const gc of Array.from(child.childNodes)) {
-            if (gc.nodeType !== 1) continue;
+          for (const gc of elements(child)) {
             if (gc.localName === "note" || gc.localName === "rest") {
               noteAt({ lineIndex, measureIndex, beatIndex, slotIndex });
               slotIndex++;
@@ -244,7 +296,12 @@ function parserErrorMessage(doc) {
   return errorEl.textContent.trim().replace(/\s+/g, " ");
 }
 
-export function parse(source, { warn = () => {} } = {}) {
+export function parse(source, options) {
+  return parseDocument(source, options).parsed;
+}
+
+/** Read one DOM for both the score model and the converter's playback order. */
+export function parseDocument(source, { warn = () => {} } = {}) {
   const doc = new DOMParser().parseFromString(source, "text/xml");
   const parseError = parserErrorMessage(doc);
   if (parseError) throw new Error(`the XML is not well-formed: ${parseError}`);
@@ -256,19 +313,14 @@ export function parse(source, { warn = () => {} } = {}) {
     throw new Error(
       `unsupported ThaiMusicXML namespace "${score.namespaceURI ?? ""}"; expected "${NS}"`,
     );
-  // The namespace above is the compatibility boundary, and it matched. `version`
-  // only tells releases apart inside that boundary, so a document from another
-  // release of a namespace this parser implements is readable - it may just use
-  // optional elements added after this parser was written. Per <thai-score>'s
-  // conformance rules, a mismatch warns and must not reject on its own.
-  // The attribute itself is still required, and the RNG demands it non-empty.
   const version = score.getAttribute("version");
   if (version === null || version === "")
     throw new Error("invalid ThaiMusicXML document: <thai-score> has no version");
-  if (version !== VERSION)
-    warn(
-      `ThaiMusicXML version "${version}" does not match "${VERSION}", the current release of this namespace; reading it as "${VERSION}"`,
-    );
+  const versionWarning = getVersionWarning(version);
+  if (versionWarning) {
+    warn(versionWarning);
+    skipUnknownMarkup(score, warn);
+  }
 
   const header = required(score, "header", "thai-score");
   const structureEl = required(score, "structure", "thai-score");
@@ -293,8 +345,7 @@ export function parse(source, { warn = () => {} } = {}) {
   // that decides where it renders.
   const structure = [];
   const collect = (node) => {
-    for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType !== 1) continue;
+    for (const child of elements(node)) {
       if (child.localName === "section")
         structure.push({
           kind: "section",
@@ -380,8 +431,8 @@ export function parse(source, { warn = () => {} } = {}) {
     }
   }
 
-  return {
-    version: score.getAttribute("version"),
+  const parsed = {
+    version,
     namespace: score.namespaceURI,
     title: text(el(header, "title")),
     composer: credit(el(header, "composer")),
@@ -394,4 +445,5 @@ export function parse(source, { warn = () => {} } = {}) {
     structure,
     music,
   };
+  return { root: score, parsed };
 }

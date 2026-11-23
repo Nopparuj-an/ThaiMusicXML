@@ -24,7 +24,7 @@ if (!input) {
 }
 
 await ready();
-const laidOut = layout(parse(readFileSync(input, "utf8")));
+const laidOut = layout(parse(readFileSync(input, "utf8"), { warn: console.warn }));
 const svgs = laidOut.pages.map((page) =>
   draw({ width: laidOut.width, height: laidOut.height, elements: page.elements }),
 );

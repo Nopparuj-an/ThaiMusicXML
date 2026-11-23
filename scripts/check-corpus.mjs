@@ -13,15 +13,15 @@
 // as its directory claims, so it can gate a commit or CI run.
 //
 // The rules implemented here are the "must" statements collected in
-// https://thaimusicxml.anan.ovh/en/v1_0/reference/conformance/
+// https://thaimusicxml.anan.ovh/en/reference/conformance/
 // Warnings are printed but never fail the run.
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { DOMParser } from "@xmldom/xmldom";
+import { NS, getVersionWarning } from "../renderer/src/parse.mjs";
 
-const NS = "https://thaimusicxml.anan.ovh/ns/1";
 const SCHEMA = "public/schema/thaimusicxml-1.x.rng";
 // Every frozen release (thaimusicxml-1.0.rng, ...). The rolling 1.x grammar must
 // accept everything each of them accepts.
@@ -180,12 +180,6 @@ function buildPassCount(structure) {
 // among them does not matter for correctness, only for the order failures
 // print in - run in checkRules() below, in the same order the conformance
 // page collects them.
-
-function checkVersion(score, warn) {
-  const version = score.getAttribute("version");
-  if (version && version !== "1.0")
-    warn(`version="${version}" does not match the expected version 1.0`);
-}
 
 function checkIdsAndReferences(ctx, err) {
   const seenPartIds = new Set();
@@ -645,7 +639,8 @@ function checkRules(doc) {
     return { errors, warnings };
   }
 
-  checkVersion(score, warn);
+  const versionWarning = getVersionWarning(score.getAttribute("version"));
+  if (versionWarning) warn(versionWarning);
 
   const structure = kid(score, "structure");
   const ensemble = kid(score, "ensemble");

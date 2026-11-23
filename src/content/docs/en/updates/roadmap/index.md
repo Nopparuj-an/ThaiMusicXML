@@ -5,7 +5,7 @@ description: "What ThaiMusicXML v1.x covers, what is deliberately out of scope, 
 
 ## ThaiMusicXML v1.x
 
-Work on ThaiMusicXML v1.x focuses on the core score model and tools for reading and rendering scores.
+The [schema and corpus](/en/reference/schema/), SVG renderer, and [MusicXML and MIDI exporters](/en/reference/conversion/) are available today. You can try rendering and exporting scores in the [Playground](/en/playground/).
 
 ### Scope
 
@@ -30,10 +30,8 @@ Use free-form `<annotation>` text for performance details that have no dedicated
 
 ### Next steps
 
-- Continue core development and feature implementation
-- Develop validator and parsers based on the core schema
-- Develop a renderer
-- Gather community feedback
-- Prepare for future versions
+- Expand the corpus with real scores and examples that cover the current limitations.
+- Improve validation, rendering, and export coverage using those examples.
+- Gather feedback from musicians, arrangers, and tool authors.
 
 ---

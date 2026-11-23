@@ -4,7 +4,7 @@
 // ThaiMusicXML -> MusicXML. See reference/conversion in the docs for the
 // mapping policy this implements.
 //
-// v1.0 of this writer always unrolls play order (every pass of every
+// This writer currently unrolls play order (every pass of every
 // repeated section becomes its own plain measures) rather than emitting
 // native repeat barlines and volta endings. The docs describe native
 // encoding as the eventual default; this is a staged interim step so a
@@ -564,8 +564,8 @@ function needsTailMeasure(groups, unrolled, shift) {
  * two the slots land on real note values and nothing is needed; where it is
  * not - five beats, say - the bar can only be written as one tuplet across
  * the whole measure, nested around any <group> tuplets already inside it,
- * which v1.0 does not write. The measure is exported at one eighth per slot
- * instead, so it overruns its own bar. See "MusicXML: rhythm".
+ * which the current exporter does not write. It uses one eighth per slot
+ * instead, changing the length of the bar. See "MusicXML: rhythm".
  *
  * Warned once per measure that hits it, since a reader has to fix the bar by
  * hand and needs to know which one.
@@ -575,7 +575,7 @@ function warnUnevenMeasure(measureSpan, number, groupId, warn) {
   if (!Number.isInteger(beats) || (beats & (beats - 1)) === 0) return;
   warn(
     `measure ${number} of part "${groupId}" has ${beats} beats, which no 2/4 bar divides evenly; ` +
-      `it is written at one eighth per slot and so runs past its own bar. v1.0 does not write a measure-wide tuplet`,
+      `writing one eighth per slot changes the bar length because the exporter does not write measure-wide tuplets`,
   );
 }
 

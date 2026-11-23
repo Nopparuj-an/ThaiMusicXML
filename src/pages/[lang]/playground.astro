@@ -2916,8 +2916,8 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
   function convertAndRenderMusicXml(): void {
     const source = editor.getValue();
     // Warnings about the document itself, raised by parse() before either
-    // converter sees it - a `version` from another release of a namespace this
-    // build implements, say. Grouped apart from the converter targets below
+    // converter sees it, such as a newer ThaiMusicXML release.
+    // Grouped apart from the converter targets below
     // because it says something about the file, not about one export of it.
     const docWarnings: string[] = [];
     const mxmlWarnings: string[] = [];
@@ -2985,7 +2985,9 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
       converterError = err instanceof Error ? err.message : String(err);
       if (currentView === "musicxml") statusEl.textContent = converterError;
       setConverterExportEnabled(false);
-      renderWarnings([]);
+      renderWarnings([
+        { label: t({ en: "Document", th: "เอกสาร" }), warnings: docWarnings },
+      ]);
     }
   }
 

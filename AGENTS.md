@@ -7,6 +7,7 @@ Although confirm English version with the user first before writing Thai.
 
 - Schema is `public/schema/thaimusicxml-1.x.rng` (RELAX NG, rolling: always the latest v1.x; `thaimusicxml-1.0.rng` is frozen and never edited); TreeView in `elements/index.mdx` mirrors the same hierarchy.
 - Conformance rules are prose, in ## Conformance sections on the relevant element page. The grammar covers what it can; the rest live in `scripts/check-corpus.mjs`, run over `public/corpus/` by `npm run check:corpus`.
+- Keep `VERSION` and the known markup in `renderer/src/parse.mjs` in sync with the release the reader implements. The converter shares that reader, and the corpus checker shares its version warning separately from schema validation.
 - `astro check` does not support the installed TypeScript 7; use `pnpm run build` to verify the build. This does not replace type checking.
 - Docs are versioned: the root is the latest, older versions are frozen archives under `<locale>/<version>/`. Never edit an archive to carry new work. Releasing and archiving: see `RELEASING.md` (`pnpm run archive:version`); `npm run check:versions` verifies the archives.
 - After editing docs, run `npm run check:links`. It resolves every internal link and `#anchor`, including the TreeView slugs, and exits non-zero on a break.
@@ -18,7 +19,7 @@ Although confirm English version with the user first before writing Thai.
 - A measure is the fixed time unit. Every part agrees on beat count per measure.
 - Beats align vertically across parts. Cell width divides by the summed maximum subdivision per beat across all parts, not evenly by beat.
 - One `<bpm>` beat is half a measure. Every measure lasts the same time whatever its beat count, and tempo is independent of ชั้น.
-- Thai instruments have no notated sustain. A rest is no attack, not silence.
+- In an instrumental part, a rest fills a slot with no written note. Thai notation leaves it to the musician to continue or stop the previous sound.
 
 ## Where a statement goes
 

@@ -72,13 +72,13 @@ UTF-8 matters more here than in most formats, since `pitch` values and instrumen
 
 ## Which one a processor dispatches on
 
-The namespace URI, not `version`.
+A processor uses the namespace URI to decide whether it can read the document.
 
-The URI names a compatibility boundary rather than a release. It changes when documents stop being readable by processors written for the version before it, and holds still otherwise, so a URI a processor already knows is a promise that it can read what follows.
+Each pre-1.0 release had its own namespace. Starting with 1.0, the namespace identifies the major version. All v1.x releases use `https://thaimusicxml.anan.ovh/ns/1`.
 
-Where that boundary falls follows semantic versioning. Through 0.x any release may break the one before it, so each carries its own URI: `https://thaimusicxml.anan.ovh/ns/0.1`, then `https://thaimusicxml.anan.ovh/ns/0.2`. From 1.0 the URI carries the major version alone, so `https://thaimusicxml.anan.ovh/ns/1` serves 1.0, 1.1 and 1.2 alike and only 2.0 mints a new one. Adding an optional element in a minor release then leaves the tools that already exist working.
+A processor that implements v1.1 reads v1.0 and v1.1 without a version warning. If it encounters `version="1.2"` in the same namespace, it warns and reads what it supports. The renderer and converter also report unfamiliar ThaiMusicXML elements and attributes they skip.
 
-`version` tells releases apart inside a boundary. A processor written for 1.0 that meets `version="1.3"` knows it may run into optional elements added after it was written, which is a reason to warn and carry on rather than stop. Through 0.x it says nothing the namespace has not already said, so a document in the 0.1 namespace carrying `version="0.2"` is read as 0.1 and draws a warning. The namespace is the part that was promised to change.
+A schema check is separate. A frozen v1.0 schema can reject elements added in v1.1 even though those elements use the same namespace. For current markup, use the [rolling v1.x schema](/en/reference/schema/).
 
 ## Notes
 
@@ -89,6 +89,6 @@ Where that boundary falls follows semantic versioning. Through 0.x any release m
 
 - `<thai-score>` must be the single root element, carrying both `version` and the ThaiMusicXML namespace.
 - A processor must reject a document whose root is in a namespace it does not implement.
-- Validators should warn when `version` does not match the namespace it appears in, and must not reject on that alone.
+- Processors should warn if `version` is newer than the release they implement or does not match the namespace. They must not reject the document based on the version value alone.
 - A foreign-namespace extension element after the last `<part-data>` must declare a real namespace, neither ThaiMusicXML's own nor no namespace at all.
 - A processor must preserve an extension element it does not recognize, unchanged, across a round trip, and must not let one affect how the document renders or plays.

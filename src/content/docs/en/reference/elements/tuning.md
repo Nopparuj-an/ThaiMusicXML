@@ -41,8 +41,9 @@ Tuning practice is wider than four values, and pinning the set now would reject 
 
 ## Notes
 
-- Thai tuning divides the octave into seven near-equal steps, so no Western key matches it exactly. The `c-major` and `bb-major` values name the closest practical mapping, not an identity.
-- `<tuning>` is optional. A score meant only for reading, or one whose tuning is not known, can leave it out.
+- ThaiMusicXML uses seven equal divisions of the octave (7-TET) as its default tuning model. Tuning in Thai music varies in practice. John Garzoli discusses why the equal-step model does not account for all of that variation. [The Myth of Equidistance in Thai Tuning](https://www.oldaawmjournal.iftawm.org/articles/2015b/Garzoli_AAWM_Vol_4_2.html)
+- For MusicXML and MIDI, references such as `c-major` and `bb-major` map the seven degrees to a major scale in 12-TET. The resulting intervals approximate the default model. See [Pitch in conversion](/en/reference/conversion/#pitch).
+- `<tuning>` is optional. You can omit it when the tuning is unknown or the score is only for reading.
 
 ## Conformance
 

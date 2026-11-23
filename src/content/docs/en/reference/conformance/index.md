@@ -284,7 +284,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 ### Document shape
 
 - `<thai-score>` must be the single root element, carrying `version` and the namespace.
-- A processor must reject a document whose root is in a namespace it does not implement. The namespace URI names the compatibility boundary: through 0.x each release carries its own, and from 1.0 the URI carries the major version alone. `version` tells releases apart within a boundary and is informational to a processor that already understands the namespace, so a mismatch between the two draws a warning rather than a rejection.
+- A processor must reject a document whose root uses an unsupported namespace. Within a supported namespace, it should warn if `version` is newer than the release it implements or does not match the namespace. It must not reject the document based on that value alone. See [`<thai-score>`](/en/reference/elements/thai-score/#which-one-a-processor-dispatches-on).
 - Its children appear in order: `<header>`, `<structure>`, `<ensemble>`, one or more `<part-data>`, then zero or more [foreign-namespace extension elements](#foreign-namespace-extensions).
 - `<structure>` and `<repeat>` take `<annotation>`, `<br>`, `<direction>`, `<section>`, `<play>`, and `<repeat>`, in any order.
 - `<header>` must contain exactly one `<title>`. Everything else in the header is optional, and `<tuning>` and `<license>` appear at most once each.
@@ -326,8 +326,8 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 :::caution[Accepted, but a validator should warn]
 
 ```xml
-<!-- accepted with a warning by a validator that understands v1 but does not recognize release 1.3 -->
-<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.3">
+<!-- accepted with a warning by a processor that supports v1.1 -->
+<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.2">
   ...
 </thai-score>
 ```

@@ -559,7 +559,7 @@ test("--no-lyrics disables lyric export entirely", () => {
 test("a measure whose beat count no 2/4 bar divides evenly warns, naming the measure", () => {
   // Every measure lasts two bpm beats whatever its beat count, so a five-beat
   // measure has to fill the same 2/4 bar as its four-beat neighbours. That
-  // needs a measure-wide tuplet, which v1.0 does not write - so it warns
+  // needs a measure-wide tuplet, which the exporter does not write - so it warns
   // rather than emitting a bar that silently plays a quarter too long.
   const doc = resolve(
     score(
