@@ -49,13 +49,13 @@ When music reaches registers that the Thai modifiers cannot express cleanly, the
 
 ## Rests
 
-A `<rest>` takes one beat, the same as a `<note>`. It means the instrument strikes nothing new on that beat. As page 3 explained, Thai instruments have no notated sustain: a rest is not silence, it is an absence of attack. A note left ringing under a rest is the instrument behaving normally.
+A `<rest>` takes one beat in a measure, just like a `<note>`. It leaves the slot without a written note. How long the previous sound continues depends on the performance.
 
 ```xml
 <rest/>
 ```
 
-A rest is self-closing with no attributes. Every beat in a measure is either a `<note>`, a `<rest>`, or a `<group>`.
+A rest is self-closing and can carry an optional `id`. Each beat in a notated measure is a `<note>`, `<rest>`, or `<group>`.
 
 ## Unpitched parts
 

@@ -11,7 +11,7 @@ The `<chord>` element holds one chord symbol.
 
 ## Content
 
-Text, written the way it should print: `Am`, `G7`, `C/E`. Nothing parses it. v1.0 records the symbol the arranger typed and leaves root, quality, and bass note to whoever reads the page, which is also why no processor can transpose a chord part, search it by quality, or tell a typo from an unusual spelling.
+Write the chord symbol as you want it to appear, for example `Am`, `G7`, or `C/E`. ThaiMusicXML stores the symbol as text. A processor would have to parse the text to identify its root, quality, or bass note for tasks such as transposing, searching by quality, or checking the spelling.
 
 Thai classical music is not built on a harmonic scheme, and a chord part does not give it one. It is for the arrangements that already have one: a piece scored for voice and guitar, a เพลงไทยสากล lead sheet, a teaching copy that writes the accompaniment down instead of leaving it to whoever is playing.
 
@@ -59,7 +59,7 @@ A leading rest changes nothing, since the run is flush right already. It is the 
 
 A chord part records changes rather than a chord per beat. A measure with no children at all means no change: whatever was last written carries on through it, and nothing prints. A `<rest>` says the same thing about a single beat.
 
-This is where a chord row parts company with a lyric row. A rest in a lyric row is เอื้อน, something the singer is doing. A rest in a chord row is spacing and nothing more.
+A rest in a chord part reserves a beat for spacing. In a lyric part, a rest leaves room for the singer to continue the previous vowel.
 
 ## Counting against the music
 

@@ -1,9 +1,9 @@
 ---
 title: <parenthesis>
-description: "Marks a span of notes and rests as cued rather than played, where the part waits for another instrument to carry the passage."
+description: "Marks a cued passage for a part that waits while another instrument leads."
 ---
 
-The `<parenthesis>` element marks a span of sibling [`<note>`](/en/reference/elements/note/) and [`<rest>`](/en/reference/elements/rest/) elements as cued, not played: the part waits for another instrument in a leader/follower relationship to carry that passage.
+The `<parenthesis>` element marks a cued passage made up of sibling [`<note>`](/en/reference/elements/note/) and [`<rest>`](/en/reference/elements/rest/) elements. It marks where another instrument leads while this part waits.
 
 ## Parent
 

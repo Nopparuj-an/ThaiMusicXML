@@ -11,27 +11,27 @@ The `<bpm>` element sets the tempo in beats per minute.
 
 ## The unit being counted
 
-One bpm beat is **half a measure**. A measure is two bpm beats, so at `<bpm>90</bpm>` the score plays forty-five measures a minute whatever those measures hold.
+One bpm beat is **half a measure**. At `<bpm>90</bpm>`, two bpm beats per measure give a rate of forty-five measures per minute.
 
-The unit is the measure rather than the note slot because the measure is what holds still. Every part agrees on how many beats a measure has (see [`<measure>`](/en/reference/elements/measure/#beats)), but that count is a property of the measure, not of the piece: a measure of five beats and a measure of four take the same time, and the five share it out among more slots. Tying the tempo to the slot instead would make the five-beat measure a quarter longer than its neighbours, which is not what a ห้อง is.
+At a fixed tempo, every measure lasts the same amount of time. All notated parts agree on the beat count within each [measure](/en/reference/elements/measure/#beats), and that count can vary from one measure to the next. A five-beat measure divides the same time into more slots than a four-beat measure. If the slots all lasted the same time, the five-beat measure would last a quarter longer.
 
-The half is there because a measure is not the pulse either. Tapping once per measure gives half the number a musician would call the tempo, and tapping every slot of a four-slot measure gives twice it. Half a measure is the unit that lands on the scale people actually name, and in the common four-beat measure it is exactly two note slots.
+Half a measure matches the pulse musicians typically count. Tapping once per measure gives half that rate. Tapping every slot in a four-beat measure gives twice the rate. In that common four-beat measure, one bpm beat lasts two slots.
 
 ## Walking the slots
 
-In a measure of `b` beats, one slot lasts `60 / (bpm × b) × 2` seconds - the measure's own two bpm beats divided among its slots. The usual four-beat measure puts that at `30 / bpm` per slot, a third of a second at `<bpm>90</bpm>`.
+In a measure of `b` beats, divide the duration of two bpm beats by `b`. Each slot lasts `60 / (bpm × b) × 2` seconds. In a four-beat measure that works out to `30 / bpm` seconds per slot, or one third of a second at `<bpm>90</bpm>`.
 
-Attacks fall a uniform slot apart within a measure unless a [`<group>`](/en/reference/elements/group/) intervenes, so a player walks that measure's slots at its own interval and subdivides each group backwards inside one of them. Beat `n` arrives `n` slots from the measure's leading edge, which puts the measure's last note on its closing boundary. See [Where the children fall](/en/reference/elements/group/#where-the-children-fall).
+Notes and rests fall at evenly spaced positions within a measure. A [`<group>`](/en/reference/elements/group/) subdivides its slot, counting back from the end of the beat. Beat `n` falls `n` slots after the start of the measure, so the final beat lands on the closing boundary. See [Where the children fall](/en/reference/elements/group/#where-the-children-fall).
 
-A measure whose beat count differs from its neighbours' is where the two readings come apart, and it is worth being exact about: the measure keeps its length and its slots run faster. Four measures of four beats and one of five, at `<bpm>60</bpm>`, take ten seconds together - two seconds each - not ten and a half.
+At `<bpm>60</bpm>`, every measure takes two seconds. Four four-beat measures and one five-beat measure take ten seconds in all. The slots in the five-beat measure are shorter.
 
-One consequence of arrivals falling at the end of their slots: a piece's first note sounds one slot after nominal zero rather than at it, that slot being its own measure's. Nothing in a ThaiMusicXML file sits on an absolute timeline, so the offset costs nothing and a player may simply start at the first note. It matters only when synchronizing against an external clock, where the leading edge of the first measure is the reference and the first note is one slot later.
+A plain note in the first slot sounds at the end of that slot. ThaiMusicXML has no absolute timeline, so a player may start at the first note. When synchronizing with an external clock, use the start of the first measure as time zero. A plain note in its first slot then sounds one slot later.
 
 ## Relationship to ชั้น
 
 Tempo and [`<chan>`](/en/reference/elements/chan/) are independent. Changing ชั้น at a fixed `<bpm>` does not speed the music up or slow it down.
 
-The bpm beat is fixed at half a measure whatever the ชั้น, and expanding a piece to a higher ชั้น spreads the melody over more measures rather than packing more beats into each one, so the notes keep their rate through the change. What moves is the ฉิ่ง. Going from ชั้นเดียว to สองชั้น stretches the melody over twice as many measures, and the ฉิ่ง cycle stretches with it, so the strokes arrive half as often. The song plays at the same speed with a sparser cycle underneath it.
+At the same tempo, expanding a melody to a higher ชั้น spreads it over more measures. For example, going from ชั้นเดียว to สองชั้น doubles the number of measures in the melody and doubles the length of the ฉิ่ง cycle. The notes keep the same rate, while the ฉิ่ง strokes come half as often.
 
 ## Content
 
@@ -43,7 +43,7 @@ Integer.
 <bpm>90</bpm>
 ```
 
-Ninety pulses a minute, so forty-five measures a minute. At the usual four beats to the measure that is 180 note slots a minute; a measure of five beats in the same score still takes its 1.33 seconds, fitting five slots into them.
+At ninety bpm, forty-five four-beat measures give 180 note slots per minute. A five-beat measure in the same score fits five slots into the same 1.33 seconds.
 
 ## Conformance
 
@@ -52,4 +52,4 @@ Ninety pulses a minute, so forty-five measures a minute. At the usual four beats
 
 ## Rendering
 
-Tempo is not conventionally printed on a Thai score. The value is carried for players and editors to read. See [The title band](/en/reference/rendering/#the-title-band).
+Thai scores conventionally leave the tempo off the page. Players and editors can read the value from the file. See [The title band](/en/reference/rendering/#the-title-band).

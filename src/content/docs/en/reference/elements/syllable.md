@@ -47,11 +47,11 @@ A [chord part](/en/reference/elements/chord/) is exempt in the same way but coun
 
 ## เอื้อน and gaps
 
-A [`<rest>`](/en/reference/elements/rest/) in a lyric measure means no new syllable begins on that beat. Whatever vowel is already being sung carries on, which is เอื้อน, and it is the same reading a rest has in an instrumental part: no new attack, not silence.
+A [`<rest>`](/en/reference/elements/rest/) in a lyric measure leaves that beat without a new syllable. The singer can continue the previous vowel as เอื้อน.
 
 Rests count as items. A measure of three syllables and one rest has four items and aligns; drop the rest and the same three syllables center instead. A measure with no children at all is a measure where nothing is sung.
 
-ThaiMusicXML v1.0 has no dedicated marker for เอื้อน beyond this. The rests say where it falls and how long it runs, and an arranger who wants it named on the page writes an [`<annotation>`](/en/reference/elements/annotation/).
+The rests show which slots have no new syllable. ThaiMusicXML v1.x has no dedicated marker for เอื้อน. To name it on the score, write an [`<annotation>`](/en/reference/elements/annotation/).
 
 ## Conformance
 

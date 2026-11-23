@@ -78,7 +78,7 @@ A group says how a beat divides, and nothing more. To mark a run of notes as one
 ## Conformance
 
 - A `<group>` must contain at least two `<note>` or `<rest>` children.
-- A `<group>` must not contain a nested `<group>`. Subdivisions in ThaiMusicXML v1.0 go one level deep.
+- A `<group>` must not contain a nested `<group>`. Subdivisions in ThaiMusicXML v1.x go one level deep.
 - `<bow>`, `<parenthesis>`, and `<link>` markers inside a `<group>` do not count toward the equal division of its beat.
 - `id`, when present, must be unique among all `<group>` elements in the document.
 

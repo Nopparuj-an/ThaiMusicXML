@@ -39,7 +39,7 @@ All `<section-ref>` elements referencing the same `<section>` must agree on thre
 
 A [lyric part](/en/reference/elements/part/#part-types) is bound by the first two counts and exempt from the third. It shares the line and measure grid like everything else, but its measures hold as many items as the words need rather than one per beat, so there is no beat count to compare. A lyric part also takes no part in the comparison for other parts: a four-beat measure stays a four-beat measure whatever the lyric row above it contains.
 
-A [chord part](/en/reference/elements/chord/) has the same exemption, with one string attached. It contributes nothing to the beat count either, but its own item count is read against the count the notated parts settled on and must not exceed it, since every chord symbol claims a beat. See [`<chord>`](/en/reference/elements/chord/#counting-against-the-music).
+A [chord part](/en/reference/elements/chord/) also leaves the beat count to the notated parts. Each chord measure must fit within that count because each item occupies one beat. See [Counting against the music](/en/reference/elements/chord/#counting-against-the-music).
 
 Within a measure, how a part fills its beats is its own business. A measure's beat count is the number of its `<note>`, `<rest>`, and `<group>` children, so one part may play four notes where another plays a note, two rests, and a `<group>` of three. All four still add up to four beats. See [`<measure>`](/en/reference/elements/measure/#beats).
 

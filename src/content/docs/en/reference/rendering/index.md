@@ -44,8 +44,6 @@ A [`<line>`](/en/reference/elements/line/) renders as a row of cells, one cell p
 
 Every cell in the score is the same width. Set it once: take the page width, subtract the side margins, divide what is left by eight. Because the width never varies, measures line up in columns down the whole page regardless of what any individual line contains.
 
-Two things follow from a fixed width, and both matter.
-
 A line with fewer than eight measures does not stretch to fill the row. It renders left-aligned, and the ruling stops after its last measure, so a four-measure line occupies the left half of the row and leaves the right half blank.
 
 A measure with more symbols in it does not get a wider cell. The symbols pack closer together instead.
@@ -68,9 +66,9 @@ A four-beat measure where one beat carries a group of two is divided into five. 
 
 A beat arrives on its last slot rather than its first, so the shares a beat is given are the run-up to it and every part's note for that beat lands together at the far end of them. See [`<group>`](/en/reference/elements/group/#where-the-children-fall), which is where that rule is stated.
 
-A part playing one note where another plays a group of two puts that note level with the group's _second_ symbol, not its first. The measure's last note sits at the cell's right-hand edge, and the measure reads backwards from there toward the ลูกตก it arrives on.
+A single note aligns with the second symbol in a two-note group on the same beat. The final beat of the measure lands at the cell's right edge, where the ลูกตก belongs.
 
-This is the deepest difference between laying out a Thai score and laying out a Western one. An engraver who anchors beats to their onset will produce a grid that looks nearly right and lines the wrong notes up.
+Placing notes at the start of each beat would align the single note with the first symbol of the group.
 
 ### Two parts subdividing one beat differently
 
@@ -90,7 +88,7 @@ A `<note>` in an unpitched part renders its `sound` string verbatim, whatever th
 
 A `<rest>` renders as a hyphen.
 
-How thoroughly rests are printed is a house style choice, and printed scores differ. Some print a hyphen for every rest in every part. Others print them only in the part carrying the melody in that measure, leaving the following part's rests as blank space. Both are conventional and a renderer may offer either. The markup does not change either way: a `<rest>` records that no attack happens on that beat, not how the page shows it.
+Some editions print a hyphen for every instrumental rest. Others print hyphens only in the part carrying the melody in that measure and leave the other parts' rests blank. A renderer may offer either style.
 
 ### Octave marks
 
@@ -116,7 +114,7 @@ Lyric rows take no part in the [subdivision count](#inside-a-measure). That coun
 
 That has a consequence worth planning for: a syllable is several times wider than a pitch letter, and nothing widens the cell to help. The items pack closer together, the way symbols do everywhere else in the grid. A renderer may also set the lyric row in a smaller size than the notated rows to buy the room back.
 
-A `<rest>` in a lyric row prints as blank space rather than as the hyphen it takes in a notated part. A hyphen between two syllables reads as a broken word, which is not what the rest means. It means no new syllable starts there and the vowel already sounding carries on, which is เอื้อน.
+A `<rest>` in a lyric row prints as blank space. A hyphen between syllables would suggest a split word.
 
 ### Words that do not fit
 
@@ -254,7 +252,7 @@ The curve carries no timing information either way: the notes already describe t
 
 Find the two notes the curve reaches by reading the whole stack at once, not one row at a time. Collect every note the instrument sounds inside the span, ignoring rests, and take the first and the last. In the row that wrote the span, that is the notes between its two markers. In the instrument's other rows, it is every note they play in the beats the span covers. A slot in one row names no position in another, since one row may divide a beat in two where another divides it in three, so the beat is as fine as the correspondence goes.
 
-Where an upper row plays `- ซ ล` against a lower row's `ฟ - -`, the instrument sounds ฟ ซ ล, so the curve runs from ฟ to ล even though neither row holds both ends of it. Anchoring instead to the edges of each beat would catch the rests sitting there and draw the curve backwards between two silences.
+With `- ซ ล` above `ฟ - -`, draw the curve from ฟ to ล. The first and last written notes are in different rows. Anchoring to the beat edges would attach the curve to the rests instead.
 
 The two notes settle which way it turns. A run ending higher up the page than it began leaves the first note at that letter's upper left, rises, and comes in flat above the last one. A run ending lower leaves at the upper right, runs flat, and turns down onto the last note. Either way the curve arches over the notes it spans rather than cutting between them, and it steps off the first note by about half a letter so it starts at the corner rather than on top of it.
 

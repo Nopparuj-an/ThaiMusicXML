@@ -1,25 +1,25 @@
 ---
 title: <rest>
-description: "One beat on which the instrument plays nothing new. Thai instruments have no notated sustain, so a rest is no attack rather than silence."
+description: "A slot with no written note. In an instrumental part, the musician decides whether to continue or stop the preceding sound."
 ---
 
-The `<rest>` element occupies one beat on which the instrument plays nothing new.
+A `<rest>` takes one beat in a measure or one subdivision within a group. In an instrumental part, it leaves that slot without a written note.
 
-Thai instruments have no notated sustain. A `<rest>` means only that no note is struck, plucked, or bowed on that beat. Whatever the instrument was already sounding carries on according to its own physical decay: a ฆ้อง keeps ringing, a ระนาด damps quickly. The notation does not distinguish the two, and neither does this element.
+Thai notation has no dedicated mark for sustaining a note or specifying when it ends. Over one or more rests, the musician may let the previous sound ring, keep playing the same note, or stop. The timing is part of the musician's interpretation.
 
 ## Parent
 
 [`<measure>`](/en/reference/elements/measure/) or [`<group>`](/en/reference/elements/group/)
 
-A `<measure>` in a [lyric part](/en/reference/elements/part/#part-types) takes `<rest>` too, where it means no new syllable begins. The vowel already being sung carries on, which is เอื้อน, and it is the same reading as above: no new attack, not silence. See [`<syllable>`](/en/reference/elements/syllable/#เอื้อน-and-gaps).
+In a [lyric part](/en/reference/elements/part/#part-types), a `<rest>` in a `<measure>` means no new syllable starts on that beat. The singer can continue the vowel already sounding, a practice called เอื้อน. See [`<syllable>`](/en/reference/elements/syllable/#เอื้อน-and-gaps).
 
-A `<measure>` in a chord part takes `<rest>` as well, and there it is the one place the element is only spacing. It holds a beat so that the symbols beside it land where the arranger wants them, and prints nothing. See [`<chord>`](/en/reference/elements/chord/#counting).
+In a chord part, a `<rest>` in a `<measure>` reserves a beat so chord symbols fall where the arranger wants them. The reserved beat shows no symbol. See [`<chord>`](/en/reference/elements/chord/#counting).
 
 ## Attributes
 
 | Attribute | Required | Type | Description |
 |-----------|----------|------|-------------|
-| `id` | No | token | Optional identifier, unique among all `<rest>` elements in the document. Exists for a [foreign-namespace extension](/en/reference/elements/thai-score/#extensions) to reference; ThaiMusicXML itself does not use it. |
+| `id` | No | token | Optional identifier for [foreign-namespace extensions](/en/reference/elements/thai-score/#extensions) to reference. ThaiMusicXML assigns it no meaning beyond identification. Each identifier is unique among the document's `<rest>` elements. |
 
 ## Example
 
@@ -34,5 +34,5 @@ A `<measure>` in a chord part takes `<rest>` as well, and there it is the one pl
 ## Notes
 
 - Self-closing element, with an optional `id`.
-- Each `<rest/>` occupies one beat, the same as a `<note>` in the same position. Inside a [`<group>`](/en/reference/elements/group/) it takes an equal share of the group's single beat.
+- A `<rest/>` takes the same time as a `<note>` in the same position. Inside a [`<group>`](/en/reference/elements/group/), it takes an equal share of the group's beat.
 - A rest prints as a hyphen, though some notation styles leave it blank in a part that is not carrying the melody. See [Inside a measure](/en/reference/rendering/#inside-a-measure).

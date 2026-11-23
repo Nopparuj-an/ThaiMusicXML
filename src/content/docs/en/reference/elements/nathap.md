@@ -29,7 +29,7 @@ The `<nathap>` element names the หน้าทับ the music is set against.
 | `เขมร` | หน้าทับ สำเนียงเขมร |
 | `มอญ` | หน้าทับ สำเนียงมอญ |
 
-An enumeration is not fixed in v1.0 because the repertoire of cycles is larger than any list that could be settled now, and a closed set would reject valid scores. Writing an unrecognized value is legal; a validator warns rather than rejects, so that a typo in a known name still surfaces.
+The list of names is open so an arranger can record a หน้าทับ outside the recommendations. A validator should warn about an unfamiliar value. The warning also helps catch misspelled names.
 
 ## Example
 
@@ -43,9 +43,9 @@ An enumeration is not fixed in v1.0 because the repertoire of cycles is larger t
 
 ## What it does
 
-Nothing, in v1.0. `<nathap>` records which cycle the piece is set against and carries it to whatever reads the file. There is no structured representation of the cycle itself, so the strokes are not derivable from this element and a player cannot sound them from it.
+`<nathap>` names the rhythmic cycle. It supplies no sequence of strokes for playback.
 
-Where a percussion part is actually written out, it is written out: an ordinary [`<part type="unpitched">`](/en/reference/elements/part/#part-types) with `sound` codes, the same as any other instrument. `<nathap>` names what that part is playing; it does not generate it. What a playback engine chooses to do with the name is its own business.
+To specify what the percussionist plays, write the strokes as `sound` codes in a [`<part type="unpitched">`](/en/reference/elements/part/#part-types). Players can use the cycle name if they recognize it.
 
 Like [`<chan>`](/en/reference/elements/chan/), it is metadata for files, editors, and players rather than something the page shows. A score that prints `หน้าทับปรบไก่` above the grid does so because the arranger wrote it into an [`<annotation>`](/en/reference/elements/annotation/).
 

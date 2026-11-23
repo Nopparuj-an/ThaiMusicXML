@@ -13,28 +13,30 @@ Every part in a score agrees on how many beats each measure has. In the ลา�
 
 A measure's beat count is simply the number of its `<note>`, `<rest>`, and `<group>` children. There is no time signature or division count to set.
 
-## A note has no duration
+## The note slot sets the timing
 
-In Western notation a quarter note and a half note differ in written length. In ThaiMusicXML every note occupies exactly one slot, and the slot is the duration. There is no `<duration>` element and no `<divisions>` system. A note sounds, and the next slot arrives.
+In Western notation a quarter note and a half note differ in written length. In ThaiMusicXML each `<note>` occupies one slot in a measure or one subdivision of a group. The slot tells you when the note sounds. The performer decides how long the sound continues.
 
-This makes the grid simple: count the children of a measure and you know its shape.
+ThaiMusicXML has no `<duration>` or `<divisions>` element.
 
-## A rest is no attack, not silence
+## What a rest leaves to the musician
 
-A `<rest>` means the instrument strikes nothing new on that beat. It does not mean silence. Thai instruments have no notated sustain: a Ranat Ek bar left ringing under a following rest is the instrument behaving, not a notation decision. The format trusts the instrument.
+A `<rest>` fills a slot with no written note. If rests follow a note, the musician can let it ring, keep playing it, or stop. Thai notation has no dedicated sustain mark, so the score leaves the timing of that choice open.
 
-## A beat arrives on its last slot
+## ลูกตก lands at the end of the measure
 
-In Western music (and MusicXML), a beat is anchored to its leading edge: the downbeat is where the note starts. ThaiMusicXML works the other way around. A beat's position is where it ends. The notes before it lead up to it, and the last note in the group lands on the beat itself.
+In Western notation and MusicXML, the downbeat is the first beat of the measure.
 
-Reading four slots left to right:
+In ThaiMusicXML, the measure leads up to its last beat. That's where the ลูกตก lands.
+
+Read the four slots from left to right.
 
 ```
 slot 1   slot 2   slot 3   slot 4
-                   ········ beat 4 arrives here
+                            X  beat 4 lands here
 ```
 
-This is the most significant difference from Western notation in the format, and it governs how [groups](/en/reference/elements/group/) subdivide a beat. Page 5 covers subdivision in detail.
+This also determines how [groups](/en/reference/elements/group/) subdivide a beat. See [Beats and subdivision](/en/tutorial/5-beats_and_subdivision/) for examples.
 
 ## ชั้น is not tempo
 
@@ -56,17 +58,17 @@ This is a deliberate difference from MusicXML, where the renderer derives much o
 
 | MusicXML | ThaiMusicXML | Notes |
 | --- | --- | --- |
-| `<duration>`, `<divisions>` | No counterpart | Notes have no written duration. Each occupies one slot. |
-| `<tie>` | No counterpart | Thai instruments have no notated sustain. A note ringing under a rest is the instrument, not a tie. |
+| `<duration>`, `<divisions>` | No counterpart | The slot gives each note its position in time. |
+| `<tie>` | No counterpart | Thai notation leaves the duration of a note to the musician. |
 | `<part-list>` | `<ensemble>` | Lists parts with `<part>` elements. |
 | Partwise / timewise | No equivalent | There is one arrangement, not two layouts of the same data. |
 | `<time>` | No counterpart | Beat count is the number of children in a measure. |
-| `<note type="quarter">` | No counterpart | Every note is one slot. There are no note types. |
+| `<note type="quarter">` | No counterpart | A note takes one slot. A group subdivides a beat. |
 
 ---
 
 Next, see [Notes, rests, and octaves](/en/tutorial/4-notes_and_octaves/) for the full pitch table and how octaves work.
 
 :::note[Concepts introduced]
-[Measure as fixed time unit](/en/reference/elements/measure/), [beat arrives on its last slot](/en/reference/elements/group/#where-the-children-fall), [rest is no attack](/en/reference/elements/rest/), [ชั้น is not tempo](/en/reference/elements/chan/), [one bpm beat is half a measure](/en/reference/elements/bpm/), [renderer shows what the arranger typed](/en/reference/rendering/)
+[Measure as fixed time unit](/en/reference/elements/measure/), [beat arrives on its last slot](/en/reference/elements/group/#where-the-children-fall), [rests](/en/reference/elements/rest/), [ชั้น is not tempo](/en/reference/elements/chan/), [one bpm beat is half a measure](/en/reference/elements/bpm/), [renderer shows what the arranger typed](/en/reference/rendering/)
 :::

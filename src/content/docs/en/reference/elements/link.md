@@ -33,7 +33,7 @@ On an instrument notated across several rows (see [`<part>`](/en/reference/eleme
 
 Which notes it reaches follows from that. In the row that wrote the span, it is the notes between the two markers. In the instrument's other notated rows, it is every note they play in the beats the span covers. The two rules differ because the rows only correspond so far: parts agree on beat count within a measure (see [`<section-ref>`](/en/reference/elements/section-ref/#conformance)), but one row may divide a beat in two where another divides it in three, so a slot in one row names no position at all in the next. The beat is the finest unit they share.
 
-Rests are skipped throughout, since [a rest is no attack](/en/reference/elements/rest/) and there is nothing there for a gesture to reach.
+Use only written notes to find the ends of the curve. Skip [rests](/en/reference/elements/rest/) even if the musician continues the previous sound through them.
 
 Both markers always sit in the same part, the same as a `<bow>`. It is the curve's reach that crosses rows, not the span itself, and the reach is enough: a span written in the upper row and covering two beats already draws a curve that can begin on a note in the lowest row and end on one in the upper, because its ends are found by reading the whole stack over those beats. A `type="start"` in one row and a `type="stop"` in another are two dangling markers rather than a span, and neither draws anything.
 
@@ -94,7 +94,7 @@ Both markers always sit in the same part, the same as a `<bow>`. It is the curve
 ## Notes
 
 - A link and a [`<bow>`](/en/reference/elements/bow/) are matched independently, so one may open inside the other. A gesture that is also bowed is an ordinary thing to write.
-- On a stack of three rows the curve reaches all of them. A gesture that needs to reach one specific row and not another cannot say so in v1.0, and neither can one that covers different beats in different rows: the span has one extent, and every row is read over it.
+- On a stack of three rows the curve reaches all of them. A gesture that needs to reach one specific row and not another cannot say so in v1.x, and neither can one that covers different beats in different rows: the span has one extent, and every row is read over it.
 
 ## Rendering
 

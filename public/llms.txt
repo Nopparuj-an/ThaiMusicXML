@@ -15,7 +15,7 @@ page; swap `/en/` for `/th/` for the Thai translation.
 ## Getting started
 
 - [ThaiMusicXML](https://thaimusicxml.anan.ovh/en/): An open, royalty-free XML format for Thai traditional music (เพลงไทยเดิม). Records the 7-tone scale ด ร ม ฟ ซ ล ท, the beat grid, and what a musician reads.
-- [ThaiMusicXML v1.1](https://thaimusicxml.anan.ovh/en/introduction/): ThaiMusicXML v1.1 covers pitched, unpitched, and lyric parts; ท่อน with repeats and endings; octave dots, subdivided beats, curves, and cued passages.
+- [ThaiMusicXML v1.x](https://thaimusicxml.anan.ovh/en/introduction/): ThaiMusicXML v1.x covers instrumental parts, lyrics, chord symbols, sections with repeats and endings, and performance markings.
 - [Playground](https://thaimusicxml.anan.ovh/en/playground/): Write and validate ThaiMusicXML in the browser, with live score rendering
 
 ## Tutorial
@@ -33,7 +33,7 @@ page; swap `/en/` for `/th/` for the Thai translation.
 
 ## Elements
 
-- [Elements Reference](https://thaimusicxml.anan.ovh/en/reference/elements/): Every element in a ThaiMusicXML v1.0 document and how they nest, from <thai-score> down through <header>, <structure>, <ensemble>, and <part-data>.
+- [Elements Reference](https://thaimusicxml.anan.ovh/en/reference/elements/): Every element in a ThaiMusicXML v1.x document and how they nest, from <thai-score> down through <header>, <structure>, <ensemble>, and <part-data>.
 - [<annotation>](https://thaimusicxml.anan.ovh/en/reference/elements/annotation/): A free-form comment ignored during playback. Its scope comes from where it sits: the whole score, one part's section, or a single line.
 - [<arranger>](https://thaimusicxml.anan.ovh/en/reference/elements/arranger/): Names whoever produced this setting of the piece. Much of the repertoire is traditional, so a score often has no composer but a known arranger.
 - [<bow>](https://thaimusicxml.anan.ovh/en/reference/elements/bow/): Marks a span of notes played with one continuous bow stroke, without changing direction. A span may cross measures and lines, but not sections.
@@ -57,12 +57,12 @@ page; swap `/en/` for `/th/` for the Thai translation.
 - [<measure>](https://thaimusicxml.anan.ovh/en/reference/elements/measure/): A single measure (ห้อง) holding one part's notes and rests, or its words or chord symbols. Every notated part agrees on how many beats a given measure has.
 - [<nathap>](https://thaimusicxml.anan.ovh/en/reference/elements/nathap/): Names the หน้าทับ drum cycle the music is set against, which fixes the length of the cycle and the pattern of strokes inside it.
 - [<note>](https://thaimusicxml.anan.ovh/en/reference/elements/note/): One attack in a part. A pitched part writes a scale degree from ด ร ม ฟ ซ ล ท with an octave mark; an unpitched part writes a sound code.
-- [<parenthesis>](https://thaimusicxml.anan.ovh/en/reference/elements/parenthesis/): Marks a span of notes and rests as cued rather than played, where the part waits for another instrument to carry the passage.
+- [<parenthesis>](https://thaimusicxml.anan.ovh/en/reference/elements/parenthesis/): Marks a cued passage for a part that waits while another instrument leads.
 - [<part>](https://thaimusicxml.anan.ovh/en/reference/elements/part/): Declares that a part exists in the ensemble, with its type, name, and whether it stacks with another row. It holds no notes.
 - [<part-data>](https://thaimusicxml.anan.ovh/en/reference/elements/part-data/): Holds the music for a single instrument. A part declares that the instrument exists; part-data is where its notes actually live.
 - [<play>](https://thaimusicxml.anan.ovh/en/reference/elements/play/): Plays a section again later in the score, taking another place in the play order without a second copy of its music.
 - [<repeat>](https://thaimusicxml.anan.ovh/en/reference/elements/repeat/): Wraps a run of the score's structure and plays it more than once. Repeats nest, so a piece can be built from layers of them.
-- [<rest>](https://thaimusicxml.anan.ovh/en/reference/elements/rest/): One beat on which the instrument plays nothing new. Thai instruments have no notated sustain, so a rest is no attack rather than silence.
+- [<rest>](https://thaimusicxml.anan.ovh/en/reference/elements/rest/): A slot with no written note. In an instrumental part, the musician decides whether to continue or stop the preceding sound.
 - [<section>](https://thaimusicxml.anan.ovh/en/reference/elements/section/): Declares that a named section of the score exists and where it falls in the play order. It holds no notes.
 - [<section-ref>](https://thaimusicxml.anan.ovh/en/reference/elements/section-ref/): Holds one part's music for a section the score's structure declared, as lines of measures, plus any variant endings.
 - [<structure>](https://thaimusicxml.anan.ovh/en/reference/elements/structure/): Defines the score layout: which sections are played, in what order, how often, and with what directions along the way.
@@ -82,7 +82,7 @@ page; swap `/en/` for `/th/` for the Thai translation.
 
 ## Reference
 
-- [Conformance](https://thaimusicxml.anan.ovh/en/reference/conformance/): What it means for a document or a processor to conform to ThaiMusicXML v1.0
+- [Conformance](https://thaimusicxml.anan.ovh/en/reference/conformance/): What it means for a document or a processor to conform to ThaiMusicXML v1.x
 - [Conversion](https://thaimusicxml.anan.ovh/en/reference/conversion/): How a ThaiMusicXML document maps to other notation and playback formats
 - [Rendering](https://thaimusicxml.anan.ovh/en/reference/rendering/): Non-normative guidance for laying out and displaying a ThaiMusicXML score
 - [Schema and test suite](https://thaimusicxml.anan.ovh/en/reference/schema/): The RELAX NG schema for ThaiMusicXML v1.x and the conformance corpus that goes with it
@@ -91,11 +91,11 @@ page; swap `/en/` for `/th/` for the Thai translation.
 
 - [Breaking Changes](https://thaimusicxml.anan.ovh/en/updates/breaking-changes/): Incompatible changes between ThaiMusicXML versions, and what a document or processor has to do about each one.
 - [Overview](https://thaimusicxml.anan.ovh/en/updates/erratum/): Corrections published against the ThaiMusicXML v1.0 specification after its release.
-- [Overview](https://thaimusicxml.anan.ovh/en/updates/roadmap/): What ThaiMusicXML v1.0 covers, what is deliberately out of scope, and what is planned for later versions.
+- [Overview](https://thaimusicxml.anan.ovh/en/updates/roadmap/): What ThaiMusicXML v1.x covers, what is deliberately out of scope, and what is planned for later versions.
 
 ## Project
 
-- [About ThaiMusicXML](https://thaimusicxml.anan.ovh/en/about/): What ThaiMusicXML records and why: scale degrees over fixed pitches, the eight-measure grid, rests as no new stroke, and the debt the format owes MusicXML.
+- [About ThaiMusicXML](https://thaimusicxml.anan.ovh/en/about/): What ThaiMusicXML records and why: scale degrees, the eight-measure grid, how rests work, and what the format borrows from MusicXML.
 
 ## Optional
 

@@ -34,7 +34,7 @@ The measure itself is the unit of time. A measure lasts as long as any other mea
 
 A beat arrives on its last slot, so a measure is read as travelling toward its final note rather than starting from its first, and that final note lands on the measure's closing boundary. This governs where a [`<group>`](/en/reference/elements/group/#where-the-children-fall)'s children fall and where every symbol sits in the cell.
 
-Every part plays the same measure over the same span of time, so corresponding measures must agree on beat count across parts. What each part does within those beats is free: one instrument may play four notes where another plays a note, two rests, and a `<group>` of three.
+Corresponding measures in the notated parts cover the same span of time and must have the same beat count. One instrument may play four notes while another plays one note, two rests, and a group with three children. Both measures contain four beats.
 
 The two text parts are outside this. A lyric measure holds as many items as the words need, so it has no beat count to agree on, and the item count is instead what decides how the syllables sit in the cell. A chord measure holds one item per beat it claims, flushed against the end of the measure, so its count is capped by the beat count but never sets it. See [`<syllable>`](/en/reference/elements/syllable/#counting) and [`<chord>`](/en/reference/elements/chord/#counting).
 

@@ -1,43 +1,43 @@
 ---
 title: ★ Conformance
-description: What it means for a document or a processor to conform to ThaiMusicXML v1.0
+description: What it means for a document or a processor to conform to ThaiMusicXML v1.x
 ---
 
-This page defines what conformance means in ThaiMusicXML v1.0 and collects the rules that the element pages state individually.
+This page explains what counts as a conforming ThaiMusicXML v1.x document or processor and brings together the rules from the element pages.
 
 ## Requirement keywords
 
-The keywords **must**, **must not**, **should**, **should not**, and **may** carry their usual specification meanings:
+The keywords **must**, **must not**, **should**, **should not**, and **may** indicate how strictly a rule applies.
 
-- **must** and **must not** are absolute requirements. A document that breaks one is not a ThaiMusicXML document.
-- **should** and **should not** describe behaviour with good reasons behind it. Ignore them only with the full implications understood.
-- **may** marks something genuinely optional. A processor that does not implement it stays conforming.
+- **must** and **must not** state requirements. A document that breaks one fails conformance.
+- **should** and **should not** give recommendations. Depart from them only if you understand all the consequences.
+- **may** marks an option. A processor can omit it and still conform.
 
 ## Conforming document
 
-A conforming ThaiMusicXML v1.0 document:
+A conforming ThaiMusicXML v1.x document meets all three conditions.
 
 1. Is a well-formed XML document.
-2. Has a single [`<thai-score>`](/en/reference/elements/thai-score/) root carrying `version="1.0"` and the ThaiMusicXML namespace.
+2. Has a single [`<thai-score>`](/en/reference/elements/thai-score/) root with a `version` attribute and the ThaiMusicXML v1 namespace.
 3. Satisfies every **must** rule on every element page.
 
-A [RELAX NG schema](/en/reference/schema/) states the rules a grammar can reach. The rest stay prose, and checking them takes a second pass over the document.
+The [RELAX NG schema](/en/reference/schema/) checks the rules the grammar can express. Check the remaining rules in a second pass through the document.
 
 ## Conforming processor
 
-A processor is anything that reads ThaiMusicXML: a validator, a renderer, a player, a converter.
+Validators, renderers, players, and converters are all processors when they read ThaiMusicXML.
 
-A conforming processor must reject documents that break a **must** rule, or report the violation clearly if it chooses to carry on. It must not silently repair one. Where a rule says validators **should warn**, a processor is expected to accept the document and say something.
+If a document breaks a **must** rule, a conforming processor must reject the document or clearly report the violation if it continues. The processor must not silently fix the violation. If a rule says validators **should warn**, the processor should accept the document and report a warning.
 
-A processor may ignore anything it has no use for. A validator with no audio output can skip [`<tuning>`](/en/reference/elements/tuning/); a converter with no display can skip everything in the [Rendering](/en/reference/rendering/) reference.
+A processor may skip information it does not use. For example, a validator with no audio output can skip [`<tuning>`](/en/reference/elements/tuning/). A converter with no display can skip the [Rendering](/en/reference/rendering/) reference.
 
 ### Warn on anything discarded
 
-Several rules in this spec resolve a conflict by ignoring one side of it rather than rejecting the document. Wherever that happens, a validator should warn.
+Some rules tell processors to accept a document and ignore part of its content. In those cases, a validator should warn the author that the ignored content has no effect.
 
-The author wrote something, and the file behaves as though they had not. That is worth a word even when it is harmless, because the alternative is a document that validates clean while quietly not saying what its author meant. `octave` beside a Thai octave modifier, `octave` on a note using `sound`, and text sitting beside `<text>` children are all cases of it.
+Examples include `octave` next to a Thai octave modifier, `octave` on a note that uses `sound`, and loose text alongside `<text>` children.
 
-This is a general principle rather than a rule of its own. Where a specific element page states the warning, that page is the authority.
+Follow the warning rules on the relevant element page.
 
 :::caution[Accepted, but a validator should warn]
 
@@ -326,7 +326,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 :::caution[Accepted, but a validator should warn]
 
 ```xml
-<!-- accepted, warns: version doesn't match 1.0, the namespace's current release -->
+<!-- accepted with a warning by a validator that understands v1 but does not recognize release 1.3 -->
 <thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.3">
   ...
 </thai-score>
@@ -569,7 +569,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 
 - `type` on a `<part>` must be `"pitched"`, `"unpitched"`, `"lyric"`, or `"chord"`. Validators must reject any other value.
 - A measure's children must match its part's `type`: `<note>`, `<rest>`, and `<group>` in a pitched or unpitched part, `<syllable>` and `<rest>` in a lyric part, `<chord>` and `<rest>` in a chord part. `<note>`, `<group>`, `<bow>`, `<parenthesis>`, and `<link>` are valid in neither text part; `<syllable>` and `<chord>` are each valid only in their own.
-- `<chord>` content must be a non-empty string. Nothing parses it further: root, quality, and bass note are not modelled in v1.0.
+- `<chord>` content must be a non-empty string. ThaiMusicXML stores the symbol as written and defines no separate values for the root, quality, or bass note.
 - A note in a `pitched` part uses `pitch`; one in an `unpitched` part uses `sound`. The two are mutually exclusive.
 - `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one Thai octave modifier. Validators must reject any other value. See [Lexical types](#pitch).
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.

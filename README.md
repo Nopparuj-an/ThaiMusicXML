@@ -30,7 +30,7 @@ A ThaiMusicXML file is plain XML. It opens in a text editor, survives indefinite
 - The 7-tone scale **ด ร ม ฟ ซ ล ท** as scale degrees, not fixed pitches: ด is always the first degree wherever the ensemble is tuned, with octave dots above or below the note.
 - The beat grid: each line (บรรทัด) holds up to eight measures (ห้อง), and every instrument shares the same measure so beats (จังหวะ) align down the page.
 - A beat positioned at its end: the last note falls on the beat, the notes before it lead in.
-- Rests as _no new stroke_, not silence, since Thai instruments have no notated sustain.
+- Rests fill slots without written notes. The musician decides when to continue or stop the previous sound.
 - Dedicated rows for ฉิ่ง and other unpitched instruments, lyrics (เนื้อร้อง), and each hand of multi-row instruments such as ฆ้องวงใหญ่. ชั้น and หน้าทับ are recorded alongside the piece.
 - Bow curves (คันชัก) and gesture arcs (สะบัด) above the notation, spanning both rows of an instrument when the hands share a beat.
 - Brackets for cued passages and repeat marks (ซ้ำ) in the margin.

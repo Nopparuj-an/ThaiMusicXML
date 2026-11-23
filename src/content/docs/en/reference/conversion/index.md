@@ -3,9 +3,9 @@ title: Conversion
 description: How a ThaiMusicXML document maps to other notation and playback formats
 ---
 
-This page defines how a conforming converter turns a ThaiMusicXML document into another format. v1.0 covers two export targets, **MusicXML** and **MIDI**; import, in either direction, is not addressed here. Nothing on this page applies to a renderer, validator, or player that never produces another format's file, and none of it changes what a ThaiMusicXML document is or whether it is valid. See [Conformance](/en/reference/conformance/) for that.
+ThaiMusicXML v1.x defines export to **MusicXML** and **MIDI**. These rules apply to converters producing those formats. The [conformance rules](/en/reference/conformance/) determine whether the source document is valid.
 
-Both targets fit a fixed-rate slot grid with no notated sustain into a model built around onsets and durations. Neither model is wrong; they describe the same sound differently. Every section below is a place where that fit is inexact and a choice has to be made. [Converter settings](#converter-settings) collects every one of those choices with the default this page specifies. MusicXML and MIDI export share one internal timing model, described first, so that a note's resolved pitch and duration is computed once and only its final encoding differs by target.
+Both export formats need an onset and a duration for every note. Thai notation gives notes positions on a fixed grid and leaves how long they sound to the performer. MusicXML and MIDI use the same timing model to turn those positions into durations. [Converter settings](#converter-settings) lists the choices the converter makes.
 
 ## Converter settings
 
@@ -18,7 +18,7 @@ Both targets fit a fixed-rate slot grid with no notated sustain into a model bui
 | MIDI patch for a pitched part | Lookup by `instrument-name` against a known-name table, generic patch on no match | [MIDI: instrument patches](#instrument-patches) |
 | MIDI note for an unpitched `sound` code | Auto-assigned from a General MIDI percussion note, in order of first appearance; configurable | [MIDI: percussion](#percussion) |
 | Time signature (MusicXML) | 2/4, one measure to the bar; one note slot per eighth note in a four-beat measure | [MusicXML: rhythm](#rhythm) |
-| A measure whose beat count does not divide 2/4 exactly (MusicXML) | Exported at one eighth per slot, overrunning the bar, with a warning. Writing it as a measure-wide tuplet is not in v1.0 | [MusicXML: rhythm](#rhythm) |
+| A measure whose beat count does not divide 2/4 exactly (MusicXML) | Exported at one eighth per slot, overrunning the bar, with a warning. Writing it as a measure-wide tuplet is not in v1.x | [MusicXML: rhythm](#rhythm) |
 | A measure whose beat count is not four (MIDI) | Tempo scaled for that measure so it still lasts two bpm beats | [MIDI: rhythm and tempo](#rhythm-and-tempo) |
 | Silence in a MusicXML measure | One rest per stretch of it, broken where the beat falls; a measure nothing sounds in gets a single whole-measure rest | [MusicXML: rhythm](#rhythm) |
 | Where a Thai measure's counted beat lands (MusicXML) | On the next measure's first beat: the music moves one note slot later, the barlines stay put; a command-line option leaves it where the source has it | [MusicXML: the counted beat](#the-counted-beat) |
@@ -35,7 +35,7 @@ Both targets fit a fixed-rate slot grid with no notated sustain into a model bui
 
 ## Pitch
 
-A `pitch` value names a degree of the Thai scale, not a frequency. See [`<tuning>`](/en/reference/elements/tuning/). Both export targets need an absolute reference before they can write a pitch, and the mapping is diatonic and exact only in the sense that `<tuning>` already commits to: ด/1/D → C, ร/2/R → D, ม/3/M → E, ฟ/4/F → F, ซ/5/S → G, ล/6/L → A, ท/7/T → B, carrying whatever `octave` the note has. `reference="bb-major"` shifts the same mapping down a whole step. No other `reference` value has a defined mapping in v1.0; a converter that receives one should fall back to `c-major` and warn.
+A `pitch` value names a degree of the Thai scale, not a frequency. See [`<tuning>`](/en/reference/elements/tuning/). Both export targets need an absolute reference before they can write a pitch, and the mapping is diatonic and exact only in the sense that `<tuning>` already commits to: ด/1/D → C, ร/2/R → D, ม/3/M → E, ฟ/4/F → F, ซ/5/S → G, ล/6/L → A, ท/7/T → B, carrying whatever `octave` the note has. `reference="bb-major"` shifts the same mapping down a whole step. No other `reference` value has a defined mapping in v1.x; a converter that receives one should fall back to `c-major` and warn.
 
 A score with no `<tuning>` converts as `c-major`, since `<tuning>` is optional and most scores omit it. A converter should warn when it does this, since the resulting key is a guess rather than something the file stated. A command-line override may force a specific reference regardless of what the file declares or omits, for producing a transposed part from the same source.
 
@@ -43,9 +43,9 @@ Thai tuning divides the octave into seven near-equal steps; no Western key match
 
 ## Rests
 
-A [`<rest>`](/en/reference/elements/rest/) means no new attack, not silence: the instrument's last note is still decaying. A converter extends the previous note's duration through consecutive rests to represent that, rather than treating the rest as an independent silent event.
+Thai notation leaves the duration of a sound open across consecutive [rests](/en/reference/elements/rest/). For export, the converter extends the previous note's duration through those rests, subject to the limits below.
 
-The extension stops at the end of the note's own measure. A note never extends into the next measure to cover a rest, however many rests follow it there: the barline is where the written decay ends, whatever the instrument would still be doing acoustically. Any `<rest>` before a part's first note, or a `<rest>` where nothing has sounded yet, converts as an actual silence.
+The extension stops at the end of the note's measure. The export treats rests before a part's first note, or rests with no preceding note to extend, as silence.
 
 Where the extending note belongs to a [stacked](#stacked-instruments) row, the extension also stops at the next attack in any other row of that stack, not only its own. A stack is one physical instrument, so a decaying note stops mattering the moment either hand strikes again. This only shortens an extension that the row's own writing left open-ended: a rest was absorbed, or the row simply has nothing more written that measure. It never overrides a note whose own row's next note follows it with no gap: that spacing is the arranger's explicit choice, and a sibling row playing underneath or over it doesn't change it. This is why a fast passage in one row of a stack doesn't force a sustained note in the other row to cut short to match it, while a long-decaying note with nothing else written in its own row does stop where the other row's next note actually falls.
 
@@ -65,7 +65,7 @@ A command-line option splits a stack's rows into separate parts or tracks instea
 
 Every measure converts to 2/4 time, which is one measure's worth of the [`<bpm>`](/en/reference/elements/bpm/) beat: a bpm beat is half a measure, so a measure is two quarter notes. In the usual four-beat measure that puts one note slot on one eighth note.
 
-A measure with some other beat count still fills its 2/4 bar, since a measure's length does not depend on how finely it is cut. Where that count divides the bar exactly - two beats to the quarter, eight to the sixteenth - the slots convert to those values directly. Where it does not, the bar needs a tuplet across the whole measure, which **v1.0's converter does not write**: it exports the measure at one eighth per slot, which makes that one bar longer than 2/4 and the piece longer than the source, and warns. A score whose measures all share a beat count, which is nearly all of them, never meets this.
+A measure with some other beat count still fills its 2/4 bar, since a measure's length does not depend on how finely it is cut. Where that count divides the bar exactly - two beats to the quarter, eight to the sixteenth - the slots convert to those values directly. Where it does not, the bar needs a tuplet across the whole measure, which **v1.x's converter does not write**: it exports the measure at one eighth per slot, which makes that one bar longer than 2/4 and the piece longer than the source, and warns. A score whose measures all share a beat count, which is nearly all of them, never meets this.
 
 A converted note's duration always reaches to the next attack rather than a fixed share of its own beat. [Rests](#rests) already needs this to fold a decaying instrument's silence into the note before it, and a [`<group>`](/en/reference/elements/group/#where-the-children-fall) needs the same rule for a different reason: a beat arrives on its last slot, so a group's last member lands exactly where a plain note at that beat would, the same position the renderer's own page layout gives it, and the earlier members lead up to it, drawing their time from whatever preceded the group rather than from an equal share of the group's own beat. A group of *k* members therefore converts to *k* notes of unequal duration, not a Western tuplet of *k* equal ones: the members before the last one are short, spaced `1/k` of a beat apart, and the last one rings for as long as nothing else attacks, which can be a full beat or more.
 
@@ -113,17 +113,17 @@ A `pitch` or `sound` value that doesn't match its part's declared type - a `soun
 
 A [lyric part](/en/reference/elements/part/#part-types) converts to MusicXML `<lyric>` elements attached to whichever notated part it is paired with. ThaiMusicXML keeps lyrics as an independent part rather than attached to one, so the format itself states no pairing; a converter has to pick one. Each syllable attaches to whichever note is actually sounding at its position first - not necessarily one that starts exactly there, since a decaying note can still be ringing (see [Rests](#rests)). Failing that (the syllable falls on real silence), it attaches to the nearest note before it instead, the same reasoning as a written-out rest: the words belong to whatever was last played. Failing that too (nothing has played yet), it falls back to the nearest note after it. Only a target part with no note anywhere leaves a syllable with nothing to attach to, dropped with a warning.
 
-**Pairing.** With no further input, the first lyric part in ensemble order pairs to the first notated part or stack; any further lyric part is dropped, with a warning, since guessing a second pairing has no better basis than guessing the first. A command-line option (`--lyrics-map`) states an explicit pairing instead - by part id, or, for a paired stack, a specific row's id - and replaces the default guess entirely rather than adding to it. `--no-lyrics` turns lyric export off. This applies to MusicXML only; MIDI export does not carry lyrics in v1.0.
+**Pairing.** With no further input, the first lyric part in ensemble order pairs to the first notated part or stack; any further lyric part is dropped, with a warning, since guessing a second pairing has no better basis than guessing the first. A command-line option (`--lyrics-map`) states an explicit pairing instead - by part id, or, for a paired stack, a specific row's id - and replaces the default guess entirely rather than adding to it. `--no-lyrics` turns lyric export off. This applies to MusicXML only; MIDI export does not carry lyrics in v1.x.
 
 **Timing.** A syllable's position within its measure follows [`<syllable>`'s counting rule](/en/reference/elements/syllable/#counting): item *i* of *n* lands at `beat count × i ÷ n`, which is exactly beat *i* when the item count matches the beat count, and spreads the items evenly across the measure otherwise - a defined time is needed either way for something to attach a `<lyric>` to, even where the source measure was written free of the beat grid. A `<rest>` in the lyric measure (เอื้อน: the vowel already being sung carries on) still occupies a slot in that spacing but contributes no `<lyric>` element of its own.
 
 ### Chord parts
 
-A [chord part](/en/reference/elements/chord/) does not convert in v1.0. Both exports drop it, with a warning naming the part.
+A [chord part](/en/reference/elements/chord/) does not convert in v1.x. Both exports drop it, with a warning naming the part.
 
-MusicXML's `<harmony>` wants a root step, an alteration, and a kind from a fixed list, and [`<chord>`](/en/reference/elements/chord/#content) holds none of those. It holds the text the arranger typed. Turning `Am7/G` into that structure means writing a chord-symbol parser and settling what its spellings mean, and neither the grammar nor the prose of v1.0 defines one, so a converter that guessed would be exporting its own reading of the symbol rather than the document's. MIDI has no chord-symbol event to carry it into at all.
+MusicXML's `<harmony>` wants a root step, an alteration, and a kind from a fixed list, and [`<chord>`](/en/reference/elements/chord/#content) holds none of those. It holds the text the arranger typed. Turning `Am7/G` into that structure means writing a chord-symbol parser and settling what its spellings mean, and neither the grammar nor the prose of v1.x defines one, so a converter that guessed would be exporting its own reading of the symbol rather than the document's. MIDI has no chord-symbol event to carry it into at all.
 
-The gap is listed in the [roadmap](/en/updates/roadmap/#not-covered-in-v10).
+The gap is listed in the [roadmap](/en/updates/roadmap/#current-limitations).
 
 ## MIDI export
 
@@ -167,4 +167,4 @@ Standard MIDI has no native repeat-barline or ending concept, so [`<repeat>`](/e
 
 ## Scope
 
-v1.0 defines ThaiMusicXML to MusicXML and ThaiMusicXML to MIDI. Import, in either direction, is not addressed here.
+v1.x defines ThaiMusicXML to MusicXML and ThaiMusicXML to MIDI. Import, in either direction, is not addressed here.
