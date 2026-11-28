@@ -9,9 +9,9 @@
 
 ## What is ThaiMusicXML?
 
-ThaiMusicXML is a free, open file format for Thai traditional music (เพลงไทยเดิม). It records notation the way Thai musicians expects (the 7-tone scale, the beat grid, curves, ornaments, and instrument parts) in a structured form that software can validate, search, and print without tying the score to any one editor.
+ThaiMusicXML is a free, open file format for Thai traditional music (เพลงไทยเดิม). It records Thai note names, beats, instrument parts, and notation marks in a form that software can validate, search, and print.
 
-A ThaiMusicXML file is plain XML. It opens in a text editor, survives indefinitely without the program that created it, and can be processed by tools written in any language.
+A ThaiMusicXML file is plain XML. You can open it in a text editor and read it with any XML parser.
 
 ---
 
@@ -19,7 +19,7 @@ A ThaiMusicXML file is plain XML. It opens in a text editor, survives indefinite
 
 **Musicians and arrangers**: preserve your arrangements in a format that any future software can open, print, or convert, rather than locking them inside a proprietary file.
 
-**Developers**: build editors, renderers, converters, and search tools for Thai music on a documented, schema-validated standard with an Apache 2.0 license. No royalties, no restrictions.
+**Developers**: build editors, renderers, converters, and search tools for Thai music on a documented, schema-validated standard with an Apache 2.0 license.
 
 **Researchers and educators**: archive, analyse, and share scores as structured data. Search by instrument, ท่อน, ชั้น, or any other field without OCR or manual tagging.
 
