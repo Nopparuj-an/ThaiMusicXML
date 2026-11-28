@@ -15,7 +15,7 @@
         <annotation>เที่ยวที่ 2</annotation>
         <line number="3">
           <measure number="1"><note pitch="ล"/><note pitch="ท"/></measure>
-          <measure number="2"><note pitch="ดํ"/><note pitch="ล"/></measure>
+          <measure number="2"/>
         </line>
       </ending>
     </section-ref>

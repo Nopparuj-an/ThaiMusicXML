@@ -359,12 +359,12 @@ function checkPartDataShape(ctx, err, warn) {
     const allowed = MEASURE_CHILDREN[text ? type : "notated"];
 
     for (const sr of kids(pd, "section-ref")) {
-      const lines = kids(sr, "line");
-
-      lines.forEach((line, i) => {
+      kids(sr, "line").forEach((line, i) => {
         if (num(line, "number") !== i + 1)
           err(`line number ${line.getAttribute("number")} does not match its position ${i + 1}`);
+      });
 
+      for (const line of descendants(sr, "line")) {
         kids(line, "measure").forEach((measure, j) => {
           if (num(measure, "number") !== j + 1)
             err(`measure number ${measure.getAttribute("number")} does not match its position ${j + 1}`);
@@ -373,14 +373,19 @@ function checkPartDataShape(ctx, err, warn) {
             if (!allowed.includes(child.localName))
               err(`<${child.localName}> is not valid in a measure of a ${type} part`);
 
-          if (!text && beats(measure).length === 0)
+          const inherits = line.parentNode.localName === "ending" && els(measure).length === 0;
+          if (!text && !inherits && beats(measure).length === 0)
             err("a measure in a pitched or unpitched part holds no beats");
         });
-      });
+      }
 
       // Notes
       for (const note of descendants(sr, "note")) {
         const pitch = note.getAttribute("pitch");
+        if (type === "pitched" && note.hasAttribute("sound"))
+          err(`note in pitched part "${pd.getAttribute("part")}" carries sound instead of pitch`);
+        if (type === "unpitched" && note.hasAttribute("pitch"))
+          err(`note in unpitched part "${pd.getAttribute("part")}" carries pitch instead of sound`);
         if (note.hasAttribute("octave")) {
           if (note.hasAttribute("sound"))
             warn("octave on a note that uses sound has no effect and is discarded");
@@ -454,7 +459,7 @@ function checkEndingsAndSpans(ctx, err) {
             // A completely empty measure in a notated part's ending means
             // "unchanged from the line being replaced" - see ending.md's
             // "Unchanged measures" - not a real zero-beat measure to compare.
-            if (beats(measure).length === 0) return;
+            if (els(measure).length === 0) return;
             if (beats(measure).length !== beats(b[i]).length)
               err(`<ending> line ${line.getAttribute("number")} measure ${i + 1} has ${beats(measure).length} beat(s) where the line it replaces has ${beats(b[i]).length}`);
           });
@@ -488,7 +493,7 @@ function checkEndingsAndSpans(ctx, err) {
           const overrideLine = override.get(num(line, "number"));
           if (!overrideLine) return baseMeasures;
           return kids(overrideLine, "measure").map((measure, i) =>
-            !text && beats(measure).length === 0 ? baseMeasures[i] : measure,
+            !text && els(measure).length === 0 ? (baseMeasures[i] ?? measure) : measure,
           );
         });
 
@@ -527,10 +532,12 @@ function checkCrossPartAgreement(ctx, err) {
 
   for (const [id, refs] of bySection) {
     if (refs.length < 2) continue;
-    const [first, ...rest] = refs;
+    // Text rows share line and measure counts but cannot establish beat counts.
+    const first = refs.find((ref) => !ref.text) ?? refs[0];
     const firstLines = kids(first.sr, "line");
 
-    for (const other of rest) {
+    for (const other of refs) {
+      if (other === first) continue;
       const otherLines = kids(other.sr, "line");
       if (otherLines.length !== firstLines.length) {
         err(`section "${id}": part "${other.part}" has ${otherLines.length} line(s) where part "${first.part}" has ${firstLines.length}`);

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- A valid document that a conforming processor should nevertheless warn
-     about, four times over. Nothing here makes the file invalid: the rule in
+     about five times. Nothing here makes the file invalid: the rule in
      each case is warn, never reject.
 
        - nathap and tuning carry values outside the recommended lists, which
