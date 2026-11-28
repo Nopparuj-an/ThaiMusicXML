@@ -90,7 +90,7 @@ import ExampleXml from "@/components/ExampleXml.astro";
 </ensemble>
 ```
 
-P1 คือระนาดเอก ส่วน `<instrument-short-name>` ให้ชื่อย่อไว้ใช้กับโน้ตเพลงที่มีพื้นที่จำกัด
+P1 คือพาร์ตระนาดเอก ในตัวอย่างนี้ตัวแสดงผลใช้ชื่อย่อ รน.เอก กำกับแถวโน้ตตามที่ระบุไว้ใน `<instrument-short-name>`
 
 P2 คือฉิ่ง การเพิ่ม `type="unpitched"` หมายความว่าโน้ตของพาร์ตนี้ใช้ `sound` แทน `pitch`:
 
@@ -102,7 +102,7 @@ P2 คือฉิ่ง การเพิ่ม `type="unpitched"` หมา�
 
 ## ข้อมูลพาร์ต
 
-เครื่องดนตรีแต่ละชิ้นมี `<part-data>` ของตัวเอง แอตทริบิวต์ `part` โยงกลับไปหา `<part>` ใน `<ensemble>`:
+แต่ละพาร์ตที่ประกาศไว้มี `<part-data>` หนึ่งตัว แอตทริบิวต์ `part` โยงกลับไปหา `<part>` ใน `<ensemble>`:
 
 ```xml
 <part-data part="P1">

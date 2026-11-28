@@ -58,7 +58,7 @@ Where a section runs past the bottom margin it continues on the next page, keepi
 
 Beat positions line up vertically across every part playing the same measure, so the division is worked out for the measure as a whole rather than separately per part.
 
-Count what each beat needs, taking the largest count across all parts. A beat every part plays as one [`<note>`](/en/reference/elements/note/) or [`<rest>`](/en/reference/elements/rest/) counts as one. A beat that any part subdivides with a [`<group>`](/en/reference/elements/group/) counts as that group's number of children. Divide the cell into as many equal shares as the counts add up to, then give each beat the shares it counted for.
+For each beat, count the notes and rests in each notated part. A single note or rest counts as one. Inside a group, count only its notes and rests. Use the largest count for that beat as its share of the cell width. If the counts are 1, 3, 1, and 1, the second beat takes three sixths of the width.
 
 A four-beat measure where one beat carries a group of two is divided into five. That beat takes two fifths and the other three take one fifth each. A part that plays a single note on the grouped beat still gets the full two fifths for it.
 
@@ -66,13 +66,13 @@ A four-beat measure where one beat carries a group of two is divided into five. 
 
 A beat arrives on its last slot rather than its first, so the shares a beat is given are the run-up to it and every part's note for that beat lands together at the far end of them. See [`<group>`](/en/reference/elements/group/#where-the-children-fall), which is where that rule is stated.
 
-A single note aligns with the second symbol in a two-note group on the same beat. The final beat of the measure lands at the cell's right edge, where the ลูกตก belongs.
+A single note aligns with the second symbol in a two-note group on the same beat. The final beat (ลูกตก) sits in the rightmost note column, with space between the symbol and the cell border.
 
 Placing notes at the start of each beat would align the single note with the first symbol of the group.
 
 ### Two parts subdividing one beat differently
 
-One part may play a group of two where another plays a group of three. The larger count wins the shares, three here, and each part then divides that width evenly among its own children.
+If one part has two notes on a beat and another has three, the renderer reserves three shares for that beat in both rows. The last note in each group lines up in the same column.
 
 The two parts meet on the beat's arrival and nowhere else inside it. That is correct rather than a compromise: two against three genuinely do not coincide, and the arrival is the only alignment the grid promises. Taking a common multiple instead would give that beat six shares out of nine in a four-beat measure, squeezing the other three beats into a third of the cell to make room for notes that still would not line up.
 
@@ -118,13 +118,9 @@ A `<rest>` in a lyric row prints as blank space. A hyphen between syllables woul
 
 ### Words that do not fit
 
-A cell sized by the music will not always hold the words that go under it. Two things can happen then, and this section sets the order they happen in.
+When syllables overlap, move them horizontally within the measure. Keep them in order, leave a gap between neighbours, and keep each syllable as close to its beat as the available space allows. Both syllables can move.
 
-The syllables move first. A word that would otherwise print on top of its neighbour shifts along the row into whatever space the cell has left, keeping the order it was written in, a clear gap from its neighbours, and both barlines. Where two collide they both move rather than the later one being shoved the whole way, so each ends up as near its own beat as the others allow. A syllable a few points off its arrival still reads as belonging to that beat; two syllables printed on top of each other read as nothing at all.
-
-Where the words are wider than the cell however they are arranged, that measure sets in a smaller size. Per measure, not per row: the cells beside it keep the size the rest of the score is set in. The step between two neighbouring cells is visible, and it costs less than taking a whole line down for the sake of one measure of it.
-
-Below some size the words stop being legible, so a renderer stops shrinking there and lets what is left overhang. A single word wider than a cell at that floor is past what layout can do for it, and the fix is the arranger's: write it as the syllables it is sung on.
+If the words still do not fit, reduce the type size in that lyric cell. Adjacent measures keep their usual type size. Stop at the smallest legible size and allow any remaining overflow. If a word spans several sung syllables, the arranger can enter those syllables separately.
 
 ## Chord rows
 
@@ -152,13 +148,13 @@ Not everything in the header reaches the page. [`<tuning>`](/en/reference/elemen
 
 ## Annotations
 
-An `<annotation>` renders where its position in the document puts it, and there are three placements.
+The placement of an `<annotation>` depends on its parent and its position in the score.
 
 One in `<structure>` before the first section joins the [title band](#the-title-band).
 
 One in `<structure>` between two sections renders as its own aligned row in the gap between those section blocks, using the same left, center, and right positions.
 
-One inside a [`<section-ref>`](/en/reference/elements/section-ref/) or an [`<ending>`](/en/reference/elements/ending/) belongs to one part, and renders above that part's first row in the section. Where a section carries both kinds, the score-wide annotations from `<structure>` come first, then the per-part ones in part order.
+An annotation inside a [`<section-ref>`](/en/reference/elements/section-ref/) appears above that part’s first row in the section. Score-wide annotations come first, followed by part annotations in ensemble order. An annotation inside an [`<ending>`](/en/reference/elements/ending/) heads the replacement lines below the main grid.
 
 One inside a [`<line>`](/en/reference/elements/line/) belongs to that line of that part, and renders above that part's row for it, inside the grid rather than in the break between sections. It prints every time the line does: on the line it sits in, not once for the section the way a `<section-ref>`'s does. Where a line carries one and it is also the section's first line, the section's annotations print above it.
 
@@ -186,7 +182,7 @@ Numerals follow from the same split. Almost everything printed is text the arran
 
 ## Score layout
 
-A full score stacks one row per part. Parts sharing a `stack` value are the rows of one instrument (see [`<part>`](/en/reference/elements/part/)), ordered top to bottom by `row`, and read as one instrument however many rows they run to. Three is the most seen in practice.
+A full score stacks one row per part. Parts sharing a `stack` value are the rows of one instrument (see [`<part>`](/en/reference/elements/part/)), ordered top to bottom by `row`, and read as one instrument however many rows they run to.
 
 Rows nest in four levels, from innermost to outermost:
 
@@ -234,9 +230,9 @@ Leaving it to the arranger is the only workable answer here. กลับต้�
 
 ## Variant endings
 
-An [`<ending>`](/en/reference/elements/ending/) renders below the section it belongs to, not inside the grid. Print the ending's [`<annotation>`](/en/reference/elements/annotation/) as a heading, then the replacement lines under it as their own grid, ruled and sized like any other. A completely empty measure in that grid - a notated part's shorthand for "unchanged from the line being replaced", see [`<ending>`'s "Unchanged measures"](/en/reference/elements/ending/#unchanged-measures) - prints as an empty cell rather than the notes it stands in for; a reader checks the base line above the ending for what that measure actually plays.
+An [ending](/en/reference/elements/ending/) has its own grid below the section. Print its [annotation](/en/reference/elements/annotation/) as a heading, then lay out the replacement lines using the same cell sizes and rules as the main grid. In an instrumental part, an empty replacement measure prints as a blank cell. The musician plays the corresponding measure from the original line. See [unchanged measures](/en/reference/elements/ending/#unchanged-measures).
 
-Thai scores are usually written for one instrument, where an ending can sit under the section unlabelled and still be unambiguous. This spec allows any number of parts, and there the reader needs to be told which instrument the variant belongs to and when it applies. That is what the annotation carries, in the author's own words: `ขิม รอบสุดท้ายเปลี่ยนเป็น` names the instrument and the pass together. The `pass` attribute is what a player reads; the annotation is what a human reads. A renderer prints the annotation as written and does not try to generate the sentence from `pass`.
+The arranger can name the instrument and the pass in the heading. For example, `ขิม รอบสุดท้ายเปลี่ยนเป็น` tells the khim player to use the notes below on the final pass. The renderer prints the heading as written. Playback uses the `pass` attribute.
 
 ## Bow spans across a line break
 
@@ -258,7 +254,7 @@ The two notes settle which way it turns. A run ending higher up the page than it
 
 When a span crosses a `<line>` boundary, draw it as one segment per line, each running to the edge of the grid where it is cut. A span may leave a single note on one side of a cut and that side still gets its segment; what decides whether a curve appears at all is the span as a whole, and a span sounding fewer than two notes has no run to mark and draws nothing.
 
-Curves go above the notes, never below. That holds for the same-row arc as much as for the cross-row connector, and it is not a matter of taste: printed Thai scores put every curve over the notation. The arc bows up from the same height the connector attaches at, so a row carrying one of each has both leaving at the same level. Its rise is clamped to the room the row leaves, unlike a [bow](#bow-spans-across-a-line-break), which is a stroke drawn over the passage and reaches into the gap above.
+Draw the curve above the notes, both within a row and across rows. The arc bows up from the same height the connector attaches at, so a row carrying one of each has both leaving at the same level. Its rise is clamped to the room the row leaves, unlike a [bow](#bow-spans-across-a-line-break), which is a stroke drawn over the passage and reaches into the gap above.
 
 Where a link also carries a bow, the two curves land in the same place and simply overlap. Draw each as you would draw it alone. A gesture that is both linked and bowed is rare enough that keeping the two apart would cost more than it returns, and the strokes sit close enough in meaning that a reader loses nothing by seeing them share a space.
 
@@ -274,4 +270,6 @@ A span broken across a line break gets its `(` at the true start and its `)` at 
 
 Thai script has one nikhahit and one pinthu, so it can spell exactly three octaves: `-1`, `0`, and `1`. A [`<note>`](/en/reference/elements/note/) may carry any integer `octave`, and values outside that range have no Thai spelling to display.
 
-The spec does not dictate what to show for them. The `octave` value is authoritative and must be preserved for playback whatever the renderer displays. Renderers should make clear that the displayed note is not the whole story rather than showing a capped spelling as if it were exact, since a reader transcribing from the display would otherwise introduce a real error. How to do that, whether by falling back to numeric pitch, by marking the note, or some other way, is the renderer's decision.
+The printed page should distinguish octaves that the source distinguishes. The current renderer draws at most two dots above or below a note. For example, `octave="2"` and `octave="3"` look the same on the page. Use the source value when transcribing such a score. If the Thai pitch itself carries an octave mark, that mark determines the octave.
+
+Playback must preserve the resolved octave. A renderer can show the exact value numerically or flag the note when the dots alone are ambiguous.

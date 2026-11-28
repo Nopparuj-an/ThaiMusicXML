@@ -1,11 +1,9 @@
 ---
 title: <part-data>
-description: "Holds the music for a single instrument. A part declares that the instrument exists; part-data is where its notes actually live."
+description: "Contains one part’s instrumental notation, lyrics, or chord symbols, organized by section."
 ---
 
-The `<part-data>` element contains the music data for a single instrument.
-
-`<part>` in `<ensemble>` declares that the instrument exists. `<part-data>` is where its notes actually live.
+A `<part>` in `<ensemble>` declares a part. Its matching `<part-data>` contains the instrumental notation, lyrics, or chord symbols for each section in which that part appears.
 
 ## Parent
 
@@ -39,4 +37,4 @@ One or more [`<section-ref>`](/en/reference/elements/section-ref/) elements.
 - A `<part-data>` must not reference the same `<section>` twice.
 - `<part-data>` elements may appear in any order. Matching a part to its data goes through `part`, not through document position.
 - A `<part-data>`'s `<section-ref>` children may appear in any order too. Play order comes from [`<structure>`](/en/reference/elements/structure/#section-order); a `<section-ref>` is data attached to a section, not a place in the score. Writing them in the order the sections play is friendlier to read, and nothing depends on it.
-- A `<part-data>` need not reference every section. Leave out the `<section-ref>` for a section its instrument does not play.
+- Omit the `<section-ref>` for any section in which the part has no material.

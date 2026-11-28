@@ -13,7 +13,7 @@ Previous pages showed one or two instruments. This page adds several parts, stac
 
 ## The ensemble and part-data
 
-Every instrument listed in `<ensemble>` gets its own `<part-data>` element. The `part` attribute links back:
+Each part declared in `<ensemble>` has one `<part-data>`. Its `part` attribute refers to the declared part’s `id`.
 
 ```xml
 <ensemble>
@@ -24,10 +24,13 @@ Every instrument listed in `<ensemble>` gets its own `<part-data>` element. The 
   <part id="P2" stack="khim" row="1">
     <instrument-name>ขิม 1</instrument-name>
   </part>
+  <part id="P3" stack="khim" row="2">
+    <instrument-name>ขิม 2</instrument-name>
+  </part>
 </ensemble>
 ```
 
-Each `<part-data>` holds the music for its instrument. The parts can reference different sections, play different lines, and have different amounts of music, as long as corresponding measures agree on beat count.
+Each `<part-data>` holds the music for one part. A part can omit a section. When two instruments play the same section, their line counts, measures per line, and beats per corresponding measure must match.
 
 ## Stacked instruments
 
@@ -42,13 +45,13 @@ Some instruments are notated across several rows. The `stack` and `row` attribut
 </part>
 ```
 
-Parts sharing the same `stack` value are drawn as consecutive rows of one instrument, with a shared label. The `row` attribute orders them: row 1 on top, row 2 below.
+The two khim parts share a stack identifier. Row 1 appears above row 2. When row labels are shown, each row uses its own name.
 
-For ขิม, the rows are registers (high, middle, low), not left and right hands. The musical relationship between rows is up to the arranger; the format only records which rows belong together.
+The arranger decides what each khim row represents. The file records the row order and identifies the instrument they belong to.
 
 ## Instrument short name
 
-`<instrument-short-name>` gives a shorter label for tight layouts. When the full name would crowd the score, the renderer uses the short name instead:
+When a row has an `<instrument-short-name>`, the renderer uses it for the row label.
 
 ```xml
 <part id="P1">
@@ -72,11 +75,11 @@ A part does not have to play in every section. If a `<part-data>` has no `<secti
 </part-data>
 ```
 
-The part still exists in the ensemble and still occupies its row in the rendered score. The row is blank for that section.
+The part remains in the ensemble. Its row is omitted from the section it sits out.
 
 ## Beat count agreement
 
-Every part that references the same section must agree on beat count per measure. If ระนาดเอก's line 1, measure 1 has four notes, ขิม 1's line 1, measure 1 must also have four beats (whether notes, rests, or groups).
+Pitched and unpitched parts that reference the same section must have the same beat count in corresponding measures. If ระนาดเอก's line 1, measure 1 has four notes, ขิม 1's line 1, measure 1 must also have four beats (whether notes, rests, or groups).
 
 The exemptions are the two text parts. A lyric part's measures hold syllables, not beats, so the count is what decides how the words sit in the cell, and a chord part's symbols flush right against the end of the measure. See [Lyrics and chords](/en/tutorial/8-lyrics/).
 

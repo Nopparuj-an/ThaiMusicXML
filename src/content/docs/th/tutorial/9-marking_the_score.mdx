@@ -17,7 +17,7 @@ import credits from "@/assets/docs/tutorial/9-marking_the_score/credits.png";
 
 <Image src={bowSpans} width={200} alt="เครื่องหมายคันชัก" />
 
-`<bow>` ทำเครื่องหมายจุดเริ่มต้นและจุดสิ้นสุดของการใช้คันชักบนเครื่องสาย ใช้ `type="start"` คู่กับ `type="stop"` และมีแอตทริบิวต์ `direction` (`in` หรือ `out`):
+ใช้เครื่องหมาย `<bow>` หนึ่งคู่กำกับการเดินคันชักหนึ่งครั้ง ระบุ `direction="in"` หรือ `direction="out"` ที่เครื่องหมายเริ่ม ส่วนเครื่องหมายจบใช้เพียง `type="stop"`
 
 ```xml
 <bow type="start" direction="out"/><note pitch="ด"/><note pitch="ร"/><bow type="stop"/><note pitch="ม"/>
@@ -54,7 +54,7 @@ import credits from "@/assets/docs/tutorial/9-marking_the_score/credits.png";
 </measure>
 ```
 
-เครื่องหมายวงเล็บไม่กินเวลาและข้ามขอบได้อย่างอิสระเช่นเดียวกับเครื่องหมายคันชัก
+เครื่องหมายวงเล็บไม่นับเป็นจังหวะ ช่วงในวงเล็บอาจต่อไปถึงห้องหรือบรรทัดถัดไปได้ โดยต้องมีเครื่องหมายเริ่มและจบคู่กันในพาร์ตเดียวกันทุกเที่ยวที่เล่นท่อนนั้น
 
 ## `<br>`: การเว้นบรรทัด
 
@@ -65,11 +65,11 @@ import credits from "@/assets/docs/tutorial/9-marking_the_score/credits.png";
   <br/>
   <annotation>เพลงลาวดำเนินเกวียน ...</annotation>
   <br/>
-  <direction>...</direction>
+  <direction><bpm>60</bpm></direction>
 </structure>
 ```
 
-โน้ตเพลงหลักใช้ `<br>` คั่นระหว่างหมายเหตุประกอบกับบล็อก `<direction>` ใช้เท่าที่จำเป็นก็พอ เพราะโครงสร้างของกริดจัดระเบียบให้อยู่แล้ว
+`<br/>` แต่ละตัวเว้นบรรทัดว่างหนึ่งบรรทัดตรงตำแหน่งที่เขียนไว้ในโครงสร้างเพลง
 
 ## หมายเหตุประกอบและการจัดตำแหน่ง
 
@@ -91,7 +91,7 @@ import credits from "@/assets/docs/tutorial/9-marking_the_score/credits.png";
 
 ## เครดิตและข้อมูลอื่น ๆ
 
-<Image src={credits} width={600} alt="เครดิตและข้อมูลอื่น ๆในส่วนหัว" />
+<Image src={credits} width={600} alt="เครดิตและข้อมูลอื่น ๆ ในส่วนหัว" />
 
 `<header>` มีองค์ประกอบข้อมูลเมตาได้อีกหลายอย่าง:
 
@@ -108,7 +108,7 @@ import credits from "@/assets/docs/tutorial/9-marking_the_score/credits.png";
 
 - `<lyricist>` ระบุผู้แต่งเนื้อร้อง
 - `<arranger>` ระบุผู้ดัดแปลงหรือผู้ถอดโน้ต
-- `<tuning>` บันทึกระบบเสียงที่ใช้ แอตทริบิวต์ `reference` ระบุชื่อมาตรฐานการตั้งเสียง
+- `<tuning>` ระบุระบบเสียงอ้างอิงที่ใช้กับโน้ตฉบับนี้
 - `<license>` ระบุสัญญาอนุญาต
 
 องค์ประกอบเหล่านี้เป็นข้อมูลเมตาสำหรับตัวไฟล์และเครื่องมือที่อ่านไฟล์ ส่วนจะพิมพ์ลงหน้ากระดาษหรือไม่ เป็นเรื่องของตัวแสดงผล

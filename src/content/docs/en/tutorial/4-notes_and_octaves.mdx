@@ -19,7 +19,7 @@ ThaiMusicXML uses Thai scale degrees as note names. There are seven degrees, eac
 | 6      | 6       | L         | ล    |
 | 7      | 7       | T         | ท    |
 
-All three spellings name the same note. `pitch="1"`, `pitch="D"`, and `pitch="ด"` produce identical output. A file picks one spelling convention and keeps to it.
+The values `1`, `D`, and `ด` all identify the first scale degree. By default the printed note uses the spelling in the file. Choose one spelling convention for a consistent score.
 
 The romanized letters are case-insensitive: `d` and `D` are the same degree. Numeric and Thai spellings each have only one form.
 
@@ -45,7 +45,7 @@ When music reaches registers that the Thai modifiers cannot express cleanly, the
 <note pitch="D" octave="-2"/>
 ```
 
-`octave="0"` is the default middle register. Positive numbers go up, negative go down. The attribute works with any spelling.
+`octave="0"` is the default middle register. Positive numbers go up, negative go down. The attribute works with any spelling. If the pitch already has an octave mark, that mark takes precedence. For example, `pitch="ดํ" octave="2"` raises ด by one octave.
 
 ## Rests
 
@@ -55,7 +55,7 @@ A `<rest>` takes one beat in a measure, just like a `<note>`. It leaves the slot
 <rest/>
 ```
 
-A rest is self-closing and can carry an optional `id`. Each beat in a notated measure is a `<note>`, `<rest>`, or `<group>`.
+A rest is self-closing and can carry an optional `id`. Each beat in an instrumental measure is a `<note>`, `<rest>`, or `<group>`.
 
 ## Unpitched parts
 
@@ -65,7 +65,7 @@ Some instruments, like the ฉิ่ง (small cymbals), do not play pitched not
 <rest/><rest/><rest/><note sound="ฉิ่ง"/>
 ```
 
-The `sound` attribute takes any string. The values are local to the part, so an `<annotation>` inside the `<section-ref>` is the usual place to document them.
+The `sound` attribute takes a non-empty string. The values are local to the part, so an `<annotation>` inside the `<section-ref>` is the usual place to document them.
 
 From the tutorial file, the ฉิ่ง part in สองชั้น:
 

@@ -23,7 +23,7 @@ A score can have several sections. Their order comes from their position in `<st
 </structure>
 ```
 
-ท่อน 1 plays first, then ท่อน 2, then ท่อน 3. Renaming the `id` or moving the `<section>` element changes the order. Each section's `<section-ref>` in `<part-data>` links to it by `id`.
+These sections play in declaration order, from ท่อน 1 through ท่อน 3. If you rename a section’s `id`, update every reference to it. Its position stays the same.
 
 ## Wrapping sections in repeats
 
@@ -62,7 +62,7 @@ This keeps references simple: "line 2, measure 5" means the same thing every tim
 </section>
 ```
 
-This repeats line 5 of ท่อน 2 twice. The `first` and `last` attributes name a range of lines; when they are the same, a single line repeats. When they differ, the whole range repeats.
+On each pass through ท่อน 2, play lines 1, 2, 3, 4, 5, 5. The equal values of `first` and `last` select just line 5.
 
 From ลาวดวงเดือน, ท่อน 3 uses a range:
 
@@ -73,7 +73,7 @@ From ลาวดวงเดือน, ท่อน 3 uses a range:
 </section>
 ```
 
-Lines 1 through 2 repeat twice, then line 4 repeats twice. The `<line-repeat>` elements are children of `<section>`, not of `<structure>`.
+The first four lines play in this order: 1, 2, 1, 2, 3, 4, 4. Both repeat ranges belong to the same `<section>`.
 
 ## Endings
 

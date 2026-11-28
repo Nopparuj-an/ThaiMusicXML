@@ -20,14 +20,14 @@ description: ข้อมูลอื่น ๆ ของโน้ต ได้�
 5. [`<tuning>`](/th/reference/elements/tuning/) - ศูนย์หรือหนึ่ง
 6. [`<license>`](/th/reference/elements/license/) - ศูนย์หรือหนึ่ง
 
-เฉพาะ `<title>` ที่จำเป็น เพลงไทยเดิมส่วนใหญ่เป็นเพลงโบราณ โน้ตที่ไม่มีใครให้เครดิตจึงถือเป็นเรื่องปกติ ไม่ใช่ว่าโน้ตนั้นไม่สมบูรณ์
+ใน `<header>` มีเพียงชื่อเพลงก็ได้ หากมีผู้ทำหน้าที่เดียวกันหลายคน ให้แยกชื่อแต่ละคนไว้คนละองค์ประกอบ
 
 ## ตัวอย่าง
 
 ```xml
 <header>
   <title>Lao Duang Duen</title>
-  <composer>Traditional</composer>
+  <composer>พระเจ้าบรมวงศ์เธอ กรมหมื่นพิไชยมหินทโรดม</composer>
   <tuning reference="c-major" />
 </header>
 ```

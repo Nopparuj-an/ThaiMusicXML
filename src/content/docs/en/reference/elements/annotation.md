@@ -1,11 +1,11 @@
 ---
 title: <annotation>
-description: "A free-form comment ignored during playback. Its scope comes from where it sits: the whole score, one part's section, or a single line."
+description: A written comment for the score, a part, or one line.
 ---
 
-The `<annotation>` element contains a free-form comment that is ignored during playback. It holds either one text value or up to three aligned text values on the same line.
+Use `<annotation>` for a written comment. It has no effect on playback.
 
-Its scope comes from where it sits. An annotation in `<structure>` applies to the score as a whole; one inside a `<section-ref>` or an `<ending>` applies to that part alone, which is how instrument-specific notation conventions are documented; one inside a [`<line>`](/en/reference/elements/line/) narrows that to the single line it sits in, for a note that belongs to one passage rather than to the section.
+In the score structure, including inside a repeat, a comment applies to the whole score. Inside a section reference or ending it applies to one part, for example to explain its percussion symbols. Inside a line it applies only to that line of the part.
 
 ## Parents
 
@@ -63,4 +63,4 @@ Where an element has `<text>` children, they carry the whole content and any tex
 
 ## Rendering
 
-An annotation renders where its position puts it: in the title band, between two section blocks, or above one part's first row. See [Annotations](/en/reference/rendering/#annotations).
+See [Annotations](/en/reference/rendering/#annotations) for placement at each level.

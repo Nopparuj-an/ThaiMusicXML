@@ -7,7 +7,7 @@ description: โน้ตเพลง ThaiMusicXML ฉบับสมบูร�
 
 ## [แขกบรเทศ](/th/reference/examples/khaek-borathes/)
 
-เพลงสองเครื่องดนตรี (ระนาดเอก, ฆ้องวงใหญ่) ครอบคลุม:
+โน้ตเพลงนี้มีสามพาร์ตสำหรับเครื่องดนตรีสองชนิด ระนาดเอกใช้หนึ่งแถว ส่วนฆ้องวงใหญ่แยกมือขวาและมือซ้ายคนละแถว
 
 - [`<header>`](/th/reference/elements/header/) ที่มี `<title>`
 - [`<direction>`](/th/reference/elements/direction/) ที่ตั้ง [`<chan>`](/th/reference/elements/chan/) และ [`<bpm>`](/th/reference/elements/bpm/)

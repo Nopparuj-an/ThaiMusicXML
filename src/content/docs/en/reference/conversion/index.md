@@ -24,12 +24,12 @@ Both export formats need an onset and a duration for every note. Thai notation g
 | Where a Thai measure's counted beat lands (MusicXML) | On the next measure's first beat: the music moves one note slot later, the barlines stay put; a command-line option leaves it where the source has it | [MusicXML: the counted beat](#the-counted-beat) |
 | Measures at the front of a piece that no part plays in (MusicXML) | Kept; a command-line option drops them | [MusicXML: empty measures at the front](#empty-measures-at-the-front) |
 | `<bow>` direction (`in`/`out`) in MusicXML | Dropped; only the slur itself carries over | [MusicXML: bowing](#bowing) |
-| `<repeat>`, `<line-repeat>`, `<ending>` in MusicXML | Native MusicXML repeat barlines and endings; falls back to unrolling where a `<repeat>` wraps more than one section | [MusicXML: repeats and endings](#repeats-and-endings) |
+| `<repeat>`, `<line-repeat>`, `<ending>` in MusicXML | The current exporter writes each pass out in playback order | [MusicXML: repeats and endings](#repeats-and-endings) |
 | `<repeat>`, `<line-repeat>`, `<ending>` in MIDI | Unrolled into one linear sequence of events | [MIDI: repeats and endings](#repeats-and-endings-1) |
 | Stacked instrument rows (`stack`/`row`) | Merged: one MusicXML part with one staff per row, one MIDI track/channel for the whole stack; a command-line option splits each row out on its own | [Stacked instruments](#stacked-instruments) |
 | `<parenthesis>` (cued passage) in MIDI | Audible by default; `mute="true"` silences it | [MIDI: cued passages](#cued-passages) |
 | `<link>` (gesture curve) | Dropped in both formats; it marks the page, not the sound | [Bowing](#bowing) |
-| A `pitch`/`sound` value that doesn't match its part's declared type | Converts as a rest, with a warning, rather than sounding on the wrong kind of channel or notehead | [Unpitched and lyric parts](#unpitched-and-lyric-parts) |
+| A `pitch`/`sound` value that doesn't match its part's declared type | MusicXML writes a rest for its duration; MIDI skips the note. Both warn. | [Unpitched and lyric parts](#unpitched-and-lyric-parts) |
 | Lyric part pairing to a notated part (MusicXML only) | The first lyric part (ensemble order) pairs to the first notated part or stack; a command-line option states an explicit pairing, or turns lyric export off entirely | [Unpitched and lyric parts](#unpitched-and-lyric-parts) |
 | Chord parts, either format | Dropped, with a warning | [Chord parts](#chord-parts) |
 
@@ -63,9 +63,9 @@ A command-line option splits a stack's rows into separate parts or tracks instea
 
 ### Rhythm
 
-Every measure converts to 2/4 time, which is one measure's worth of the [`<bpm>`](/en/reference/elements/bpm/) beat: a bpm beat is half a measure, so a measure is two quarter notes. In the usual four-beat measure that puts one note slot on one eighth note.
+The exporter uses 2/4 time. Each quarter note corresponds to one [`<bpm>`](/en/reference/elements/bpm/) beat, or half a ThaiMusicXML measure. In the usual four-beat measure that puts one note slot on one eighth note.
 
-A measure with a different beat count still has the same duration in ThaiMusicXML. Two slots fit as quarter notes in 2/4 and eight fit as sixteenths. If the slots require a tuplet across the whole bar, the current converter instead writes one eighth note per slot and warns. This makes the exported bar longer than 2/4 when it contains more than four slots.
+At a fixed tempo, every ThaiMusicXML measure lasts the same time. To fit 2/4, a two-beat measure would need two quarter notes and an eight-beat measure would need eight sixteenths. The current exporter uses an eighth note per slot in both cases, so the first bar comes out short and the second comes out long. It warns when the beat count is not a power of two, for example when a measure has five beats.
 
 A converted note's duration always reaches to the next attack rather than a fixed share of its own beat. [Rests](#rests) already needs this to fold a decaying instrument's silence into the note before it, and a [`<group>`](/en/reference/elements/group/#where-the-children-fall) needs the same rule for a different reason: a beat arrives on its last slot, so a group's last member lands exactly where a plain note at that beat would, the same position the renderer's own page layout gives it, and the earlier members lead up to it, drawing their time from whatever preceded the group rather than from an equal share of the group's own beat. A group of *k* members therefore converts to *k* notes of unequal duration, not a Western tuplet of *k* equal ones: the members before the last one are short, spaced `1/k` of a beat apart, and the last one rings for as long as nothing else attacks, which can be a full beat or more.
 
@@ -97,9 +97,15 @@ A [`<link>`](/en/reference/elements/link/) span is dropped in both formats. It s
 
 ### Metadata
 
-[`<chan>`](/en/reference/elements/chan/) and [`<nathap>`](/en/reference/elements/nathap/) carry no timing on their own, see [What it does](/en/reference/elements/chan/#what-it-does), and convert as text, not as anything that changes duration. An [`<annotation>`](/en/reference/elements/annotation/) converts to a MusicXML direction carrying the same text at the same position.
+The exporter copies the title and reads the first composer, lyricist, and arranger credit. For a credit with aligned text, it takes the first available field in this order: center, left, right. Additional credits, other aligned fields, and the score’s license are omitted from the MusicXML file.
+
+The current MusicXML exporter omits `<chan>`, `<nathap>`, and `<annotation>`. Printed instructions in annotations therefore need to be added to the exported score.
 
 ### Repeats and endings
+
+The current exporter writes a separate copy of the measures for each pass, with the ending for that pass. The exported score therefore shows repeated measures in full.
+
+The intended mapping below describes native repeat notation for converters.
 
 [`<repeat>`](/en/reference/elements/repeat/), [`<line-repeat>`](/en/reference/elements/line-repeat/), and [`<ending>`](/en/reference/elements/ending/) convert to MusicXML repeat barlines and ending (volta) brackets rather than being unrolled into a single linear pass. A `<repeat times="n">` or `<line-repeat first last times>` becomes a forward/backward repeat barline pair around the measures it spans, with the matching `times` count; a `pass` list on `<ending>` becomes a volta bracket over the same numbers. This keeps a converted score looking like the source it came from instead of a flattened transcript, at the cost of resolving spans (including [`<bow>`](/en/reference/elements/bow/#semantics) and [`<parenthesis>`](/en/reference/elements/parenthesis/#semantics)) against whichever pass they fall in, the same resolution the elements themselves already require.
 
@@ -107,11 +113,11 @@ This native encoding only represents structures where a `<repeat>` wraps exactly
 
 ### Unpitched and lyric parts
 
-A `sound` value on an unpitched [`<note>`](/en/reference/elements/note/) is instrument-specific and has no defined mapping to a MusicXML notehead; a converter writes one unpitched notehead per distinct code appearing in the part and carries whatever [`<annotation>`](/en/reference/elements/annotation/) explains the codes as a legend.
+Each instrument defines its own `sound` codes. The current MusicXML exporter places all unpitched notes at the same staff position (B4). The exported notation therefore loses the distinction between codes such as ฉิ่ง and ฉับ.
 
-A `pitch` or `sound` value that doesn't match its part's declared type - a `sound`-bearing note in a part not declared `type="unpitched"`, or the reverse - is invalid per [`<note>`'s Conformance](/en/reference/elements/note/#conformance), but a converter still has to do something with it rather than fail the whole document. It means nothing on either reading: not a real pitch, and not a percussion code on an instrument nobody declared unpitched. A converter converts it as a rest instead, with a warning, the same soft-violation handling this format uses elsewhere.
+A pitched part uses `pitch` on its notes, and an unpitched part uses `sound`. If a note uses the wrong attribute for its part, both exporters issue a warning. MusicXML writes a rest for the note’s duration. MIDI skips the note and preserves the timing of the following notes. See [note conformance](/en/reference/elements/note/#conformance).
 
-A [lyric part](/en/reference/elements/part/#part-types) converts to MusicXML `<lyric>` elements attached to whichever notated part it is paired with. ThaiMusicXML keeps lyrics as an independent part rather than attached to one, so the format itself states no pairing; a converter has to pick one. Each syllable attaches to whichever note is actually sounding at its position first - not necessarily one that starts exactly there, since a decaying note can still be ringing (see [Rests](#rests)). Failing that (the syllable falls on real silence), it attaches to the nearest note before it instead, the same reasoning as a written-out rest: the words belong to whatever was last played. Failing that too (nothing has played yet), it falls back to the nearest note after it. Only a target part with no note anywhere leaves a syllable with nothing to attach to, dropped with a warning.
+The MusicXML exporter attaches each syllable to a note in the paired instrumental row. It first looks for a note sounding at the syllable’s position. During silence it uses the preceding note, or the next note if none has sounded yet. Syllables attached to the same note are joined with a space. If the row omits an entire section, the exporter skips that section’s lyrics. If it finds no note for a syllable it has processed, it reports a warning.
 
 **Pairing.** With no further input, the first lyric part in ensemble order pairs to the first notated part or stack; any further lyric part is dropped, with a warning, since guessing a second pairing has no better basis than guessing the first. A command-line option (`--lyrics-map`) states an explicit pairing instead - by part id, or, for a paired stack, a specific row's id - and replaces the default guess entirely rather than adding to it. `--no-lyrics` turns lyric export off. This applies to MusicXML only; MIDI export does not carry lyrics in v1.x.
 
@@ -133,7 +139,7 @@ MIDI export uses the same 12-TET major-scale mapping as MusicXML. It writes each
 
 ### Instrument patches
 
-`instrument-name` is free text, so a converter matches it against a table of known Thai instrument names to a General MIDI patch. A part whose name matches nothing in the table gets one fixed generic patch and a warning, rather than a guess with no basis. The table is expected to grow as more instrument names are added to it; an unmatched name is a gap in the table, not a fault in the document.
+The exporter looks for a known Thai instrument name anywhere in `instrument-name`, so ขิม 1 matches ขิม. Use `--instrument-map` to override a match. If no name matches, the exporter uses Xylophone and issues a warning.
 
 | Instrument | General MIDI patch |
 | --- | --- |
@@ -145,9 +151,11 @@ MIDI export uses the same 12-TET major-scale mapping as MusicXML. It writes each
 | ซออู้ (saw u) | Cello |
 | Anything unmatched | Xylophone, with a warning |
 
+The writer reserves channel 10 for percussion. It assigns one channel per pitched instrument or stack and reports an error if the score needs more than 15 pitched channels.
+
 ### Percussion
 
-An unpitched part's `sound` codes are instrument-specific with no defined mapping to a General MIDI percussion note, so a converter assigns each distinct code appearing in the part a percussion note automatically, in the order the codes first appear, cycling through Acoustic Snare, Hand Clap, Closed Hi-Hat, Open Hi-Hat, Low Tom, High Tom, Cowbell, and Claves. A configuration file overrides specific assignments. This produces a playable file with no setup, at the cost of an arbitrary note choice until someone overrides it.
+The exporter uses one percussion map for the score. It reads each unpitched part in turn, assigning a General MIDI key the first time it encounters each `sound` code. The same code in two parts plays the same sound. Use `--percussion-map` to assign a key to a code. Codes without overrides cycle through Acoustic Snare, Hand Clap, Closed Hi-Hat, Open Hi-Hat, Low Tom, High Tom, Cowbell, and Claves.
 
 ### Cued passages
 
@@ -159,12 +167,12 @@ A [`<parenthesis>`](/en/reference/elements/parenthesis/) span sounds normally by
 
 ### Repeats and endings
 
-Standard MIDI has no native repeat-barline or ending concept, so [`<repeat>`](/en/reference/elements/repeat/), [`<line-repeat>`](/en/reference/elements/line-repeat/), and [`<ending>`](/en/reference/elements/ending/) are unrolled: a converter walks every pass a section actually plays and writes each one's notes as its own stretch of events, rather than one section's worth of events replayed by the sequencer. This is the opposite of the MusicXML approach, and follows from what the format can express rather than from a preference for one score's-worth of layout over another.
+The MIDI exporter writes the notes in playback order. Each pass through a repeated section or line gets its own events, including the ending selected for that pass.
 
 ### Metadata
 
-[`<chan>`](/en/reference/elements/chan/), [`<nathap>`](/en/reference/elements/nathap/), and [`<annotation>`](/en/reference/elements/annotation/) carry no timing and convert to MIDI text or marker meta events at the same position, for an editor to display. A player that ignores meta events plays the file correctly regardless.
+The MIDI exporter writes a marker when `<chan>` changes. It omits `<nathap>` and annotation text. These fields do not set the tempo.
 
 ## Scope
 
-v1.x defines ThaiMusicXML to MusicXML and ThaiMusicXML to MIDI. Import, in either direction, is not addressed here.
+This guide covers exporting ThaiMusicXML v1.x scores to MusicXML or MIDI. Importing MusicXML or MIDI files into ThaiMusicXML is outside its scope.

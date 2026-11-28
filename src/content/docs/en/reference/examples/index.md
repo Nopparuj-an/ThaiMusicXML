@@ -7,7 +7,7 @@ Full scores demonstrating ThaiMusicXML concepts in context.
 
 ## [Khaek Borathes](/en/reference/examples/khaek-borathes/)
 
-A three-instrument piece (ระนาดเอก, ฆ้องวงใหญ่) covering:
+This score has three parts for two instruments. The ranat ek (ระนาดเอก) has one row, and the khong wong yai (ฆ้องวงใหญ่) has one row per hand.
 
 - [`<header>`](/en/reference/elements/header/) with a `<title>`
 - [`<direction>`](/en/reference/elements/direction/) setting [`<chan>`](/en/reference/elements/chan/) and [`<bpm>`](/en/reference/elements/bpm/)

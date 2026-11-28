@@ -1,11 +1,9 @@
 ---
 title: <section>
-description: "Declares that a named section of the score exists and where it falls in the play order. It holds no notes."
+description: "Declares a section and places it in playback order. Each part supplies its own music for the section."
 ---
 
-The `<section>` element defines a named section of the score.
-
-`<section>` declares that a section exists and where it falls in the play order. It holds no notes.
+A `<section>` declares a section and plays it at this point in the score. Give it an `id` so parts can supply the music for it. The descriptive `name` is optional.
 
 ## Parents
 

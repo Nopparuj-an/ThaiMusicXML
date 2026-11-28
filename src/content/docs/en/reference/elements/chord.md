@@ -13,7 +13,7 @@ The `<chord>` element holds one chord symbol.
 
 Write the chord symbol as you want it to appear, for example `Am`, `G7`, or `C/E`. ThaiMusicXML stores the symbol as text. A processor would have to parse the text to identify its root, quality, or bass note for tasks such as transposing, searching by quality, or checking the spelling.
 
-Thai classical music is not built on a harmonic scheme, and a chord part does not give it one. It is for the arrangements that already have one: a piece scored for voice and guitar, a เพลงไทยสากล lead sheet, a teaching copy that writes the accompaniment down instead of leaving it to whoever is playing.
+Use a chord part when the arrangement specifies harmony, for example in a voice and guitar score, a เพลงไทยสากล lead sheet, or a teaching copy with written accompaniment.
 
 ## Example
 
@@ -35,7 +35,7 @@ Thai classical music is not built on a harmonic scheme, and a chord part does no
 
 Items flush right. A measure of *n* items takes the last *n* beats, one item per beat, and the beats before them stay empty. So one chord in a four-beat measure is a chord on beat 4, and two are chords on beats 3 and 4.
 
-The default falls out of how a measure is read. A beat arrives on its last slot and the measure travels toward its final note, so the end of the measure is where the harmony has to have got to, and that is the beat a lone symbol is making a claim about. See [`<measure>`'s Beats](/en/reference/elements/measure/#beats).
+The last item lines up with the final beat of the measure. See [Beats](/en/reference/elements/measure/#beats).
 
 Anywhere else, pad with [`<rest>`](/en/reference/elements/rest/). A rest holds a beat and prints nothing, so trailing rests push the symbols before them earlier in the measure:
 
@@ -67,7 +67,7 @@ Every item claims a beat, which is why a chord measure may hold no more items th
 
 A [lyric part](/en/reference/elements/part/#part-types) has no such ceiling, and the difference is deliberate. Words often do not divide the way the melody does, so a lyric measure is free of the beat grid and says so by holding a count that does not match. A chord symbol is always a claim about a particular beat, so it stays on the grid.
 
-Below the ceiling, a chord part is as exempt from the beat-count agreement as a lyric part is. It shares the line and measure grid with every other part and contributes nothing to what the beat count is. See [`<section-ref>`](/en/reference/elements/section-ref/#conformance).
+Use the instrumental parts to determine the beat count. Chord and lyric parts share the same lines and measures, but their item counts can differ. See [section-ref](/en/reference/elements/section-ref/#conformance).
 
 ## Conformance
 

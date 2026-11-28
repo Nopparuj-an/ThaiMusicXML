@@ -35,7 +35,7 @@ A section may carry several `<line-repeat>` children covering different ranges. 
 </section>
 ```
 
-Lines 2 and 3 play twice before the section continues to line 4, `times` being `2` by default. If a `<repeat>` in `<structure>` plays this section twice, that happens on both passes.
+With the default count of two, the line order is 2, 3, 2, 3, then 4. If a `<repeat>` in `<structure>` plays this section twice, that happens on both passes.
 
 ## Rendering
 
@@ -43,7 +43,7 @@ A line repeat prints as a bracket in the margin right of the grid, spanning the 
 
 ## Conformance
 
-- `first` and `last` are both required, and `first` must be less than or equal to `last`.
+- `first` and `last` must be positive integers, and `first` must be less than or equal to `last`.
 - `times` must be an integer of `2` or greater, and defaults to `2` when absent. A range played once is not repeated, so a section that plays its lines straight through carries no `<line-repeat>`.
 - `last` must not exceed the number of `<line>` elements in the section's `<section-ref>` content. Where no [`<part-data>`](/en/reference/elements/part-data/) references the section at all, there is no line count to check against and the rule does not apply. Such a section has no music, contributes no rows to the page, and is not played.
 - A `<line-repeat>` has no bearing on how [`<bow>`](/en/reference/elements/bow/), [`<parenthesis>`](/en/reference/elements/parenthesis/), and [`<link>`](/en/reference/elements/link/) spans are matched. Those read the lines once in document order regardless of how often playback runs through them.

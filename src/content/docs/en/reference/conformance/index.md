@@ -29,7 +29,7 @@ Validators, renderers, players, and converters are all processors when they read
 
 If a document breaks a **must** rule, a conforming processor must reject the document or clearly report the violation if it continues. The processor must not silently fix the violation. If a rule says validators **should warn**, the processor should accept the document and report a warning.
 
-A processor may skip information it does not use. For example, a validator with no audio output can skip [`<tuning>`](/en/reference/elements/tuning/). A converter with no display can skip the [Rendering](/en/reference/rendering/) reference.
+A validator checks the [tuning reference](/en/reference/elements/tuning/#conformance) without producing audio. A converter that produces no visual output can skip the [layout guidance](/en/reference/rendering/).
 
 ### Warn on anything discarded
 
@@ -63,9 +63,9 @@ The element pages name a type for each attribute. This section says what those n
 
 ### Booleans
 
-`true`, `false`, `1`, and `0`, matched by value. `dim="1"` and `dim="true"` are the same. Nothing else is accepted.
+Use `true` or `1` to enable a Boolean setting, and `false` or `0` to disable it. For example, `dim="1"` and `dim="true"` both enable dimming.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid -->
@@ -82,13 +82,13 @@ The element pages name a type for each attribute. This section says what those n
 
 An optional sign followed by digits. `octave` takes any integer; `times`, `first`, `last`, `number`, `row`, and the content of `<bpm>` take positive ones, with the bounds each element page gives. `times` is the one with a floor above `1`: it must be `2` or more.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid: octave takes any integer, including negative -->
 <note pitch="ด" octave="-2"/>
 
-<!-- ✗ rejected: not digits -->
+<!-- ✗ rejected: octave requires an integer -->
 <note pitch="ด" octave="1.5"/>
 
 <!-- ✗ rejected: times, first, last, number, row, and <bpm> must be positive -->
@@ -104,7 +104,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 
 [`<chan>`](/en/reference/elements/chan/)'s `value` is a closed enumeration, matched exactly as written: `0.5`, `1`, `2`, `3`, `4`, and neither `0.50` nor `.5`. Its five levels are the whole set, so anything else is an error.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid -->
@@ -119,7 +119,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 
 [`<nathap>`](/en/reference/elements/nathap/)'s `value` and [`<tuning>`](/en/reference/elements/tuning/)'s `reference` are open. Both take any non-empty string, and both publish a recommended list. A validator warns on a value outside that list and must not reject it, which catches a misspelling of a known name without turning an unusual one into an invalid document.
 
-:::caution[Accepted, but a validator should warn]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid, no warning: on the recommended list -->
@@ -128,7 +128,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 <!-- accepted, warns: likely a misspelling of c-major -->
 <tuning reference="c-majro"/>
 
-<!-- ✓ valid, no warning: a real tuning this list hasn't reached yet -->
+<!-- valid with a warning: a reference outside the recommended list -->
 <tuning reference="krung-thep-1990"/>
 ```
 
@@ -150,11 +150,11 @@ One base-note character, optionally followed by one Thai octave modifier.
 
 The two modifiers are นิคหิต U+0E4D, raising an octave, and พินทุ U+0E3A, lowering one. Either attaches to any of the three spellings.
 
-Match on the code points. Both modifiers are combining characters, so in rendered prose they sit on top of whatever precedes them, cannot be distinguished by eye from several lookalikes, and cannot be copied out of a web page reliably.
+Match the Unicode code points in the table and the modifier list. Nikhahit appears above the preceding character and pinthu below it.
 
-Normalization is not a concern. Thai has no canonical compositions, so a `pitch` value is the same sequence of code points under NFC, under NFD, and as authored. No normalization pass is needed before matching.
+Every valid `pitch` has the same Unicode code points in NFC and NFD. A validator can match the characters directly.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid: three spellings of the same note, one Thai octave modifier each -->
@@ -182,9 +182,9 @@ Normalization is not a concern. Thai has no canonical compositions, so a `pitch`
 
 ### `pass`
 
-Comma-separated integers, in ascending order, with no repeats: `2` and `2,4` are well formed, `4,2` and `2,2` are not. See [`<ending>`](/en/reference/elements/ending/#conformance) for the bounds.
+List the pass numbers in ascending order, separated by commas without spaces. Use digits 0–9, start each number with 1–9, and include each pass only once. For example, `2,4` selects passes 2 and 4. Both must exist in the section. See [ending conformance](/en/reference/elements/ending/#conformance).
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid -->
@@ -207,7 +207,7 @@ An `id` must be unique among elements of its own kind. `<part id="…">` values 
 
 [`<line>`](/en/reference/elements/line/), [`<measure>`](/en/reference/elements/measure/), [`<note>`](/en/reference/elements/note/), [`<rest>`](/en/reference/elements/rest/), and [`<group>`](/en/reference/elements/group/) also accept an optional `id`, each kind its own independent set the same way `part` and `section` are. Nothing inside ThaiMusicXML itself resolves one - no IDREF attribute names these kinds - since a document has no reason to point at its own note. They exist so a [foreign-namespace extension](#foreign-namespace-extensions) or some other tool outside the document has a stable handle to attach state to, which is also why nothing requires them: a file with none of these ids is as conforming as one with every note tagged.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid: a part id and a section id may share a value, they're independent sets -->
@@ -226,20 +226,20 @@ An `id` must be unique among elements of its own kind. `<part id="…">` values 
 <note id="n1" pitch="ร"/>
 
 <!-- ✗ rejected: whitespace in an id -->
-<section id="ท่อน 1"/>
+<section id="ท่อน 1" name="ท่อน 1"/>
 ```
 
 :::
 
 ### Foreign-namespace extensions
 
-[`<thai-score>`](/en/reference/elements/thai-score/) accepts foreign-namespace elements after the last `<part-data>`, an escape hatch for a third-party tool to carry its own state alongside the score - an editor recording `<nts:editor version="1">`, say. Each must commit to a real namespace: an unprefixed element in no namespace is rejected, since that would let a tool's own markup pass as native.
+An editor can store its own data after the last `<part-data>` in [`<thai-score>`](/en/reference/elements/thai-score/). Every element in that extension, including nested elements, must belong to a nonempty namespace other than the ThaiMusicXML namespace.
 
-The rule applies at every depth, not just to the element directly under `<thai-score>`. A processor that walks the whole document by namespace and name must never find something that looks like a ThaiMusicXML element inside an extension, so an unprefixed grandchild inheriting ThaiMusicXML's own default namespace is rejected exactly like an unprefixed top-level extension is. Declaring a default namespace once, on the extension's own root, covers every unprefixed descendant beneath it - nothing has to be individually prefixed.
+One way to satisfy the rule is to declare the extension’s default namespace on its outermost element. Unprefixed children inherit that namespace unless a later declaration changes it. The namespace restriction applies to elements. Attributes such as `version` and `note` in the example may be unprefixed.
 
 A processor must preserve an extension element it does not recognize, unchanged, across a round trip, and an extension must never affect how the document renders or plays. Those two rules are what let more than one tool's extensions sit side by side without either needing to understand the other, and what stops an extension from forking the format by becoming load-bearing.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid: another tool's own state, ignored by anything that doesn't know it -->
@@ -248,7 +248,7 @@ A processor must preserve an extension element it does not recognize, unchanged,
   <cursor note="n1"/>
 </nts:editor>
 
-<!-- ✗ rejected: no namespace, indistinguishable from native markup -->
+<!-- ✗ rejected: xmlns="" puts this element in no namespace -->
 <editor xmlns="" version="1"/>
 ```
 
@@ -258,7 +258,7 @@ A processor must preserve an extension element it does not recognize, unchanged,
 
 Where an element takes either plain text or [`<text>`](/en/reference/elements/text/) children - [`<annotation>`](/en/reference/elements/annotation/), [`<composer>`](/en/reference/elements/composer/), [`<lyricist>`](/en/reference/elements/lyricist/), [`<arranger>`](/en/reference/elements/arranger/) - the `<text>` children win. Any text beside them is ignored, which is what allows the element to be indented over several lines without its own formatting becoming content. Ignored text that is not merely whitespace draws a warning.
 
-:::caution[Accepted, but a validator should warn]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid, no warning: plain text, no <text> children -->
@@ -384,7 +384,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 :::tip[Valid]
 
 ```xml
-<!-- valid: <part-data> in any order, and P3 leaves out s2 entirely -->
+<!-- valid: <part-data> in any order, and P1 omits section s2 -->
 <part-data part="P2">
   <section-ref section="s1">...</section-ref>
   <section-ref section="s2">...</section-ref>
@@ -403,12 +403,12 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 
 ### Timing
 
-- All `<section-ref>` elements referencing the same `<section>` must agree on line count, on measure count per line, and on beat count per measure. Validators must reject documents that violate this.
+- Parts that reference the same section must agree on the number of lines and the number of measures in each line. Corresponding measures in pitched and unpitched parts must also agree on beat count.
 - A `type="lyric"` part is bound by line count and measure count per line, and exempt from beat count per measure. Its measures hold any number of items, and it is excluded from the comparison other parts are held to.
 - A `type="chord"` part has the same exemption and one limit on top of it: its measures must hold no more items than the corresponding measure has beats in the notated parts, since every item claims a beat. It is likewise excluded from the comparison other parts are held to.
 - A `<line>` must hold one to eight `<measure>` elements.
-- `number` on `<line>` and `<measure>` must match position, counting from `1`, in ascending order.
-- A measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. A lyric measure may be empty, and so may a chord measure.
+- `number` on a base line or measure must match its position, counting from `1`. A line in an ending takes the number of the line it replaces.
+- Outside an `<ending>`, a measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. A lyric measure may be empty, and so may a chord measure.
 - A `<group>` must hold at least two `<note>` or `<rest>` children, and must not contain another `<group>`.
 - A beat arrives on its last slot, so a `<group>`'s final child falls on the beat and the earlier ones space backwards from it within the beat's own span. A group can never reach outside its beat, and so never outside its measure. See [`<group>`](/en/reference/elements/group/#why-a-group-cannot-leave-its-measure).
 
@@ -447,7 +447,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 <!-- ✗ rejected: empty measure in a pitched part -->
 <measure number="1"></measure>
 
-<!-- ✗ rejected: a <group> with only one child -->
+<!-- ✗ rejected: a group needs at least two notes or rests in total -->
 <group><note pitch="ร"/></group>
 
 <!-- ✗ rejected: a <group> nested inside another <group> -->
@@ -490,6 +490,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A lyric part's `<ending>` matches on measure count alone, the same exemption it has everywhere else. See [Varying the words](/en/reference/elements/ending/#varying-the-words).
 - A chord part's `<ending>` matches on measure count, and each replacement measure is held to the same item ceiling as any other chord measure. An empty measure there means the chord carries on, not that the replaced measure's content returns.
 - An `<ending>`'s lines must form a consecutive run ending on the section's last line. An ending over the middle of a section is invalid, since the section would carry on normally afterwards and so would not be ending on the variation.
+- Two endings in one `<section-ref>` must not replace the same line on the same pass.
 - Every `<ending>` must carry at least one `<annotation>` captioning the variation.
 
 :::danger[Rejected]
@@ -573,7 +574,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A note in a `pitched` part uses `pitch`; one in an `unpitched` part uses `sound`. The two are mutually exclusive.
 - `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one Thai octave modifier. Validators must reject any other value. See [Lexical types](#pitch).
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
-- When `pitch` carries a Thai octave modifier, that modifier wins and `octave` is ignored. Validators should warn rather than reject.
+- A Thai octave modifier in `pitch` sets the octave. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.
 - `<nathap>`'s `value` and `<tuning>`'s `reference` accept any non-empty string. Validators should warn on a value outside the recommended list on the element's page, and must not reject it.
 - `<bpm>` content must be a positive integer.
@@ -582,7 +583,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 :::danger[Rejected]
 
 ```xml
-<!-- ✗ rejected: type isn't one of the three values -->
+<!-- ✗ rejected: drum is not a supported part type -->
 <part id="P1" type="drum">...</part>
 
 <!-- ✗ rejected: a <syllable> in a pitched part -->
@@ -624,8 +625,9 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 ### Span markers
 
 - `<bow>`, `<parenthesis>`, and `<link>` markers pair in document order within a resolved pass. The three kinds are matched independently of one another, so a span of one kind may open inside a span of another. Resolve the section's `<ending>` substitutions for a pass, then match within the lines that pass actually plays. See [Spans across an overridden line](/en/reference/elements/ending/#spans-across-an-overridden-line).
+- Both markers must be in the same part. A start in one row of a stack cannot pair with a stop in another row.
 - A `<line-repeat>` does not affect matching. The lines are read once, in the order they are written, however many times playback runs through them.
-- On every resolved pass, a `type="start"` must be closed by a matching `type="stop"` before another `start` appears. Spans cannot nest or overlap.
+- On each pass, close an open span before starting another of the same kind. Bow, parenthesis, and link markers are paired independently.
 - On every resolved pass, each `start` must have a matching `stop` within the same `<section-ref>`. A span left open at the end of a pass is invalid even if another pass closes it, and spans cannot cross section boundaries.
 - `direction` is required on `<bow type="start">` and must not appear on `type="stop"`.
 - `dim` and `mute` are valid only on `<parenthesis type="start">`.
@@ -707,7 +709,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 :::tip[Valid]
 
 ```xml
-<!-- valid: plain-text composer defaults to centered, not left -->
+<!-- valid: a composer credit can contain plain text -->
 <composer>Traditional</composer>
 ```
 

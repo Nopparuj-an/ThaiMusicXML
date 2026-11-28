@@ -1,11 +1,11 @@
 ---
 title: <arranger>
-description: "Names whoever produced this setting of the piece. Much of the repertoire is traditional, so a score often has no composer but a known arranger."
+description: "Credits the person who arranged this version of the piece."
 ---
 
 The `<arranger>` element names whoever produced this particular setting of the piece.
 
-Much of the repertoire is traditional, so a score often has no composer to name but a known arranger: the person who set it for this ensemble, expanded it to a different ชั้น, or wrote down a teacher's version.
+You can credit the arranger even when the composer is unknown. For example, the arranger may have adapted the piece for this ensemble or expanded it to a different ชั้น.
 
 ## Parent
 
@@ -13,16 +13,15 @@ Much of the repertoire is traditional, so a score often has no composer to name 
 
 ## Content
 
-Either plain text or up to three [`<text>`](/en/reference/elements/text/) children, one per alignment, the same content model [`<annotation>`](/en/reference/elements/annotation/#content) uses. `align` is required on each and accepts `left`, `center`, or `right`, and each alignment may appear at most once.
+Enter the credit as plain text, including any label you want printed (for example, `ผู้เรียบเรียง`). To position text separately, use up to three [`<text>`](/en/reference/elements/text/) children. Set `align` on each child to `left`, `center`, or `right`, using each value once at most.
 
-Plain text renders centered. That differs from `<annotation>`, where plain text is left-aligned, because a credit sits under the title rather than in the body of the score.
-
-The text prints exactly as written. Nothing is prefixed or appended, so a score reading `ผู้เรียบเรียง : Example Arranger` is one where the arranger typed that whole string. A tool reading this as metadata takes the same text, concatenating the `<text>` children left to right when there are several.
+When reading a credit as metadata, join the text from left to right.
 
 ## Example
 
 ```xml
 <header>
+  <title>Example Song</title>
   <arranger>Example Arranger</arranger>
 </header>
 ```
@@ -30,6 +29,7 @@ The text prints exactly as written. Nothing is prefixed or appended, so a score 
 ```xml
 <!-- Right-aligned, with the label the arranger wants -->
 <header>
+  <title>Example Song</title>
   <arranger>
     <text align="right">ผู้เรียบเรียง : Example Arranger</text>
   </arranger>

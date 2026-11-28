@@ -16,7 +16,7 @@ Text, written the way it should be read. A syllable is the unit because Thai is 
 ## Example
 
 ```xml
-<!-- Four items in a four-beat measure: each one sits under its beat -->
+<!-- Four items in a four-beat measure: each item aligns with a beat -->
 <measure number="4">
   <rest/>
   <rest/>
@@ -28,7 +28,6 @@ Text, written the way it should be read. A syllable is the unit because Thai is 
 ```xml
 <!-- Three items in a four-beat measure: the run is centered in the cell -->
 <measure number="7">
-  <rest/>
   <syllable>ดวง</syllable>
   <rest/>
   <syllable>เดือน</syllable>
@@ -47,9 +46,9 @@ A [chord part](/en/reference/elements/chord/) is exempt in the same way but coun
 
 ## เอื้อน and gaps
 
-A [`<rest>`](/en/reference/elements/rest/) in a lyric measure leaves that beat without a new syllable. The singer can continue the previous vowel as เอื้อน.
+A [`<rest>`](/en/reference/elements/rest/) in a lyric measure occupies one lyric item without starting a new syllable. The singer can continue the previous vowel as เอื้อน.
 
-Rests count as items. A measure of three syllables and one rest has four items and aligns; drop the rest and the same three syllables center instead. A measure with no children at all is a measure where nothing is sung.
+Rests count as items. In a four-beat measure, three syllables and one rest align with the beats; drop the rest and the same three syllables center instead. A measure with no children at all is a measure where nothing is sung.
 
 The rests show which slots have no new syllable. ThaiMusicXML v1.x has no dedicated marker for เอื้อน. To name it on the score, write an [`<annotation>`](/en/reference/elements/annotation/).
 

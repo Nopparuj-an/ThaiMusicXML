@@ -17,7 +17,7 @@ import credits from "@/assets/docs/tutorial/9-marking_the_score/credits.png";
 
 <Image src={bowSpans} width={200} alt="Bow spans" />
 
-`<bow>` marks the start and stop of a bowing gesture on a string instrument. It pairs `type="start"` with `type="stop"` and carries a `direction` attribute (`in` or `out`):
+Use a pair of `<bow>` markers for one bow stroke. On the start marker, set `direction` to `in` or `out`. The stop marker takes only `type="stop"`.
 
 ```xml
 <bow type="start" direction="out"/><note pitch="ด"/><note pitch="ร"/><bow type="stop"/><note pitch="ม"/>
@@ -54,7 +54,7 @@ From ระนาดเอก in ท่อน 2, a dimmed passage spanning two m
 </measure>
 ```
 
-Like bow spans, parenthesis markers have zero duration and can cross boundaries freely.
+The markers add no beats. A cue can continue into the next measure or line, but its start and stop must match within the same part on each pass through the section.
 
 ## BR: New line
 
@@ -65,11 +65,11 @@ Like bow spans, parenthesis markers have zero duration and can cross boundaries 
   <br/>
   <annotation>เพลงลาวดำเนินเกวียน ...</annotation>
   <br/>
-  <direction>...</direction>
+  <direction><bpm>60</bpm></direction>
 </structure>
 ```
 
-The master score uses `<br>` to space a description annotation away from the direction block. Use it sparingly; the grid already provides structure.
+Each `<br/>` leaves one blank line at its position in the structure.
 
 ## Annotations with alignment
 
@@ -112,7 +112,7 @@ The `<header>` can carry several metadata elements:
 
 - `<lyricist>` names the lyric writer.
 - `<arranger>` names who adapted or transcribed the piece.
-- `<tuning>` records the tuning system. The `reference` attribute names a standard tuning.
+- `<tuning>` names the tuning reference used for this score.
 - `<license>` states the copyright terms.
 
 These are metadata for the file and the tools that read it. Whether they print on the page is a rendering decision.

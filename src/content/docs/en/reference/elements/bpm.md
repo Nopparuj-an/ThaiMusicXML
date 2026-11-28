@@ -13,7 +13,7 @@ The `<bpm>` element sets the tempo in beats per minute.
 
 One bpm beat is **half a measure**. At `<bpm>90</bpm>`, two bpm beats per measure give a rate of forty-five measures per minute.
 
-At a fixed tempo, every measure lasts the same amount of time. All notated parts agree on the beat count within each [measure](/en/reference/elements/measure/#beats), and that count can vary from one measure to the next. A five-beat measure divides the same time into more slots than a four-beat measure. If the slots all lasted the same time, the five-beat measure would last a quarter longer.
+At a fixed tempo, every measure lasts the same amount of time. All instrumental parts agree on the beat count within each [measure](/en/reference/elements/measure/#beats), and that count can vary from one measure to the next. A five-beat measure divides the same time into more slots than a four-beat measure. If the slots all lasted the same time, the five-beat measure would last a quarter longer.
 
 Half a measure matches the pulse musicians typically count. Tapping once per measure gives half that rate. Tapping every slot in a four-beat measure gives twice the rate. In that common four-beat measure, one bpm beat lasts two slots.
 
@@ -31,7 +31,7 @@ A plain note in the first slot sounds at the end of that slot. ThaiMusicXML has 
 
 Tempo and [`<chan>`](/en/reference/elements/chan/) are independent. Changing ชั้น at a fixed `<bpm>` does not speed the music up or slow it down.
 
-At the same tempo, expanding a melody to a higher ชั้น spreads it over more measures. For example, going from ชั้นเดียว to สองชั้น doubles the number of measures in the melody and doubles the length of the ฉิ่ง cycle. The notes keep the same rate, while the ฉิ่ง strokes come half as often.
+At the same tempo, expanding a melody to a higher ชั้น spreads it over more measures. For example, going from ชั้นเดียว to สองชั้น doubles the number of measures in the melody and doubles the length of the ฉิ่ง cycle. In a passage with four slots per measure, the slots keep the same duration while the ฉิ่ง strokes come half as often.
 
 ## Content
 

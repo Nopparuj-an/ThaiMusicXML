@@ -11,7 +11,7 @@ This page uses examples from แขกบรเทศ (Khaek Borathes), a piece 
 
 ## What a group is
 
-A `<group>` occupies exactly one beat, the same span as a single `<note>` or `<rest>`. That beat is divided evenly among its children: two children each get half a beat, three each get a third, and so on.
+A `<group>` occupies one beat. Divide the beat equally among its notes and rests. Two take half a beat each, three take a third each. Bow, parenthesis, and link markers take no time.
 
 ```xml
 <!-- Beat 3 split into two -->
@@ -34,7 +34,7 @@ A group must contain at least two `<note>` or `<rest>` children. It cannot be ne
 
 A beat arrives on its last slot (see [The score model](/en/tutorial/3-the_score_model/)). A group's final child lands on the beat, and the earlier ones space backwards from it.
 
-This is where Thai subdivision parts company with Western subdivision. In Western notation, a group of two eighth notes places the first on the beat and the second after it. In ThaiMusicXML, the second note is on the beat and the first leads up to it from before it.
+In the example above, ซ lands on beat 3. ม sounds halfway between beats 2 and 3.
 
 Marking each note that lands on a beat `X` and each note between beats `O`:
 
@@ -94,7 +94,7 @@ A group says how a beat divides. It does not say that the notes belong together 
 <note pitch="ซ"/>
 ```
 
-A curve appears over ร and ม. It changes nothing about playback: the group's subdivision already describes the rhythm. What it adds is certainty, since a group is otherwise shown only by its notes sitting closer together, and a crowded measure leaves that spacing very little room to work in.
+A curve over ร and ม shows the two notes as one gesture. Their timing comes from the group.
 
 Because `<link>` is a marker pair and not something a group carries, the span is free to run past the beat it opens in:
 
@@ -107,7 +107,7 @@ Because `<link>` is a marker pair and not something a group carries, the span is
 <note pitch="ท"/>
 ```
 
-One curve over four notes and two beats. This is the ordinary shape of a rapid run in Thai music, and it is why the mark is an element rather than an attribute on `<group>`: a group is exactly one beat, and a gesture often is not.
+One curve connects ร, ม, ซ, and ล across two beats. Place the stop marker after the final note of the gesture.
 
 ### Reaching the other row
 
@@ -136,7 +136,7 @@ From แขกบรเทศ, ท่อน 2, measure 3, both rows of ฆ้อ
 
 The instrument sounds ฟ ซ ล across that beat, and the curve runs from ฟ in the L row to ล in the R row. Neither row holds both ends of it. On a stacked instrument this tells the player that the two rows are one gesture.
 
-Declare it on one side only. The span in the upper row already describes the connection; there is no need to mark what it reaches as well.
+Place both markers in the same part. The pair in the upper row also covers the corresponding beat in the lower row.
 
 ## Two parts subdividing differently
 

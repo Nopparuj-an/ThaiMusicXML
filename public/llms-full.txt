@@ -50,7 +50,7 @@ We express our deepest respect and gratitude to the masters, scholars, and music
 
 ## License
 
-ThaiMusicXML is released under the [Apache License 2.0](https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/LICENSE.txt) - free to use, adapt, and ship with your applications, even inside closed-source commercial software. All we ask is that you keep our name in the credits (see [NOTICE](https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/NOTICE)) when you pass files along. The license also covers patents, protecting contributors and adopters alike. The linked files have the exact terms, if you ever need them.
+ThaiMusicXML is distributed under the [Apache License 2.0](https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/LICENSE.txt). The project’s attribution notice is in [NOTICE](https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/NOTICE).
 
 ## Contributions
 
@@ -105,7 +105,7 @@ Read the [v1.0 release](/en/v1_0/introduction/).
 
 ## Abstract
 
-ThaiMusicXML is an open XML format for Thai traditional music (เพลงไทยเดิม/Phleng Thai Doem). Each file records one arrangement. It holds the title, tuning, and sections (ท่อน), along with the instruments in the ensemble and what each one plays. The music follows the same grid musicians read on paper.
+ThaiMusicXML is an open XML format for Thai traditional music (เพลงไทยเดิม/Phleng Thai Doem). A file describes an arrangement. It gives the title, identifies the sections (ท่อน), and records the parts and what each one plays. The arranger can also specify a tuning reference. The music follows the same grid musicians read on paper.
 
 Version 1.x supports pitched parts, unpitched parts such as ฉิ่ง, lyrics, and chord symbols. Sections can repeat and have different endings on different passes. The notation includes octave dots, subdivided beats, curves for bow strokes and gestures, and cued passages. Arrangers can also write their own markings on the score.
 
@@ -152,7 +152,7 @@ Validators, renderers, players, and converters are all processors when they read
 
 If a document breaks a **must** rule, a conforming processor must reject the document or clearly report the violation if it continues. The processor must not silently fix the violation. If a rule says validators **should warn**, the processor should accept the document and report a warning.
 
-A processor may skip information it does not use. For example, a validator with no audio output can skip [`<tuning>`](/en/reference/elements/tuning/). A converter with no display can skip the [Rendering](/en/reference/rendering/) reference.
+A validator checks the [tuning reference](/en/reference/elements/tuning/#conformance) without producing audio. A converter that produces no visual output can skip the [layout guidance](/en/reference/rendering/).
 
 ### Warn on anything discarded
 
@@ -186,9 +186,9 @@ The element pages name a type for each attribute. This section says what those n
 
 ### Booleans
 
-`true`, `false`, `1`, and `0`, matched by value. `dim="1"` and `dim="true"` are the same. Nothing else is accepted.
+Use `true` or `1` to enable a Boolean setting, and `false` or `0` to disable it. For example, `dim="1"` and `dim="true"` both enable dimming.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid -->
@@ -205,13 +205,13 @@ The element pages name a type for each attribute. This section says what those n
 
 An optional sign followed by digits. `octave` takes any integer; `times`, `first`, `last`, `number`, `row`, and the content of `<bpm>` take positive ones, with the bounds each element page gives. `times` is the one with a floor above `1`: it must be `2` or more.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid: octave takes any integer, including negative -->
 <note pitch="ด" octave="-2"/>
 
-<!-- ✗ rejected: not digits -->
+<!-- ✗ rejected: octave requires an integer -->
 <note pitch="ด" octave="1.5"/>
 
 <!-- ✗ rejected: times, first, last, number, row, and <bpm> must be positive -->
@@ -227,7 +227,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 
 [`<chan>`](/en/reference/elements/chan/)'s `value` is a closed enumeration, matched exactly as written: `0.5`, `1`, `2`, `3`, `4`, and neither `0.50` nor `.5`. Its five levels are the whole set, so anything else is an error.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid -->
@@ -242,7 +242,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 
 [`<nathap>`](/en/reference/elements/nathap/)'s `value` and [`<tuning>`](/en/reference/elements/tuning/)'s `reference` are open. Both take any non-empty string, and both publish a recommended list. A validator warns on a value outside that list and must not reject it, which catches a misspelling of a known name without turning an unusual one into an invalid document.
 
-:::caution[Accepted, but a validator should warn]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid, no warning: on the recommended list -->
@@ -251,7 +251,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 <!-- accepted, warns: likely a misspelling of c-major -->
 <tuning reference="c-majro"/>
 
-<!-- ✓ valid, no warning: a real tuning this list hasn't reached yet -->
+<!-- valid with a warning: a reference outside the recommended list -->
 <tuning reference="krung-thep-1990"/>
 ```
 
@@ -273,11 +273,11 @@ One base-note character, optionally followed by one Thai octave modifier.
 
 The two modifiers are นิคหิต U+0E4D, raising an octave, and พินทุ U+0E3A, lowering one. Either attaches to any of the three spellings.
 
-Match on the code points. Both modifiers are combining characters, so in rendered prose they sit on top of whatever precedes them, cannot be distinguished by eye from several lookalikes, and cannot be copied out of a web page reliably.
+Match the Unicode code points in the table and the modifier list. Nikhahit appears above the preceding character and pinthu below it.
 
-Normalization is not a concern. Thai has no canonical compositions, so a `pitch` value is the same sequence of code points under NFC, under NFD, and as authored. No normalization pass is needed before matching.
+Every valid `pitch` has the same Unicode code points in NFC and NFD. A validator can match the characters directly.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid: three spellings of the same note, one Thai octave modifier each -->
@@ -305,9 +305,9 @@ Normalization is not a concern. Thai has no canonical compositions, so a `pitch`
 
 ### `pass`
 
-Comma-separated integers, in ascending order, with no repeats: `2` and `2,4` are well formed, `4,2` and `2,2` are not. See [`<ending>`](/en/reference/elements/ending/#conformance) for the bounds.
+List the pass numbers in ascending order, separated by commas without spaces. Use digits 0–9, start each number with 1–9, and include each pass only once. For example, `2,4` selects passes 2 and 4. Both must exist in the section. See [ending conformance](/en/reference/elements/ending/#conformance).
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid -->
@@ -330,7 +330,7 @@ An `id` must be unique among elements of its own kind. `<part id="…">` values 
 
 [`<line>`](/en/reference/elements/line/), [`<measure>`](/en/reference/elements/measure/), [`<note>`](/en/reference/elements/note/), [`<rest>`](/en/reference/elements/rest/), and [`<group>`](/en/reference/elements/group/) also accept an optional `id`, each kind its own independent set the same way `part` and `section` are. Nothing inside ThaiMusicXML itself resolves one - no IDREF attribute names these kinds - since a document has no reason to point at its own note. They exist so a [foreign-namespace extension](#foreign-namespace-extensions) or some other tool outside the document has a stable handle to attach state to, which is also why nothing requires them: a file with none of these ids is as conforming as one with every note tagged.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid: a part id and a section id may share a value, they're independent sets -->
@@ -349,20 +349,20 @@ An `id` must be unique among elements of its own kind. `<part id="…">` values 
 <note id="n1" pitch="ร"/>
 
 <!-- ✗ rejected: whitespace in an id -->
-<section id="ท่อน 1"/>
+<section id="ท่อน 1" name="ท่อน 1"/>
 ```
 
 :::
 
 ### Foreign-namespace extensions
 
-[`<thai-score>`](/en/reference/elements/thai-score/) accepts foreign-namespace elements after the last `<part-data>`, an escape hatch for a third-party tool to carry its own state alongside the score - an editor recording `<nts:editor version="1">`, say. Each must commit to a real namespace: an unprefixed element in no namespace is rejected, since that would let a tool's own markup pass as native.
+An editor can store its own data after the last `<part-data>` in [`<thai-score>`](/en/reference/elements/thai-score/). Every element in that extension, including nested elements, must belong to a nonempty namespace other than the ThaiMusicXML namespace.
 
-The rule applies at every depth, not just to the element directly under `<thai-score>`. A processor that walks the whole document by namespace and name must never find something that looks like a ThaiMusicXML element inside an extension, so an unprefixed grandchild inheriting ThaiMusicXML's own default namespace is rejected exactly like an unprefixed top-level extension is. Declaring a default namespace once, on the extension's own root, covers every unprefixed descendant beneath it - nothing has to be individually prefixed.
+One way to satisfy the rule is to declare the extension’s default namespace on its outermost element. Unprefixed children inherit that namespace unless a later declaration changes it. The namespace restriction applies to elements. Attributes such as `version` and `note` in the example may be unprefixed.
 
 A processor must preserve an extension element it does not recognize, unchanged, across a round trip, and an extension must never affect how the document renders or plays. Those two rules are what let more than one tool's extensions sit side by side without either needing to understand the other, and what stops an extension from forking the format by becoming load-bearing.
 
-:::danger[Rejected]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid: another tool's own state, ignored by anything that doesn't know it -->
@@ -371,7 +371,7 @@ A processor must preserve an extension element it does not recognize, unchanged,
   <cursor note="n1"/>
 </nts:editor>
 
-<!-- ✗ rejected: no namespace, indistinguishable from native markup -->
+<!-- ✗ rejected: xmlns="" puts this element in no namespace -->
 <editor xmlns="" version="1"/>
 ```
 
@@ -381,7 +381,7 @@ A processor must preserve an extension element it does not recognize, unchanged,
 
 Where an element takes either plain text or [`<text>`](/en/reference/elements/text/) children - [`<annotation>`](/en/reference/elements/annotation/), [`<composer>`](/en/reference/elements/composer/), [`<lyricist>`](/en/reference/elements/lyricist/), [`<arranger>`](/en/reference/elements/arranger/) - the `<text>` children win. Any text beside them is ignored, which is what allows the element to be indented over several lines without its own formatting becoming content. Ignored text that is not merely whitespace draws a warning.
 
-:::caution[Accepted, but a validator should warn]
+:::note[Examples]
 
 ```xml
 <!-- ✓ valid, no warning: plain text, no <text> children -->
@@ -507,7 +507,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 :::tip[Valid]
 
 ```xml
-<!-- valid: <part-data> in any order, and P3 leaves out s2 entirely -->
+<!-- valid: <part-data> in any order, and P1 omits section s2 -->
 <part-data part="P2">
   <section-ref section="s1">...</section-ref>
   <section-ref section="s2">...</section-ref>
@@ -526,12 +526,12 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 
 ### Timing
 
-- All `<section-ref>` elements referencing the same `<section>` must agree on line count, on measure count per line, and on beat count per measure. Validators must reject documents that violate this.
+- Parts that reference the same section must agree on the number of lines and the number of measures in each line. Corresponding measures in pitched and unpitched parts must also agree on beat count.
 - A `type="lyric"` part is bound by line count and measure count per line, and exempt from beat count per measure. Its measures hold any number of items, and it is excluded from the comparison other parts are held to.
 - A `type="chord"` part has the same exemption and one limit on top of it: its measures must hold no more items than the corresponding measure has beats in the notated parts, since every item claims a beat. It is likewise excluded from the comparison other parts are held to.
 - A `<line>` must hold one to eight `<measure>` elements.
-- `number` on `<line>` and `<measure>` must match position, counting from `1`, in ascending order.
-- A measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. A lyric measure may be empty, and so may a chord measure.
+- `number` on a base line or measure must match its position, counting from `1`. A line in an ending takes the number of the line it replaces.
+- Outside an `<ending>`, a measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. A lyric measure may be empty, and so may a chord measure.
 - A `<group>` must hold at least two `<note>` or `<rest>` children, and must not contain another `<group>`.
 - A beat arrives on its last slot, so a `<group>`'s final child falls on the beat and the earlier ones space backwards from it within the beat's own span. A group can never reach outside its beat, and so never outside its measure. See [`<group>`](/en/reference/elements/group/#why-a-group-cannot-leave-its-measure).
 
@@ -570,7 +570,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 <!-- ✗ rejected: empty measure in a pitched part -->
 <measure number="1"></measure>
 
-<!-- ✗ rejected: a <group> with only one child -->
+<!-- ✗ rejected: a group needs at least two notes or rests in total -->
 <group><note pitch="ร"/></group>
 
 <!-- ✗ rejected: a <group> nested inside another <group> -->
@@ -613,6 +613,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A lyric part's `<ending>` matches on measure count alone, the same exemption it has everywhere else. See [Varying the words](/en/reference/elements/ending/#varying-the-words).
 - A chord part's `<ending>` matches on measure count, and each replacement measure is held to the same item ceiling as any other chord measure. An empty measure there means the chord carries on, not that the replaced measure's content returns.
 - An `<ending>`'s lines must form a consecutive run ending on the section's last line. An ending over the middle of a section is invalid, since the section would carry on normally afterwards and so would not be ending on the variation.
+- Two endings in one `<section-ref>` must not replace the same line on the same pass.
 - Every `<ending>` must carry at least one `<annotation>` captioning the variation.
 
 :::danger[Rejected]
@@ -696,7 +697,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A note in a `pitched` part uses `pitch`; one in an `unpitched` part uses `sound`. The two are mutually exclusive.
 - `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one Thai octave modifier. Validators must reject any other value. See [Lexical types](#pitch).
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
-- When `pitch` carries a Thai octave modifier, that modifier wins and `octave` is ignored. Validators should warn rather than reject.
+- A Thai octave modifier in `pitch` sets the octave. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.
 - `<nathap>`'s `value` and `<tuning>`'s `reference` accept any non-empty string. Validators should warn on a value outside the recommended list on the element's page, and must not reject it.
 - `<bpm>` content must be a positive integer.
@@ -705,7 +706,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 :::danger[Rejected]
 
 ```xml
-<!-- ✗ rejected: type isn't one of the three values -->
+<!-- ✗ rejected: drum is not a supported part type -->
 <part id="P1" type="drum">...</part>
 
 <!-- ✗ rejected: a <syllable> in a pitched part -->
@@ -747,8 +748,9 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 ### Span markers
 
 - `<bow>`, `<parenthesis>`, and `<link>` markers pair in document order within a resolved pass. The three kinds are matched independently of one another, so a span of one kind may open inside a span of another. Resolve the section's `<ending>` substitutions for a pass, then match within the lines that pass actually plays. See [Spans across an overridden line](/en/reference/elements/ending/#spans-across-an-overridden-line).
+- Both markers must be in the same part. A start in one row of a stack cannot pair with a stop in another row.
 - A `<line-repeat>` does not affect matching. The lines are read once, in the order they are written, however many times playback runs through them.
-- On every resolved pass, a `type="start"` must be closed by a matching `type="stop"` before another `start` appears. Spans cannot nest or overlap.
+- On each pass, close an open span before starting another of the same kind. Bow, parenthesis, and link markers are paired independently.
 - On every resolved pass, each `start` must have a matching `stop` within the same `<section-ref>`. A span left open at the end of a pass is invalid even if another pass closes it, and spans cannot cross section boundaries.
 - `direction` is required on `<bow type="start">` and must not appear on `type="stop"`.
 - `dim` and `mute` are valid only on `<parenthesis type="start">`.
@@ -830,7 +832,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 :::tip[Valid]
 
 ```xml
-<!-- valid: plain-text composer defaults to centered, not left -->
+<!-- valid: a composer credit can contain plain text -->
 <composer>Traditional</composer>
 ```
 
@@ -864,12 +866,12 @@ Both export formats need an onset and a duration for every note. Thai notation g
 | Where a Thai measure's counted beat lands (MusicXML) | On the next measure's first beat: the music moves one note slot later, the barlines stay put; a command-line option leaves it where the source has it | [MusicXML: the counted beat](#the-counted-beat) |
 | Measures at the front of a piece that no part plays in (MusicXML) | Kept; a command-line option drops them | [MusicXML: empty measures at the front](#empty-measures-at-the-front) |
 | `<bow>` direction (`in`/`out`) in MusicXML | Dropped; only the slur itself carries over | [MusicXML: bowing](#bowing) |
-| `<repeat>`, `<line-repeat>`, `<ending>` in MusicXML | Native MusicXML repeat barlines and endings; falls back to unrolling where a `<repeat>` wraps more than one section | [MusicXML: repeats and endings](#repeats-and-endings) |
+| `<repeat>`, `<line-repeat>`, `<ending>` in MusicXML | The current exporter writes each pass out in playback order | [MusicXML: repeats and endings](#repeats-and-endings) |
 | `<repeat>`, `<line-repeat>`, `<ending>` in MIDI | Unrolled into one linear sequence of events | [MIDI: repeats and endings](#repeats-and-endings-1) |
 | Stacked instrument rows (`stack`/`row`) | Merged: one MusicXML part with one staff per row, one MIDI track/channel for the whole stack; a command-line option splits each row out on its own | [Stacked instruments](#stacked-instruments) |
 | `<parenthesis>` (cued passage) in MIDI | Audible by default; `mute="true"` silences it | [MIDI: cued passages](#cued-passages) |
 | `<link>` (gesture curve) | Dropped in both formats; it marks the page, not the sound | [Bowing](#bowing) |
-| A `pitch`/`sound` value that doesn't match its part's declared type | Converts as a rest, with a warning, rather than sounding on the wrong kind of channel or notehead | [Unpitched and lyric parts](#unpitched-and-lyric-parts) |
+| A `pitch`/`sound` value that doesn't match its part's declared type | MusicXML writes a rest for its duration; MIDI skips the note. Both warn. | [Unpitched and lyric parts](#unpitched-and-lyric-parts) |
 | Lyric part pairing to a notated part (MusicXML only) | The first lyric part (ensemble order) pairs to the first notated part or stack; a command-line option states an explicit pairing, or turns lyric export off entirely | [Unpitched and lyric parts](#unpitched-and-lyric-parts) |
 | Chord parts, either format | Dropped, with a warning | [Chord parts](#chord-parts) |
 
@@ -903,9 +905,9 @@ A command-line option splits a stack's rows into separate parts or tracks instea
 
 ### Rhythm
 
-Every measure converts to 2/4 time, which is one measure's worth of the [`<bpm>`](/en/reference/elements/bpm/) beat: a bpm beat is half a measure, so a measure is two quarter notes. In the usual four-beat measure that puts one note slot on one eighth note.
+The exporter uses 2/4 time. Each quarter note corresponds to one [`<bpm>`](/en/reference/elements/bpm/) beat, or half a ThaiMusicXML measure. In the usual four-beat measure that puts one note slot on one eighth note.
 
-A measure with a different beat count still has the same duration in ThaiMusicXML. Two slots fit as quarter notes in 2/4 and eight fit as sixteenths. If the slots require a tuplet across the whole bar, the current converter instead writes one eighth note per slot and warns. This makes the exported bar longer than 2/4 when it contains more than four slots.
+At a fixed tempo, every ThaiMusicXML measure lasts the same time. To fit 2/4, a two-beat measure would need two quarter notes and an eight-beat measure would need eight sixteenths. The current exporter uses an eighth note per slot in both cases, so the first bar comes out short and the second comes out long. It warns when the beat count is not a power of two, for example when a measure has five beats.
 
 A converted note's duration always reaches to the next attack rather than a fixed share of its own beat. [Rests](#rests) already needs this to fold a decaying instrument's silence into the note before it, and a [`<group>`](/en/reference/elements/group/#where-the-children-fall) needs the same rule for a different reason: a beat arrives on its last slot, so a group's last member lands exactly where a plain note at that beat would, the same position the renderer's own page layout gives it, and the earlier members lead up to it, drawing their time from whatever preceded the group rather than from an equal share of the group's own beat. A group of *k* members therefore converts to *k* notes of unequal duration, not a Western tuplet of *k* equal ones: the members before the last one are short, spaced `1/k` of a beat apart, and the last one rings for as long as nothing else attacks, which can be a full beat or more.
 
@@ -937,9 +939,15 @@ A [`<link>`](/en/reference/elements/link/) span is dropped in both formats. It s
 
 ### Metadata
 
-[`<chan>`](/en/reference/elements/chan/) and [`<nathap>`](/en/reference/elements/nathap/) carry no timing on their own, see [What it does](/en/reference/elements/chan/#what-it-does), and convert as text, not as anything that changes duration. An [`<annotation>`](/en/reference/elements/annotation/) converts to a MusicXML direction carrying the same text at the same position.
+The exporter copies the title and reads the first composer, lyricist, and arranger credit. For a credit with aligned text, it takes the first available field in this order: center, left, right. Additional credits, other aligned fields, and the score’s license are omitted from the MusicXML file.
+
+The current MusicXML exporter omits `<chan>`, `<nathap>`, and `<annotation>`. Printed instructions in annotations therefore need to be added to the exported score.
 
 ### Repeats and endings
+
+The current exporter writes a separate copy of the measures for each pass, with the ending for that pass. The exported score therefore shows repeated measures in full.
+
+The intended mapping below describes native repeat notation for converters.
 
 [`<repeat>`](/en/reference/elements/repeat/), [`<line-repeat>`](/en/reference/elements/line-repeat/), and [`<ending>`](/en/reference/elements/ending/) convert to MusicXML repeat barlines and ending (volta) brackets rather than being unrolled into a single linear pass. A `<repeat times="n">` or `<line-repeat first last times>` becomes a forward/backward repeat barline pair around the measures it spans, with the matching `times` count; a `pass` list on `<ending>` becomes a volta bracket over the same numbers. This keeps a converted score looking like the source it came from instead of a flattened transcript, at the cost of resolving spans (including [`<bow>`](/en/reference/elements/bow/#semantics) and [`<parenthesis>`](/en/reference/elements/parenthesis/#semantics)) against whichever pass they fall in, the same resolution the elements themselves already require.
 
@@ -947,11 +955,11 @@ This native encoding only represents structures where a `<repeat>` wraps exactly
 
 ### Unpitched and lyric parts
 
-A `sound` value on an unpitched [`<note>`](/en/reference/elements/note/) is instrument-specific and has no defined mapping to a MusicXML notehead; a converter writes one unpitched notehead per distinct code appearing in the part and carries whatever [`<annotation>`](/en/reference/elements/annotation/) explains the codes as a legend.
+Each instrument defines its own `sound` codes. The current MusicXML exporter places all unpitched notes at the same staff position (B4). The exported notation therefore loses the distinction between codes such as ฉิ่ง and ฉับ.
 
-A `pitch` or `sound` value that doesn't match its part's declared type - a `sound`-bearing note in a part not declared `type="unpitched"`, or the reverse - is invalid per [`<note>`'s Conformance](/en/reference/elements/note/#conformance), but a converter still has to do something with it rather than fail the whole document. It means nothing on either reading: not a real pitch, and not a percussion code on an instrument nobody declared unpitched. A converter converts it as a rest instead, with a warning, the same soft-violation handling this format uses elsewhere.
+A pitched part uses `pitch` on its notes, and an unpitched part uses `sound`. If a note uses the wrong attribute for its part, both exporters issue a warning. MusicXML writes a rest for the note’s duration. MIDI skips the note and preserves the timing of the following notes. See [note conformance](/en/reference/elements/note/#conformance).
 
-A [lyric part](/en/reference/elements/part/#part-types) converts to MusicXML `<lyric>` elements attached to whichever notated part it is paired with. ThaiMusicXML keeps lyrics as an independent part rather than attached to one, so the format itself states no pairing; a converter has to pick one. Each syllable attaches to whichever note is actually sounding at its position first - not necessarily one that starts exactly there, since a decaying note can still be ringing (see [Rests](#rests)). Failing that (the syllable falls on real silence), it attaches to the nearest note before it instead, the same reasoning as a written-out rest: the words belong to whatever was last played. Failing that too (nothing has played yet), it falls back to the nearest note after it. Only a target part with no note anywhere leaves a syllable with nothing to attach to, dropped with a warning.
+The MusicXML exporter attaches each syllable to a note in the paired instrumental row. It first looks for a note sounding at the syllable’s position. During silence it uses the preceding note, or the next note if none has sounded yet. Syllables attached to the same note are joined with a space. If the row omits an entire section, the exporter skips that section’s lyrics. If it finds no note for a syllable it has processed, it reports a warning.
 
 **Pairing.** With no further input, the first lyric part in ensemble order pairs to the first notated part or stack; any further lyric part is dropped, with a warning, since guessing a second pairing has no better basis than guessing the first. A command-line option (`--lyrics-map`) states an explicit pairing instead - by part id, or, for a paired stack, a specific row's id - and replaces the default guess entirely rather than adding to it. `--no-lyrics` turns lyric export off. This applies to MusicXML only; MIDI export does not carry lyrics in v1.x.
 
@@ -973,7 +981,7 @@ MIDI export uses the same 12-TET major-scale mapping as MusicXML. It writes each
 
 ### Instrument patches
 
-`instrument-name` is free text, so a converter matches it against a table of known Thai instrument names to a General MIDI patch. A part whose name matches nothing in the table gets one fixed generic patch and a warning, rather than a guess with no basis. The table is expected to grow as more instrument names are added to it; an unmatched name is a gap in the table, not a fault in the document.
+The exporter looks for a known Thai instrument name anywhere in `instrument-name`, so ขิม 1 matches ขิม. Use `--instrument-map` to override a match. If no name matches, the exporter uses Xylophone and issues a warning.
 
 | Instrument | General MIDI patch |
 | --- | --- |
@@ -985,9 +993,11 @@ MIDI export uses the same 12-TET major-scale mapping as MusicXML. It writes each
 | ซออู้ (saw u) | Cello |
 | Anything unmatched | Xylophone, with a warning |
 
+The writer reserves channel 10 for percussion. It assigns one channel per pitched instrument or stack and reports an error if the score needs more than 15 pitched channels.
+
 ### Percussion
 
-An unpitched part's `sound` codes are instrument-specific with no defined mapping to a General MIDI percussion note, so a converter assigns each distinct code appearing in the part a percussion note automatically, in the order the codes first appear, cycling through Acoustic Snare, Hand Clap, Closed Hi-Hat, Open Hi-Hat, Low Tom, High Tom, Cowbell, and Claves. A configuration file overrides specific assignments. This produces a playable file with no setup, at the cost of an arbitrary note choice until someone overrides it.
+The exporter uses one percussion map for the score. It reads each unpitched part in turn, assigning a General MIDI key the first time it encounters each `sound` code. The same code in two parts plays the same sound. Use `--percussion-map` to assign a key to a code. Codes without overrides cycle through Acoustic Snare, Hand Clap, Closed Hi-Hat, Open Hi-Hat, Low Tom, High Tom, Cowbell, and Claves.
 
 ### Cued passages
 
@@ -999,15 +1009,15 @@ A [`<parenthesis>`](/en/reference/elements/parenthesis/) span sounds normally by
 
 ### Repeats and endings
 
-Standard MIDI has no native repeat-barline or ending concept, so [`<repeat>`](/en/reference/elements/repeat/), [`<line-repeat>`](/en/reference/elements/line-repeat/), and [`<ending>`](/en/reference/elements/ending/) are unrolled: a converter walks every pass a section actually plays and writes each one's notes as its own stretch of events, rather than one section's worth of events replayed by the sequencer. This is the opposite of the MusicXML approach, and follows from what the format can express rather than from a preference for one score's-worth of layout over another.
+The MIDI exporter writes the notes in playback order. Each pass through a repeated section or line gets its own events, including the ending selected for that pass.
 
 ### Metadata
 
-[`<chan>`](/en/reference/elements/chan/), [`<nathap>`](/en/reference/elements/nathap/), and [`<annotation>`](/en/reference/elements/annotation/) carry no timing and convert to MIDI text or marker meta events at the same position, for an editor to display. A player that ignores meta events plays the file correctly regardless.
+The MIDI exporter writes a marker when `<chan>` changes. It omits `<nathap>` and annotation text. These fields do not set the tempo.
 
 ## Scope
 
-v1.x defines ThaiMusicXML to MusicXML and ThaiMusicXML to MIDI. Import, in either direction, is not addressed here.
+This guide covers exporting ThaiMusicXML v1.x scores to MusicXML or MIDI. Importing MusicXML or MIDI files into ThaiMusicXML is outside its scope.
 
 ---
 
@@ -1016,7 +1026,7 @@ v1.x defines ThaiMusicXML to MusicXML and ThaiMusicXML to MIDI. Import, in eithe
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/
 
-This reference lists the elements in a ThaiMusicXML v1.x document and their relationships.
+The tree shows which elements can contain each other. Select an element to see which children are required, how often they may occur, and which rules apply.
 
 ## Document Hierarchy
 
@@ -1027,9 +1037,9 @@ This reference lists the elements in a ThaiMusicXML v1.x document and their rela
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/annotation/
 
-The `<annotation>` element contains a free-form comment that is ignored during playback. It holds either one text value or up to three aligned text values on the same line.
+Use `<annotation>` for a written comment. It has no effect on playback.
 
-Its scope comes from where it sits. An annotation in `<structure>` applies to the score as a whole; one inside a `<section-ref>` or an `<ending>` applies to that part alone, which is how instrument-specific notation conventions are documented; one inside a [`<line>`](/en/reference/elements/line/) narrows that to the single line it sits in, for a note that belongs to one passage rather than to the section.
+In the score structure, including inside a repeat, a comment applies to the whole score. Inside a section reference or ending it applies to one part, for example to explain its percussion symbols. Inside a line it applies only to that line of the part.
 
 ## Parents
 
@@ -1087,7 +1097,7 @@ Where an element has `<text>` children, they carry the whole content and any tex
 
 ## Rendering
 
-An annotation renders where its position puts it: in the title band, between two section blocks, or above one part's first row. See [Annotations](/en/reference/rendering/#annotations).
+See [Annotations](/en/reference/rendering/#annotations) for placement at each level.
 
 ---
 
@@ -1098,7 +1108,7 @@ Source: https://thaimusicxml.anan.ovh/en/reference/elements/arranger/
 
 The `<arranger>` element names whoever produced this particular setting of the piece.
 
-Much of the repertoire is traditional, so a score often has no composer to name but a known arranger: the person who set it for this ensemble, expanded it to a different ชั้น, or wrote down a teacher's version.
+You can credit the arranger even when the composer is unknown. For example, the arranger may have adapted the piece for this ensemble or expanded it to a different ชั้น.
 
 ## Parent
 
@@ -1106,16 +1116,15 @@ Much of the repertoire is traditional, so a score often has no composer to name 
 
 ## Content
 
-Either plain text or up to three [`<text>`](/en/reference/elements/text/) children, one per alignment, the same content model [`<annotation>`](/en/reference/elements/annotation/#content) uses. `align` is required on each and accepts `left`, `center`, or `right`, and each alignment may appear at most once.
+Enter the credit as plain text, including any label you want printed (for example, `ผู้เรียบเรียง`). To position text separately, use up to three [`<text>`](/en/reference/elements/text/) children. Set `align` on each child to `left`, `center`, or `right`, using each value once at most.
 
-Plain text renders centered. That differs from `<annotation>`, where plain text is left-aligned, because a credit sits under the title rather than in the body of the score.
-
-The text prints exactly as written. Nothing is prefixed or appended, so a score reading `ผู้เรียบเรียง : Example Arranger` is one where the arranger typed that whole string. A tool reading this as metadata takes the same text, concatenating the `<text>` children left to right when there are several.
+When reading a credit as metadata, join the text from left to right.
 
 ## Example
 
 ```xml
 <header>
+  <title>Example Song</title>
   <arranger>Example Arranger</arranger>
 </header>
 ```
@@ -1123,6 +1132,7 @@ The text prints exactly as written. Nothing is prefixed or appended, so a score 
 ```xml
 <!-- Right-aligned, with the label the arranger wants -->
 <header>
+  <title>Example Song</title>
   <arranger>
     <text align="right">ผู้เรียบเรียง : Example Arranger</text>
   </arranger>
@@ -1147,7 +1157,7 @@ The text prints exactly as written. Nothing is prefixed or appended, so a score 
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/bow/
 
-The `<bow>` element marks a span of sibling [`<note>`](/en/reference/elements/note/) elements played with one continuous bow stroke on a stringed instrument, without changing direction across the span.
+The `<bow>` element marks a span of [`<note>`](/en/reference/elements/note/) elements played with one continuous bow stroke on a stringed instrument, without changing direction across the span.
 
 ## Parent
 
@@ -1162,7 +1172,7 @@ The `<bow>` element marks a span of sibling [`<note>`](/en/reference/elements/no
 
 ## Semantics
 
-A `<bow type="start"/>` and the next `<bow type="stop"/>` the part reaches bracket a span. Every `<note>` between them is played in one continuous bow stroke.
+A `<bow type="start" direction="in"/>` and the next `<bow type="stop"/>` the part reaches bracket a span. Every `<note>` between them is played in one continuous bow stroke.
 
 Matching is by document order within a resolved pass. A marker in one measure can be closed by one in a later measure or line, so a span may cross `<measure>`, `<group>`, and `<line>` boundaries. It may not cross a section boundary.
 
@@ -1237,7 +1247,7 @@ The `<bpm>` element sets the tempo in beats per minute.
 
 One bpm beat is **half a measure**. At `<bpm>90</bpm>`, two bpm beats per measure give a rate of forty-five measures per minute.
 
-At a fixed tempo, every measure lasts the same amount of time. All notated parts agree on the beat count within each [measure](/en/reference/elements/measure/#beats), and that count can vary from one measure to the next. A five-beat measure divides the same time into more slots than a four-beat measure. If the slots all lasted the same time, the five-beat measure would last a quarter longer.
+At a fixed tempo, every measure lasts the same amount of time. All instrumental parts agree on the beat count within each [measure](/en/reference/elements/measure/#beats), and that count can vary from one measure to the next. A five-beat measure divides the same time into more slots than a four-beat measure. If the slots all lasted the same time, the five-beat measure would last a quarter longer.
 
 Half a measure matches the pulse musicians typically count. Tapping once per measure gives half that rate. Tapping every slot in a four-beat measure gives twice the rate. In that common four-beat measure, one bpm beat lasts two slots.
 
@@ -1255,7 +1265,7 @@ A plain note in the first slot sounds at the end of that slot. ThaiMusicXML has 
 
 Tempo and [`<chan>`](/en/reference/elements/chan/) are independent. Changing ชั้น at a fixed `<bpm>` does not speed the music up or slow it down.
 
-At the same tempo, expanding a melody to a higher ชั้น spreads it over more measures. For example, going from ชั้นเดียว to สองชั้น doubles the number of measures in the melody and doubles the length of the ฉิ่ง cycle. The notes keep the same rate, while the ฉิ่ง strokes come half as often.
+At the same tempo, expanding a melody to a higher ชั้น spreads it over more measures. For example, going from ชั้นเดียว to สองชั้น doubles the number of measures in the melody and doubles the length of the ฉิ่ง cycle. In a passage with four slots per measure, the slots keep the same duration while the ฉิ่ง strokes come half as often.
 
 ## Content
 
@@ -1285,7 +1295,7 @@ Thai scores conventionally leave the tempo off the page. Players and editors can
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/br/
 
-The `<br>` element indicates a line break.
+Use `<br/>` to leave a blank line between items in the score’s structure.
 
 ## Parents
 
@@ -1304,7 +1314,7 @@ The `<br>` element indicates a line break.
 
 ## Notes
 
-- Self-closing element with no attributes.
+- The element is empty and takes no attributes.
 - A `<br>` adds vertical space at the point it appears, pushing what follows further down the page, the way a blank line does in a text document. Consecutive `<br>` elements stack. See [Annotations](/en/reference/rendering/#annotations).
 
 ---
@@ -1378,7 +1388,7 @@ The `<chord>` element holds one chord symbol.
 
 Write the chord symbol as you want it to appear, for example `Am`, `G7`, or `C/E`. ThaiMusicXML stores the symbol as text. A processor would have to parse the text to identify its root, quality, or bass note for tasks such as transposing, searching by quality, or checking the spelling.
 
-Thai classical music is not built on a harmonic scheme, and a chord part does not give it one. It is for the arrangements that already have one: a piece scored for voice and guitar, a เพลงไทยสากล lead sheet, a teaching copy that writes the accompaniment down instead of leaving it to whoever is playing.
+Use a chord part when the arrangement specifies harmony, for example in a voice and guitar score, a เพลงไทยสากล lead sheet, or a teaching copy with written accompaniment.
 
 ## Example
 
@@ -1400,7 +1410,7 @@ Thai classical music is not built on a harmonic scheme, and a chord part does no
 
 Items flush right. A measure of *n* items takes the last *n* beats, one item per beat, and the beats before them stay empty. So one chord in a four-beat measure is a chord on beat 4, and two are chords on beats 3 and 4.
 
-The default falls out of how a measure is read. A beat arrives on its last slot and the measure travels toward its final note, so the end of the measure is where the harmony has to have got to, and that is the beat a lone symbol is making a claim about. See [`<measure>`'s Beats](/en/reference/elements/measure/#beats).
+The last item lines up with the final beat of the measure. See [Beats](/en/reference/elements/measure/#beats).
 
 Anywhere else, pad with [`<rest>`](/en/reference/elements/rest/). A rest holds a beat and prints nothing, so trailing rests push the symbols before them earlier in the measure:
 
@@ -1432,7 +1442,7 @@ Every item claims a beat, which is why a chord measure may hold no more items th
 
 A [lyric part](/en/reference/elements/part/#part-types) has no such ceiling, and the difference is deliberate. Words often do not divide the way the melody does, so a lyric measure is free of the beat grid and says so by holding a count that does not match. A chord symbol is always a claim about a particular beat, so it stays on the grid.
 
-Below the ceiling, a chord part is as exempt from the beat-count agreement as a lyric part is. It shares the line and measure grid with every other part and contributes nothing to what the beat count is. See [`<section-ref>`](/en/reference/elements/section-ref/#conformance).
+Use the instrumental parts to determine the beat count. Chord and lyric parts share the same lines and measures, but their item counts can differ. See [section-ref](/en/reference/elements/section-ref/#conformance).
 
 ## Conformance
 
@@ -1462,16 +1472,15 @@ The `<composer>` element identifies the composer or attribution of the piece.
 
 ## Content
 
-Either plain text or up to three [`<text>`](/en/reference/elements/text/) children, one per alignment, the same content model [`<annotation>`](/en/reference/elements/annotation/#content) uses. `align` is required on each and accepts `left`, `center`, or `right`, and each alignment may appear at most once.
+Enter the credit as plain text, including any label you want printed (for example, `ผู้ประพันธ์`). To position text separately, use up to three [`<text>`](/en/reference/elements/text/) children. Set `align` on each child to `left`, `center`, or `right`, using each value once at most.
 
-Plain text renders centered. That differs from `<annotation>`, where plain text is left-aligned, because a credit sits under the title rather than in the body of the score.
-
-The text prints exactly as written. Nothing is prefixed or appended, so a score reading `ผู้ประพันธ์ : พระประดิษฐไพเราะ` is one where the arranger typed that whole string. A tool reading this as metadata takes the same text, concatenating the `<text>` children left to right when there are several.
+When reading a credit as metadata, join the text from left to right.
 
 ## Example
 
 ```xml
 <header>
+  <title>Example Song</title>
   <composer>Traditional</composer>
 </header>
 ```
@@ -1479,6 +1488,7 @@ The text prints exactly as written. Nothing is prefixed or appended, so a score 
 ```xml
 <!-- Right-aligned, with the label the arranger wants -->
 <header>
+  <title>Example Song</title>
   <composer>
     <text align="right">ผู้ประพันธ์ : พระประดิษฐไพเราะ</text>
   </composer>
@@ -1537,7 +1547,7 @@ The `<direction>` element contains performance directions for the score.
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/ending/
 
-The `<ending>` element replaces specific `<line>` elements on specific passes of a repeated section, so a part can play something different on a given pass without restructuring its `<section-ref>`.
+Use `<ending>` to give one part a different ending on selected passes through a section.
 
 ## Parent
 
@@ -1570,13 +1580,13 @@ The `number` values stay absolute, counting from the start of the section the wa
 
 ### Pass numbers
 
-`pass` counts absolute passes of the section, straight through from its first play to its last, regardless of which layer of [`<repeat>`](/en/reference/elements/repeat/) produced each one. A section nested in two `times="2"` repeats has a total pass count of 4, so `pass="4"` names its last play and `pass="2,4"` puts a different variation at two points across the four.
+Count every occurrence of the section in playback order. If two nested repeats each specify `times="2"`, the section plays four times. With `pass="4"` the ending plays on the last pass. With `pass="2,4"` the same ending plays on the second and fourth passes.
 
 ### Unchanged measures
 
-An `<ending>` line has to restate every measure of the line it replaces, even where a variation on the last few beats is all that changes about it. Writing out the untouched ones in full is unnecessary work and an easy place for a copy to drift from its original, so a notated part may leave any of them empty instead: a bare `<measure number="N"></measure>`, with no children at all, means that measure is unchanged from the line being replaced. Only the measures that actually differ need real content.
+Include every measure of the original line in the replacement line. In a pitched or unpitched part, use an empty `<measure number="N"/>` wherever the original measure should play again. Write out each measure that changes.
 
-This applies to notated parts only. A lyric part's empty measure already has its own meaning - nothing sung, เอื้อน carrying the previous vowel on - and that meaning doesn't change just because the empty measure happens to sit inside an `<ending>`.
+In a lyric part, an empty replacement measure has no lyric items. To mark a place where the singer can continue the previous vowel, write a `<rest/>`.
 
 An unchanged measure carries over everything in the original, markers included: a `<bow>` or `<parenthesis>` marker inside it is inherited along with the notes, the same as if the measure had been retyped verbatim. A resolved pass therefore reads an unchanged measure as the original's own content, not as a gap. See [Rendering](#rendering) for how it prints.
 
@@ -1671,7 +1681,7 @@ An ending prints below its section, detached from the line it stands in for. An 
 - Every value in `pass` must be an integer from `1` to the section's total pass count, listed in ascending order with no repeats.
 - Each `<line number="N">` in an `<ending>` must match the `number` of a line already present in the enclosing `<section-ref>`.
 - An `<ending>`'s lines must form a consecutive run ending on the section's last line, in ascending order. An ending over the middle of a section is invalid.
-- An `<ending>` line must have the same number of `<measure>` elements as the line it replaces. In a notated part, corresponding measures must also have the same beat count - except that a completely empty measure in a notated part is always allowed regardless of the beat count it stands in for, meaning "unchanged"; see [Unchanged measures](#unchanged-measures). This preserves the [cross-part synchronization rule](/en/reference/elements/section-ref/#conformance): on any given pass, once every part's endings are resolved, all parts referencing the section still agree on line count, measure count, and beat count. Only the notes inside a measure may vary, or the whole measure may be left unchanged.
+- Each replacement line must have as many measures as the original. In a pitched or unpitched part, each replacement measure must also have the original beat count. A completely empty measure inherits the original measure, including its span markers. See [Unchanged measures](#unchanged-measures).
 - A [lyric part](/en/reference/elements/part/#part-types) matches on measure count alone. Its measures hold as many items as the words need, in an ending as anywhere else, so there is no beat count to compare. See [Varying the words](#varying-the-words).
 - Two `<ending>` elements in the same `<section-ref>` must not cover the same line number for the same pass.
 - An `<ending>` must carry at least one `<annotation>`. An ending prints away from the line it replaces, so it needs a caption saying which part it belongs to and when it applies.
@@ -1709,7 +1719,7 @@ An ending prints below its section, detached from the line it stands in for. An 
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/ensemble/
 
-The `<ensemble>` element lists the instruments in the score.
+The `<ensemble>` element lists the score’s instrumental, lyric, and chord parts.
 
 ## Parent
 
@@ -1726,7 +1736,7 @@ One or more [`<part>`](/en/reference/elements/part/) elements. Parts render in t
   <part id="P1">
     <instrument-name>Ranat Ek</instrument-name>
   </part>
-  <part id="P2">
+  <part id="P2" type="unpitched">
     <instrument-name>Ching</instrument-name>
   </part>
 </ensemble>
@@ -1767,7 +1777,7 @@ A `<group>` occupies exactly one beat, the same span of time as a single `<note>
 
 A beat arrives on its last slot, so a group's final child lands on the beat and the earlier ones space evenly backwards from it.
 
-This is where Thai subdivision parts company with Western subdivision, and it is worth being exact about. Take `ด ร ม ซ` against `ด (ร ม) ซ ล`. The ม of the group falls on the second beat, together with the ร of the plain version, and the ร of the group sounds between the first and second beats. A Western reading of the same figure would put ร on the beat and let ม follow it.
+Compare the second beat in `ด ร ม ซ` and `ด (ร ม) ซ ล`. The grouped ม falls at the same time as the ungrouped ร. The grouped ร falls halfway between the first and second beats.
 
 Marking each note that lands on a beat `X` and each note between beats `O`:
 
@@ -1783,7 +1793,7 @@ A plain `<note>` is always `X`: it is the beat. Only a group produces `O`, and o
 
 A beat owns the span of time *ending* at its arrival rather than starting from it. Writing `d` for the duration of one slot, beat `n` of a measure arrives at `n·d` from the measure's leading edge, and a group of `k` children in beat `n` sounds at `n·d − (k−1)d/k` through `n·d`.
 
-Its earliest child therefore falls `(k−1)/k` of a beat early, and since `(k−1)/k` is always less than `1`, that position always stays inside beat `n`'s own span. A group can never reach into the beat before it, and never across a `<measure>` or `<line>` boundary. Nothing enforces this; the arithmetic does not allow it.
+Its earliest child therefore falls `(k−1)/k` of a beat early, and since `(k−1)/k` is always less than `1`, that position always stays inside beat `n`'s own span. A group can never reach into the beat before it, and never across a `<measure>` or `<line>` boundary.
 
 See [Beats anchor to the right](/en/reference/rendering/#beats-anchor-to-the-right) for how this places the symbols on the page, and [`<bpm>`](/en/reference/elements/bpm/#walking-the-slots) for playback.
 
@@ -1794,7 +1804,7 @@ A group says how a beat divides, and nothing more. To mark a run of notes as one
 ## Example
 
 ```xml
-<!-- Beat 2 split into two eighth notes -->
+<!-- Two notes divide beat 2 equally -->
 <measure number="1">
   <note pitch="ด"/>
   <group>
@@ -1824,7 +1834,7 @@ A group says how a beat divides, and nothing more. To mark a run of notes as one
 
 ## Rendering
 
-A group occupies one beat of time but is given more than one beat's width on the page, so that beats stay aligned across parts. See [Inside a measure](/en/reference/rendering/#inside-a-measure).
+For the width of a subdivided beat and its alignment across parts, see [Inside a measure](/en/reference/rendering/#inside-a-measure).
 
 ---
 
@@ -1850,14 +1860,14 @@ In order:
 5. [`<tuning>`](/en/reference/elements/tuning/) - zero or one
 6. [`<license>`](/en/reference/elements/license/) - zero or one
 
-Only `<title>` is required. Much of the repertoire is traditional, so a score with nobody to credit is normal rather than incomplete.
+A header containing only the title is valid. If several people share a credit, give each person a separate element for that role.
 
 ## Example
 
 ```xml
 <header>
   <title>Lao Duang Duen</title>
-  <composer>Traditional</composer>
+  <composer>พระเจ้าบรมวงศ์เธอ กรมหมื่นพิไชยมหินทโรดม</composer>
   <tuning reference="c-major" />
 </header>
 ```
@@ -1904,7 +1914,7 @@ On one row of a [stacked instrument](/en/reference/elements/part/#stacked-instru
 
 ## Rendering
 
-Whether the name prints depends on the ensemble. See [Instrument names](/en/reference/rendering/#instrument-names). Where this name does not fit - the ensemble label column has only the page margin to work with - a [`<instrument-short-name>`](/en/reference/elements/instrument-short-name/) takes its place there.
+For solo titles and ensemble row labels, see [Instrument names](/en/reference/rendering/#instrument-names).
 
 ---
 
@@ -1913,7 +1923,7 @@ Whether the name prints depends on the ensemble. See [Instrument names](/en/refe
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/instrument-short-name/
 
-The `<instrument-short-name>` element gives a shortened form of [`<instrument-name>`](/en/reference/elements/instrument-name/), for use wherever the full name does not fit.
+Use `<instrument-short-name>` to give a part a short label, such as `ฆ้องวงใหญ่ R` for the right-hand row.
 
 ## Parent
 
@@ -1921,7 +1931,7 @@ The `<instrument-short-name>` element gives a shortened form of [`<instrument-na
 
 ## Content
 
-Text. Optional: a part with no `<instrument-short-name>` is identified by its full [`<instrument-name>`](/en/reference/elements/instrument-name/) wherever a short name would otherwise be used.
+Plain text. If you omit the short name, the ensemble label uses the full instrument name.
 
 ## Example
 
@@ -1943,9 +1953,7 @@ Used in place of `<instrument-name>` in the ensemble label column, which has onl
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/license/
 
-The `<license>` element states the terms this score is published under.
-
-The terms cover the score as a document, not the music. Traditional repertoire is generally not anyone's to license, but a transcription of it is a piece of work with an author, and a file that travels between people benefits from saying where it stands.
+The `<license>` element records the publication terms for this transcription.
 
 ## Parent
 
@@ -1981,17 +1989,17 @@ Licensing is not conventionally printed on a Thai score. See [The title band](/e
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/line/
 
-The `<line>` element contains a musical line or phrase within a section.
+A `<line>` groups one to eight measures on a single line of one part.
 
 ## Parent
 
-[`<section-ref>`](/en/reference/elements/section-ref/)
+[`<section-ref>`](/en/reference/elements/section-ref/) or [`<ending>`](/en/reference/elements/ending/)
 
 ## Attributes
 
 | Attribute | Required | Type | Description |
 |-----------|----------|------|-------------|
-| `number` | Yes | integer | 1-based line number within the containing `<section-ref>`. |
+| `number` | Yes | integer | Line number in the section, counting from 1. An ending uses the number of the line it replaces. |
 | `id` | No | token | Optional identifier, unique among all `<line>` elements in the document. Exists for a [foreign-namespace extension](/en/reference/elements/thai-score/#extensions) to reference; ThaiMusicXML itself does not use it. |
 
 ## Children
@@ -2003,17 +2011,17 @@ In order:
 
 Eight measures is a hard limit. Many lines have fewer, depending on the song.
 
-An annotation here belongs to this line of this part, which is what separates it from one on the [`<section-ref>`](/en/reference/elements/section-ref/) around it. A section-ref annotation says something about the whole section - what an instrument's `sound` codes mean, say - and prints once above it. A line annotation says something about this line, `กรอ` over the passage it applies to, and prints above that line wherever it falls.
+Use a line annotation for an instruction such as `กรอ` that applies to this passage. A legend explaining the instrument’s `sound` codes for the whole section belongs on the enclosing [`<section-ref>`](/en/reference/elements/section-ref/).
 
 ## Numbering
 
-Line numbers are local to the containing `<section-ref>`. They start at `1` for each section reference and increase by one for each line.
+Number the main lines of each `<section-ref>` from `1`. If an ending replaces only line 4, its first line has `number="4"`.
 
 ## Conformance
 
 - A `<line>` must contain between one and eight `<measure>` elements. Validators must reject a line with nine or more.
 - Any `<annotation>` children come before the measures, not between them.
-- `number` must match the line's position in its `<section-ref>`, counting from `1`. Lines must appear in ascending order.
+- In an ending, `number` identifies the original line to replace. In the main section, `number` must match the line's position in its `<section-ref>`, counting from `1`. Lines must appear in ascending order.
 - `id`, when present, must be unique among all `<line>` elements in the document.
 
 ## Rendering
@@ -2076,7 +2084,7 @@ A section may carry several `<line-repeat>` children covering different ranges. 
 </section>
 ```
 
-Lines 2 and 3 play twice before the section continues to line 4, `times` being `2` by default. If a `<repeat>` in `<structure>` plays this section twice, that happens on both passes.
+With the default count of two, the line order is 2, 3, 2, 3, then 4. If a `<repeat>` in `<structure>` plays this section twice, that happens on both passes.
 
 ## Rendering
 
@@ -2084,7 +2092,7 @@ A line repeat prints as a bracket in the margin right of the grid, spanning the 
 
 ## Conformance
 
-- `first` and `last` are both required, and `first` must be less than or equal to `last`.
+- `first` and `last` must be positive integers, and `first` must be less than or equal to `last`.
 - `times` must be an integer of `2` or greater, and defaults to `2` when absent. A range played once is not repeated, so a section that plays its lines straight through carries no `<line-repeat>`.
 - `last` must not exceed the number of `<line>` elements in the section's `<section-ref>` content. Where no [`<part-data>`](/en/reference/elements/part-data/) references the section at all, there is no line count to check against and the rule does not apply. Such a section has no music, contributes no rows to the page, and is not played.
 - A `<line-repeat>` has no bearing on how [`<bow>`](/en/reference/elements/bow/), [`<parenthesis>`](/en/reference/elements/parenthesis/), and [`<link>`](/en/reference/elements/link/) spans are matched. Those read the lines once in document order regardless of how often playback runs through them.
@@ -2098,7 +2106,7 @@ A line repeat prints as a bracket in the margin right of the grid, spanning the 
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/link/
 
-The `<link>` element marks a span of notes as one connected gesture, and asks for a curve saying so.
+Use `<link>` to mark notes that form one gesture, such as a สะบัด figure.
 
 ## Parent
 
@@ -2110,8 +2118,6 @@ The `<link>` element marks a span of notes as one connected gesture, and asks fo
 | --------- | -------- | --------------------- | ------------------------------------------- |
 | `type`    | Yes      | `"start"` \| `"stop"` | Whether this marker opens or closes a span. |
 
-Nothing else. A [`<bow>`](/en/reference/elements/bow/) carries a `direction` and a [`<parenthesis>`](/en/reference/elements/parenthesis/) carries `dim` and `mute`, because those are choices the arranger makes. A link's curve is not chosen: it follows from where the notes it spans fell.
-
 ## Semantics
 
 A `<link type="start"/>` and the next `<link type="stop"/>` the part reaches bracket a span. The notes between them belong to one gesture.
@@ -2120,22 +2126,12 @@ It is a rendering hint, with no effect on playback or timing. The notes already 
 
 Matching is by document order within a resolved pass, the same as a `<bow>`. A marker in one measure can be closed by one in a later measure or line, so a span may cross `<measure>`, `<group>`, and `<line>` boundaries. It may not cross a section boundary. See [`<bow>`](/en/reference/elements/bow/#semantics) for how [`<ending>`](/en/reference/elements/ending/) and [`<line-repeat>`](/en/reference/elements/line-repeat/) bear on that; the rules are the same element for element.
 
-### Where the curve goes
-
-On a single-row instrument the curve arcs over the span's own notes. A group is otherwise shown only by its notes sitting closer together, and in a crowded measure that spacing has little room to work in. A link span is how an arranger says a particular run needs to be unmistakable.
-
-On an instrument notated across several rows (see [`<part>`](/en/reference/elements/part/)'s `stack` attribute) the curve reaches the other rows too, marking them as belonging to one gesture. A stack is one physical instrument, so the gesture is whatever that instrument sounds, not whatever one of its hands does.
-
-Which notes it reaches follows from that. In the row that wrote the span, it is the notes between the two markers. In the instrument's other notated rows, it is every note they play in the beats the span covers. The two rules differ because the rows only correspond so far: parts agree on beat count within a measure (see [`<section-ref>`](/en/reference/elements/section-ref/#conformance)), but one row may divide a beat in two where another divides it in three, so a slot in one row names no position at all in the next. The beat is the finest unit they share.
-
-Use only written notes to find the ends of the curve. Skip [rests](/en/reference/elements/rest/) even if the musician continues the previous sound through them.
-
-Both markers always sit in the same part, the same as a `<bow>`. It is the curve's reach that crosses rows, not the span itself, and the reach is enough: a span written in the upper row and covering two beats already draws a curve that can begin on a note in the lowest row and end on one in the upper, because its ends are found by reading the whole stack over those beats. A `type="start"` in one row and a `type="stop"` in another are two dangling markers rather than a span, and neither draws anything.
+For an instrument written on several rows, place both markers in one row. The gesture includes the notes between the markers in that row and the written notes in the corresponding beats of the other rows.
 
 ## Example
 
 ```xml
-<!-- One beat: the same mark a group would once have carried itself -->
+<!-- Link ร and ม within beat 2 -->
 <measure number="1">
   <note pitch="ด"/>
   <link type="start"/>
@@ -2149,7 +2145,7 @@ Both markers always sit in the same part, the same as a `<bow>`. It is the curve
 ```
 
 ```xml
-<!-- Two beats under one curve, which is what a marker pair buys -->
+<!-- Link two consecutive groups -->
 <measure number="2">
   <note pitch="ด"/>
   <link type="start"/>
@@ -2161,7 +2157,7 @@ Both markers always sit in the same part, the same as a `<bow>`. It is the curve
 ```
 
 ```xml
-<!-- Opening inside a group, since the markers go where the gesture starts -->
+<!-- Start on ท inside the group and end after ล -->
 <measure number="3">
   <group>
     <note pitch="ดํ"/>
@@ -2180,11 +2176,9 @@ Both markers always sit in the same part, the same as a `<bow>`. It is the curve
 - On every resolved pass, each `type="start"` must have a matching `type="stop"` within the same `<section-ref>`. A span left open at the end of a pass is invalid, even if another pass closes it.
 - Link spans cannot cross `<section>` boundaries.
 - A `<link>` marker inside a [`<group>`](/en/reference/elements/group/) has zero duration and does not count toward the equal division of that group's beat.
-- Where the containing `<part>` has a `stack`, the curve reaches that instrument's other rows. Every row of a stack is a notated part, since a [lyric part](/en/reference/elements/part/#part-types) cannot carry `stack`, so there is always a row there for it to reach.
-- Where the `<part>` has no `stack`, the curve marks the span's own notes and there is nothing further to satisfy.
 - Both markers of a span must be in the same part. A `type="start"` in one row of a stack cannot be closed by a `type="stop"` in another; that leaves the first span open at the end of the pass and the second marker closing nothing, and both are already invalid under the rules above.
 - Across rows a link describes a connection, so declare it on one side only. Marking the span in the upper row is the convention; there is no need to mark what it reaches as well.
-- A span that sounds fewer than two notes has no run to mark and draws nothing. It is not an error.
+- A span containing fewer than two written notes is valid.
 
 ## Notes
 
@@ -2210,16 +2204,15 @@ The `<lyricist>` element names whoever wrote the words to the piece.
 
 ## Content
 
-Either plain text or up to three [`<text>`](/en/reference/elements/text/) children, one per alignment, the same content model [`<annotation>`](/en/reference/elements/annotation/#content) uses. `align` is required on each and accepts `left`, `center`, or `right`, and each alignment may appear at most once.
+Enter the credit as plain text, including any label you want printed (for example, `ผู้แต่งคำร้อง`). To position text separately, use up to three [`<text>`](/en/reference/elements/text/) children. Set `align` on each child to `left`, `center`, or `right`, using each value once at most.
 
-Plain text renders centered. That differs from `<annotation>`, where plain text is left-aligned, because a credit sits under the title rather than in the body of the score.
-
-The text prints exactly as written. Nothing is prefixed or appended, so a score reading `ผู้แต่งคำร้อง : Example Lyricist` is one where the arranger typed that whole string. A tool reading this as metadata takes the same text, concatenating the `<text>` children left to right when there are several.
+When reading a credit as metadata, join the text from left to right.
 
 ## Example
 
 ```xml
 <header>
+  <title>Example Song</title>
   <lyricist>Example Lyricist</lyricist>
 </header>
 ```
@@ -2227,6 +2220,7 @@ The text prints exactly as written. Nothing is prefixed or appended, so a score 
 ```xml
 <!-- Right-aligned, with the label the arranger wants -->
 <header>
+  <title>Example Song</title>
   <lyricist>
     <text align="right">ผู้แต่งคำร้อง : Example Lyricist</text>
   </lyricist>
@@ -2252,7 +2246,7 @@ The text prints exactly as written. Nothing is prefixed or appended, so a score 
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/measure/
 
-The `<measure>` element contains the notes and rests in a single measure (ห้อง).
+A `<measure>` holds one part’s music for one measure (ห้อง). Its contents depend on whether the part carries instrumental notation, lyrics, or chord symbols.
 
 ## Parent
 
@@ -2273,15 +2267,15 @@ In a lyric part, a sequence of [`<syllable>`](/en/reference/elements/syllable/) 
 
 ## Beats
 
-A measure is divided into beats. Each `<note>`, `<rest>`, and `<group>` occupies exactly one beat. A [`<group>`](/en/reference/elements/group/) splits its single beat among its own children instead of adding beats to the measure, so a measure's beat count is the number of its `<note>`, `<rest>`, and `<group>` children.
+In an instrumental part, count the `<note>`, `<rest>`, and `<group>` elements directly inside the measure. Each counts as one beat. Notes and rests inside a [group](/en/reference/elements/group/) subdivide its beat.
 
 `<bow>`, `<parenthesis>`, and `<link>` are zero-duration markers. They occupy no beat and do not affect the count.
 
 How many beats a measure has depends on the piece. Four is the common pattern.
 
-The measure itself is the unit of time. A measure lasts as long as any other measure in the score, and its beats divide that span among themselves, so a measure of five beats is not longer than one of four - it is the same span cut finer. See [`<bpm>`](/en/reference/elements/bpm/#the-unit-being-counted).
+At a fixed tempo, every measure lasts the same time. A five-beat measure divides that time into five equal parts and a four-beat measure into four. See [the tempo unit](/en/reference/elements/bpm/#the-unit-being-counted).
 
-A beat arrives on its last slot, so a measure is read as travelling toward its final note rather than starting from its first, and that final note lands on the measure's closing boundary. This governs where a [`<group>`](/en/reference/elements/group/#where-the-children-fall)'s children fall and where every symbol sits in the cell.
+The last slot falls on the beat, even when that slot holds a rest. The last beat falls at the end of the measure. See [where the notes in a group fall](/en/reference/elements/group/#where-the-children-fall).
 
 Corresponding measures in the notated parts cover the same span of time and must have the same beat count. One instrument may play four notes while another plays one note, two rests, and a group with three children. Both measures contain four beats.
 
@@ -2305,7 +2299,7 @@ Measure numbers are local to the containing `<line>`. They start at `1` for each
 - Corresponding measures across all parts referencing the same section must have the same beat count. Lyric and chord parts are excluded from this. See [`<section-ref>`](/en/reference/elements/section-ref/#conformance).
 - A measure's children must match its part's `type`: `<note>`, `<rest>`, and `<group>` in a pitched or unpitched part, `<syllable>` and `<rest>` in a lyric part, `<chord>` and `<rest>` in a chord part.
 - A chord measure must not hold more items than the measure has beats.
-- A measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. An empty one would be a measure of no beats, and the agreement above would force every other part's corresponding measure to no beats with it. A lyric measure may be empty, meaning nothing is sung there, and a chord measure may be empty, meaning the chord already sounding carries on.
+- Outside an `<ending>`, a measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. In an ending, a completely empty measure keeps the corresponding measure from the original line. A lyric measure may be empty, meaning nothing is sung there, and a chord measure may be empty, meaning the chord already sounding carries on.
 - `id`, when present, must be unique among all `<measure>` elements in the document.
 
 ---
@@ -2445,13 +2439,13 @@ A romanized base note may be written in either case. `pitch="d"` and `pitch="D"`
 
 The modifiers attach to any of the three spellings, so `1ํ`, `Dํ`, and `ดํ` are all valid and all mean the same note.
 
-The code points are given because both modifiers are combining characters. In a rendered table they sit on top of whatever precedes them and cannot be told apart by eye from any of several lookalikes, and they cannot be copied reliably out of a web page. Match on the numbers.
+Both marks combine with the preceding character. Nikhahit appears above it and pinthu below it. Use the code points in the table to distinguish them from similar-looking marks.
 
-Unicode normalization is not a concern here. Thai has no canonical compositions, so `ดํ` is the two code points U+0E14 U+0E4D under NFC, under NFD, and as written. A processor does not need a normalization pass before matching a `pitch` value, and adding one changes nothing.
+For example, `ดํ` consists of U+0E14 followed by U+0E4D in both NFC and NFD.
 
 ## Unpitched notation
 
-For percussion and other non-pitched instruments, `<part type="unpitched">` notes carry `sound` in place of `pitch`. `sound` is a free-form, instrument-specific code. Document what its values mean with an `<annotation>` inside the part's `<section-ref>`.
+For percussion and other non-pitched instruments, `<part type="unpitched">` notes carry `sound` in place of `pitch`. `sound` is a non-empty, instrument-specific code. Document what its values mean with an `<annotation>` inside the part's `<section-ref>`.
 
 ```xml
 <section-ref section="s1">
@@ -2486,7 +2480,7 @@ A note displays in the spelling the file is written in, and an unpitched note's 
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/parenthesis/
 
-The `<parenthesis>` element marks a cued passage made up of sibling [`<note>`](/en/reference/elements/note/) and [`<rest>`](/en/reference/elements/rest/) elements. It marks where another instrument leads while this part waits.
+The `<parenthesis>` element marks a cued passage made up of [`<note>`](/en/reference/elements/note/) and [`<rest>`](/en/reference/elements/rest/) elements. It marks where another instrument leads while this part waits.
 
 ## Parent
 
@@ -2559,9 +2553,9 @@ The markup only identifies the span. Whether it renders in a less distinct color
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/part/
 
-The `<part>` element defines a single instrument in the ensemble.
+A `<part>` declares one row of the score. An instrument can occupy one row or several. Lyrics and chord symbols each have their own part.
 
-`<part>` declares that a row of the score exists and describes its type, name, and whether it stacks with another row. It holds no notes. Most rows are instruments; the [text types](#text-parts) are the exception.
+The declaration gives the row its name and type. Its measures belong in the corresponding `<part-data>`.
 
 ## Parent
 
@@ -2629,7 +2623,7 @@ The `<part>` element defines a single instrument in the ensemble.
 
 ## Text parts
 
-Two of the four types hold text rather than music: `lyric` and `chord`. Both are ordinary single-row parts. Each takes its own row in the grid, and sits wherever it is listed in [`<ensemble>`](/en/reference/elements/ensemble/), which depends on how the score is laid out rather than on any rule here: above the instruments, below them, or between two of them. A lyric part's `<instrument-name>` is conventionally `เนื้อร้อง` or `ร้อง` and a chord part's `คอร์ด`, and like every other part name it labels the row for an editor rather than printing.
+List lyric and chord parts in [ensemble order](/en/reference/elements/ensemble/) where their rows should appear. Common row names are `เนื้อร้อง` or `ร้อง` for lyrics and `คอร์ด` for chords. When row labels are shown, the renderer uses the short name if supplied and the full name otherwise.
 
 One thing sets both apart. Every other part agrees with the rest of the score on beat count within a measure, and neither of these has to. A vocal line often does not divide the way the melody does, so a lyric measure holds whatever the words need and the item count decides whether the syllables align to beats or sit centered in the cell. A chord measure holds one item per beat it claims and no more, flushed against the end of the measure, so a measure of one chord is a measure that changes chord once. See [`<syllable>`](/en/reference/elements/syllable/#counting) and [`<chord>`](/en/reference/elements/chord/#counting).
 
@@ -2639,15 +2633,15 @@ Nothing automatically joins either kind of part to the music it belongs with. Pl
 
 Some instruments need more than one row of notation per line. A two-handed instrument is the familiar case, with one row per hand, but rows do not have to be hands: an instrument may be notated as a row per group of strings, or per region of the instrument. Give every such part the same `stack` value and number them with `row`.
 
-The value of `stack` is an arbitrary token. It is not printed and never reaches the page, so pick whatever reads clearly in the file.
+Use a non-empty string for `stack`, such as `khong`. It identifies the instrument’s rows within the file.
 
 What each row actually is goes in that part's [`<instrument-name>`](/en/reference/elements/instrument-name/), which is the only place it can go, since `row` records a position and nothing more. On a two-handed instrument the right hand conventionally takes the top row, but that is a convention rather than a rule, and a file that does not say `มือขวา` somewhere has not recorded which hand is which.
 
-Three rows is the most seen in practice. Nothing caps it.
+A stack has at least two rows. The format sets no upper limit.
 
 ## Notes
 
-- `type` describes the part, not any particular performance. It is declared once here and never repeated in `<part-data>`. The two text types are not instruments at all, which is a stretch of the word `<ensemble>` worth knowing about: reusing `<part>` is what gives a line of words or of chord symbols the whole line and measure grid for free.
+- Declare `type` once on the part. Its `<part-data>` refers back to the declaration by ID.
 - See [`<note>`](/en/reference/elements/note/) for how `type` determines which attribute a note uses.
 - `stack` describes the instrument too. See [`<ensemble>`](/en/reference/elements/ensemble/#rendering) for how it affects rendering, and [`<link>`](/en/reference/elements/link/) for the cross-row curve it enables.
 - A stack's parts sit together in `<ensemble>`, in row order. Their `<part-data>` is unaffected and still references each part on its own by `id`.
@@ -2671,9 +2665,7 @@ Three rows is the most seen in practice. Nothing caps it.
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/part-data/
 
-The `<part-data>` element contains the music data for a single instrument.
-
-`<part>` in `<ensemble>` declares that the instrument exists. `<part-data>` is where its notes actually live.
+A `<part>` in `<ensemble>` declares a part. Its matching `<part-data>` contains the instrumental notation, lyrics, or chord symbols for each section in which that part appears.
 
 ## Parent
 
@@ -2707,7 +2699,7 @@ One or more [`<section-ref>`](/en/reference/elements/section-ref/) elements.
 - A `<part-data>` must not reference the same `<section>` twice.
 - `<part-data>` elements may appear in any order. Matching a part to its data goes through `part`, not through document position.
 - A `<part-data>`'s `<section-ref>` children may appear in any order too. Play order comes from [`<structure>`](/en/reference/elements/structure/#section-order); a `<section-ref>` is data attached to a section, not a place in the score. Writing them in the order the sections play is friendlier to read, and nothing depends on it.
-- A `<part-data>` need not reference every section. Leave out the `<section-ref>` for a section its instrument does not play.
+- Omit the `<section-ref>` for any section in which the part has no material.
 
 ---
 
@@ -2716,9 +2708,9 @@ One or more [`<section-ref>`](/en/reference/elements/section-ref/) elements.
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/play/
 
-The `<play>` element plays a section again at a later point in the score.
+The `<play>` element plays the section named by its `section` attribute.
 
-[`<section>`](/en/reference/elements/section/) declares that a section exists and takes its first place in the play order. `<play>` takes another one. The music itself stays where it was written, in that section's [`<section-ref>`](/en/reference/elements/section-ref/) content, and is not copied.
+The [`<section>`](/en/reference/elements/section/) declaration and each `<play>` naming it are separate occurrences in playback order. All use the same music from the parts’ [`<section-ref>`](/en/reference/elements/section-ref/) elements.
 
 ## Parents
 
@@ -2748,13 +2740,13 @@ A `<play>` adds one play of the section it names, at the point where it sits. Th
 </structure>
 ```
 
-The alternative, a second `<section>` holding a copy of the same lines, says something different and worse: it claims the piece has two sections that happen to be identical, gives every part a second set of notes to keep in step with the first, and prints the music twice on a page where a reader expects กลับต้น.
+If you edit the notes in section s1, both performances use the revised notes. The annotation supplies the printed instruction กลับต้น.
 
 A `<repeat>` covers the case where the same run plays twice in a row. `<play>` covers the case where a section comes back after something else, which no `<repeat>` around a contiguous run can express.
 
 ### Pass numbers
 
-A `<play>` adds to the section's total pass count, and passes are counted absolutely across every play of that section wherever it falls. In the example above ท่อน 1 has two passes: the first where it is declared, the second at the `<play>`. An [`<ending>`](/en/reference/elements/ending/) with `pass="2"` therefore varies the return and not the first time through, which is the usual reason a piece returns at all.
+Count passes from the first time the section plays, including each return through `<play>`. Here, ท่อน 1 plays twice. An [`<ending>`](/en/reference/elements/ending/) with `pass="2"` applies when the music returns to ท่อน 1.
 
 Plays inside a `<repeat>` count the same way. `<play>` inside a `times="2"` repeat contributes two of them.
 
@@ -2762,7 +2754,7 @@ Plays inside a `<repeat>` count the same way. `<play>` inside a `times="2"` repe
 
 - `<play>` does not declare a section, so a section still has exactly one `<section>` element and exactly one place its `name` and [`<line-repeat>`](/en/reference/elements/line-repeat/) children are written.
 - A `<repeat>` whose only content is `<play>` elements is fine. It has something to play.
-- Nothing stops a `<play>` naming a section that has not been declared yet in document order, but the two orders will not match, and reading the score becomes harder than it needs to be.
+- A `<play>` may precede the section declaration it references. In that case, the first pass occurs at the `<play>`, and the declaration determines where the section appears on the page.
 
 ## Conformance
 
@@ -2807,7 +2799,7 @@ The same children `<structure>` takes, in any order and repeated freely:
 
 ## Semantics
 
-Everything inside a `<repeat>` plays `times` times through before the score moves past it. The count is the total number of plays rather than the number of extra plays on top of the first, so `times="2"` plays the content twice. Two is also the default, since a `<repeat>` that played its content once would not be repeating anything: leave `times` off and the content plays twice. Wrapping two sections repeats the pair together, so `A B A B`, which is different from repeating each section on its own.
+Play the contents of `<repeat>` in order. The `times` count includes the first play and defaults to two. A repeat around sections A and B therefore plays A B A B.
 
 Nested repeats multiply. A section wrapped in a `times="2"` inside another `times="2"` plays four times.
 
@@ -2822,17 +2814,17 @@ Nested repeats multiply. A section wrapped in a `times="2"` inside another `time
 </structure>
 ```
 
-That plays ท่อน 1 twice, then ท่อน 2 once, then repeats the whole pair again: four bars of ท่อน 1 and two of ท่อน 2 in total, in the order 1 1 2 1 1 2.
+The sections play in the order 1 1 2 1 1 2. Section 1 plays four times and section 2 plays twice.
 
 ### Total pass count
 
-A section's total pass count is what every play of it adds up to: for each `<section>` or [`<play>`](/en/reference/elements/play/) naming it, the product of the `times` values of every `<repeat>` enclosing that one, summed over all of them. A section played once where it is declared and again through a `<play>` therefore has two passes, and one declared inside no repeat at all has one. In the example above ท่อน 1 has a total pass count of 4 and ท่อน 2 has 2.
+Count each occurrence of a section, including every [`<play>`](/en/reference/elements/play/) that names it. An occurrence outside a repeat contributes one pass. Inside repeats, multiply their `times` values to find how many passes that occurrence contributes. Add the counts for all occurrences.
 
-Passes are counted absolutely, straight through from the first play to the last, ignoring which layer of repeat produced them. [`<ending>`](/en/reference/elements/ending/)'s `pass` attribute uses these absolute numbers, so `pass="4"` on ท่อน 1 above names the last of its four plays, and `pass="2,4"` names two of them.
+Count each section’s plays from its first occurrence onward, including plays inside nested repeats. In this example, [`<ending>`](/en/reference/elements/ending/) with `pass="4"` applies on the final play of section 1. With `pass="2,4"`, it applies on the second and fourth plays.
 
 ## Section order
 
-`<repeat>` does not change how section order is read. The order is still the document order of the `<section>` elements, walked depth first through any `<repeat>` wrappers. See [`<structure>`](/en/reference/elements/structure/#section-order).
+For the printed score, read the section declarations in document order, including those inside nested repeats. In the example, section 1 appears on the page before section 2. See [Section order](/en/reference/elements/structure/#section-order).
 
 ## Conformance
 
@@ -2848,7 +2840,7 @@ Passes are counted absolutely, straight through from the first play to the last,
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/rest/
 
-A `<rest>` takes one beat in a measure or one subdivision within a group. In an instrumental part, it leaves that slot without a written note.
+In an instrumental part, a `<rest>` leaves one beat without a written note, or one subdivision when it appears inside a group.
 
 Thai notation has no dedicated mark for sustaining a note or specifying when it ends. Over one or more rests, the musician may let the previous sound ring, keep playing the same note, or stop. The timing is part of the musician's interpretation.
 
@@ -2856,7 +2848,7 @@ Thai notation has no dedicated mark for sustaining a note or specifying when it 
 
 [`<measure>`](/en/reference/elements/measure/) or [`<group>`](/en/reference/elements/group/)
 
-In a [lyric part](/en/reference/elements/part/#part-types), a `<rest>` in a `<measure>` means no new syllable starts on that beat. The singer can continue the vowel already sounding, a practice called เอื้อน. See [`<syllable>`](/en/reference/elements/syllable/#เอื้อน-and-gaps).
+In a [lyric part](/en/reference/elements/part/#part-types), a `<rest>` in a `<measure>` counts as one lyric item without starting a new syllable. It aligns to a beat only when the lyric item count matches the measure’s beat count. The singer can continue the vowel already sounding, a practice called เอื้อน. See [`<syllable>`](/en/reference/elements/syllable/#เอื้อน-and-gaps).
 
 In a chord part, a `<rest>` in a `<measure>` reserves a beat so chord symbols fall where the arranger wants them. The reserved beat shows no symbol. See [`<chord>`](/en/reference/elements/chord/#counting).
 
@@ -2880,7 +2872,7 @@ In a chord part, a `<rest>` in a `<measure>` reserves a beat so chord symbols fa
 
 - Self-closing element, with an optional `id`.
 - A `<rest/>` takes the same time as a `<note>` in the same position. Inside a [`<group>`](/en/reference/elements/group/), it takes an equal share of the group's beat.
-- A rest prints as a hyphen, though some notation styles leave it blank in a part that is not carrying the melody. See [Inside a measure](/en/reference/rendering/#inside-a-measure).
+- An instrumental rest prints as a hyphen, though some notation styles leave it blank in a part that is not carrying the melody. See [Inside a measure](/en/reference/rendering/#inside-a-measure).
 
 ---
 
@@ -2889,9 +2881,7 @@ In a chord part, a `<rest>` in a `<measure>` reserves a beat so chord symbols fa
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/section/
 
-The `<section>` element defines a named section of the score.
-
-`<section>` declares that a section exists and where it falls in the play order. It holds no notes.
+A `<section>` declares a section and plays it at this point in the score. Give it an `id` so parts can supply the music for it. The descriptive `name` is optional.
 
 ## Parents
 
@@ -2972,9 +2962,9 @@ Nor does a `<section-ref>`'s own position among its siblings mean anything. [`<s
 
 ## Conformance
 
-All `<section-ref>` elements referencing the same `<section>` must agree on three counts: the number of `<line>` elements, the number of `<measure>` elements in each corresponding line (matched by `number`), and the number of beats in each corresponding measure. This keeps a given measure and beat aligned to the same span of time across every part. Validators must reject documents that violate this rule.
+All parts that reference the same section must have the same number of lines and the same number of measures in corresponding lines (matched by `number`). Instrumental parts must also agree on the beat count in each corresponding measure. Validators must reject a mismatch.
 
-A [lyric part](/en/reference/elements/part/#part-types) is bound by the first two counts and exempt from the third. It shares the line and measure grid like everything else, but its measures hold as many items as the words need rather than one per beat, so there is no beat count to compare. A lyric part also takes no part in the comparison for other parts: a four-beat measure stays a four-beat measure whatever the lyric row above it contains.
+A [lyric part](/en/reference/elements/part/#part-types) can have as many syllables and rests in a measure as the words need. These items do not determine the beat count.
 
 A [chord part](/en/reference/elements/chord/) also leaves the beat count to the notated parts. Each chord measure must fit within that count because each item occupies one beat. See [Counting against the music](/en/reference/elements/chord/#counting-against-the-music).
 
@@ -3025,9 +3015,9 @@ These can appear in any order and be repeated.
 
 ## Section order
 
-A score's section order is the order in which `<section>` and [`<play>`](/en/reference/elements/play/) elements appear, walking depth first into any [`<repeat>`](/en/reference/elements/repeat/) wrappers. Interleaved `<annotation>`, `<br>`, and `<direction>` elements do not affect it. No attribute carries the order, so reordering these elements in the document reorders the score.
+On the page, sections appear in the order of their `<section>` declarations, including those inside [`<repeat>`](/en/reference/elements/repeat/). During playback, follow the same sequence, playing the contents of each repeat the specified number of times.
 
-`<section>` and `<play>` both put one play of a section into that order. The difference is that `<section>` also declares the section, so it appears exactly once, and `<play>` only plays one already declared, so a section that comes back later in the piece needs no second copy of its music.
+Each declaration plays its section when reached. A [`<play>`](/en/reference/elements/play/) also plays the section it names, even if the declaration occurs later in the file. All occurrences use the same part data.
 
 ## Directions
 
@@ -3038,8 +3028,6 @@ A direction inside a `<repeat>` is re-read on each pass, so it applies again on 
 ## Annotations and breaks
 
 An [`<annotation>`](/en/reference/elements/annotation/) or [`<br>`](/en/reference/elements/br/) inside a `<repeat>` is printed once, where it sits in the document, and is not repeated per pass.
-
-The two behave differently from `<direction>` because they are different kinds of thing. A direction governs how the music sounds, so it has to apply again every time the music comes round. An annotation is page furniture, and the page is printed once and read straight down however many times the score is played through.
 
 ## Example
 
@@ -3079,7 +3067,7 @@ Text, written the way it should be read. A syllable is the unit because Thai is 
 ## Example
 
 ```xml
-<!-- Four items in a four-beat measure: each one sits under its beat -->
+<!-- Four items in a four-beat measure: each item aligns with a beat -->
 <measure number="4">
   <rest/>
   <rest/>
@@ -3091,7 +3079,6 @@ Text, written the way it should be read. A syllable is the unit because Thai is 
 ```xml
 <!-- Three items in a four-beat measure: the run is centered in the cell -->
 <measure number="7">
-  <rest/>
   <syllable>ดวง</syllable>
   <rest/>
   <syllable>เดือน</syllable>
@@ -3110,9 +3097,9 @@ A [chord part](/en/reference/elements/chord/) is exempt in the same way but coun
 
 ## เอื้อน and gaps
 
-A [`<rest>`](/en/reference/elements/rest/) in a lyric measure leaves that beat without a new syllable. The singer can continue the previous vowel as เอื้อน.
+A [`<rest>`](/en/reference/elements/rest/) in a lyric measure occupies one lyric item without starting a new syllable. The singer can continue the previous vowel as เอื้อน.
 
-Rests count as items. A measure of three syllables and one rest has four items and aligns; drop the rest and the same three syllables center instead. A measure with no children at all is a measure where nothing is sung.
+Rests count as items. In a four-beat measure, three syllables and one rest align with the beats; drop the rest and the same three syllables center instead. A measure with no children at all is a measure where nothing is sung.
 
 The rests show which slots have no new syllable. ThaiMusicXML v1.x has no dedicated marker for เอื้อน. To name it on the score, write an [`<annotation>`](/en/reference/elements/annotation/).
 
@@ -3179,7 +3166,7 @@ The text prints exactly as written. Nothing is prefixed, appended, or generated 
 
 A parent's `<text>` children are three positions on one line rather than runs of text set next to each other. They are placed independently, so leaving out the center one does not move the other two, and the order they appear in the document does not affect where they land.
 
-Long runs are the arranger's problem rather than the renderer's. Nothing reflows or truncates a `<text>` that collides with its neighbour.
+If two runs overlap, shorten the wording or put one on another line. The renderer leaves both in place.
 
 ## Reading it as metadata
 
@@ -3218,8 +3205,8 @@ In order:
 
 1. [`<header>`](/en/reference/elements/header/) - score metadata
 2. [`<structure>`](/en/reference/elements/structure/) - score layout
-3. [`<ensemble>`](/en/reference/elements/ensemble/) - instrument list
-4. [`<part-data>`](/en/reference/elements/part-data/) - one or more, one per instrument
+3. [`<ensemble>`](/en/reference/elements/ensemble/) - list of instrumental, lyric, and chord parts
+4. [`<part-data>`](/en/reference/elements/part-data/) - one or more, one per declared part
 5. Zero or more foreign-namespace extension elements - a third-party tool's own state, see [Extensions](#extensions) below
 
 ## Example
@@ -3242,7 +3229,7 @@ The URI identifies the vocabulary. Nothing is required to fetch it.
 
 ## Extensions
 
-`<thai-score>` accepts foreign-namespace elements after the last `<part-data>`, an escape hatch for a third-party tool - an editor, say - to carry its own state alongside the score without forking the format. Each must declare its own namespace, at every depth, not only at the top: ThaiMusicXML's own namespace and no namespace at all are both excluded throughout the extension, so nothing inside it can ever be mistaken for native markup. Declaring a default namespace once, on the extension's own root, covers every unprefixed element beneath it.
+After the last `<part-data>`, a tool can store its own data, such as an editor’s cursor position. Every element in this extension must belong to a namespace other than ThaiMusicXML’s. A single default namespace declaration on the extension root also covers its unprefixed descendants unless they declare another default.
 
 ```xml
 <thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.0">
@@ -3323,9 +3310,9 @@ Text.
 
 Source: https://thaimusicxml.anan.ovh/en/reference/elements/tuning/
 
-The `<tuning>` element states what absolute pitch the scale degrees in this score stand for.
+The `<tuning>` element names the tuning reference for the score.
 
-A `pitch` value names a degree of the Thai scale, not a frequency. ด is the first degree wherever the ensemble happens to be tuned. Without a `<tuning>`, a document says what to play relative to the ensemble but not at what pitch, which is enough to print a score and not enough to sound one.
+A `pitch` such as ด identifies a scale degree. The same degree can sound at different pitches in different ensembles. If the score omits its tuning, a player needs another reference to choose a sounding pitch. The converter uses C major in that case and issues a warning.
 
 ## Parent
 
@@ -3345,10 +3332,10 @@ A `pitch` value names a degree of the Thai scale, not a frequency. ด is the fi
 | ----- | ----------- |
 | `pi-phat-mai-khaeng` | ปี่พาทย์ไม้แข็ง at the กรมศิลปากร reference pitch |
 | `khrueang-sai` | เครื่องสาย and มโหรี at the กรมศิลปากร reference pitch |
-| `c-major` | ด sounds as C, the usual choice for teaching material and for scores shared with Western instruments |
-| `bb-major` | ด sounds as B♭, the closest common Western fit for Thai string ensembles |
+| `c-major` | ด sounds as C |
+| `bb-major` | ด sounds as B♭ |
 
-Tuning practice is wider than four values, and pinning the set now would reject scores that are perfectly well described by a name this list has not reached yet. A validator therefore accepts any string and warns on one it does not recognize, which still catches `c-majro` without turning an unusual tuning into an invalid document. [`<nathap>`](/en/reference/elements/nathap/) is open for the same reason; [`<chan>`](/en/reference/elements/chan/) is not, because its five levels are the whole set.
+Other tuning names are valid. A validator should warn about an unfamiliar value so the arranger can check the spelling, for example `c-majro`.
 
 ## Example
 
@@ -3386,7 +3373,7 @@ Full scores demonstrating ThaiMusicXML concepts in context.
 
 ## [Khaek Borathes](/en/reference/examples/khaek-borathes/)
 
-A three-instrument piece (ระนาดเอก, ฆ้องวงใหญ่) covering:
+This score has three parts for two instruments. The ranat ek (ระนาดเอก) has one row, and the khong wong yai (ฆ้องวงใหญ่) has one row per hand.
 
 - [`<header>`](/en/reference/elements/header/) with a `<title>`
 - [`<direction>`](/en/reference/elements/direction/) setting [`<chan>`](/en/reference/elements/chan/) and [`<bpm>`](/en/reference/elements/bpm/)
@@ -4867,7 +4854,7 @@ Where a section runs past the bottom margin it continues on the next page, keepi
 
 Beat positions line up vertically across every part playing the same measure, so the division is worked out for the measure as a whole rather than separately per part.
 
-Count what each beat needs, taking the largest count across all parts. A beat every part plays as one [`<note>`](/en/reference/elements/note/) or [`<rest>`](/en/reference/elements/rest/) counts as one. A beat that any part subdivides with a [`<group>`](/en/reference/elements/group/) counts as that group's number of children. Divide the cell into as many equal shares as the counts add up to, then give each beat the shares it counted for.
+For each beat, count the notes and rests in each notated part. A single note or rest counts as one. Inside a group, count only its notes and rests. Use the largest count for that beat as its share of the cell width. If the counts are 1, 3, 1, and 1, the second beat takes three sixths of the width.
 
 A four-beat measure where one beat carries a group of two is divided into five. That beat takes two fifths and the other three take one fifth each. A part that plays a single note on the grouped beat still gets the full two fifths for it.
 
@@ -4875,13 +4862,13 @@ A four-beat measure where one beat carries a group of two is divided into five. 
 
 A beat arrives on its last slot rather than its first, so the shares a beat is given are the run-up to it and every part's note for that beat lands together at the far end of them. See [`<group>`](/en/reference/elements/group/#where-the-children-fall), which is where that rule is stated.
 
-A single note aligns with the second symbol in a two-note group on the same beat. The final beat of the measure lands at the cell's right edge, where the ลูกตก belongs.
+A single note aligns with the second symbol in a two-note group on the same beat. The final beat (ลูกตก) sits in the rightmost note column, with space between the symbol and the cell border.
 
 Placing notes at the start of each beat would align the single note with the first symbol of the group.
 
 ### Two parts subdividing one beat differently
 
-One part may play a group of two where another plays a group of three. The larger count wins the shares, three here, and each part then divides that width evenly among its own children.
+If one part has two notes on a beat and another has three, the renderer reserves three shares for that beat in both rows. The last note in each group lines up in the same column.
 
 The two parts meet on the beat's arrival and nowhere else inside it. That is correct rather than a compromise: two against three genuinely do not coincide, and the arrival is the only alignment the grid promises. Taking a common multiple instead would give that beat six shares out of nine in a four-beat measure, squeezing the other three beats into a third of the cell to make room for notes that still would not line up.
 
@@ -4927,13 +4914,9 @@ A `<rest>` in a lyric row prints as blank space. A hyphen between syllables woul
 
 ### Words that do not fit
 
-A cell sized by the music will not always hold the words that go under it. Two things can happen then, and this section sets the order they happen in.
+When syllables overlap, move them horizontally within the measure. Keep them in order, leave a gap between neighbours, and keep each syllable as close to its beat as the available space allows. Both syllables can move.
 
-The syllables move first. A word that would otherwise print on top of its neighbour shifts along the row into whatever space the cell has left, keeping the order it was written in, a clear gap from its neighbours, and both barlines. Where two collide they both move rather than the later one being shoved the whole way, so each ends up as near its own beat as the others allow. A syllable a few points off its arrival still reads as belonging to that beat; two syllables printed on top of each other read as nothing at all.
-
-Where the words are wider than the cell however they are arranged, that measure sets in a smaller size. Per measure, not per row: the cells beside it keep the size the rest of the score is set in. The step between two neighbouring cells is visible, and it costs less than taking a whole line down for the sake of one measure of it.
-
-Below some size the words stop being legible, so a renderer stops shrinking there and lets what is left overhang. A single word wider than a cell at that floor is past what layout can do for it, and the fix is the arranger's: write it as the syllables it is sung on.
+If the words still do not fit, reduce the type size in that lyric cell. Adjacent measures keep their usual type size. Stop at the smallest legible size and allow any remaining overflow. If a word spans several sung syllables, the arranger can enter those syllables separately.
 
 ## Chord rows
 
@@ -4961,13 +4944,13 @@ Not everything in the header reaches the page. [`<tuning>`](/en/reference/elemen
 
 ## Annotations
 
-An `<annotation>` renders where its position in the document puts it, and there are three placements.
+The placement of an `<annotation>` depends on its parent and its position in the score.
 
 One in `<structure>` before the first section joins the [title band](#the-title-band).
 
 One in `<structure>` between two sections renders as its own aligned row in the gap between those section blocks, using the same left, center, and right positions.
 
-One inside a [`<section-ref>`](/en/reference/elements/section-ref/) or an [`<ending>`](/en/reference/elements/ending/) belongs to one part, and renders above that part's first row in the section. Where a section carries both kinds, the score-wide annotations from `<structure>` come first, then the per-part ones in part order.
+An annotation inside a [`<section-ref>`](/en/reference/elements/section-ref/) appears above that part’s first row in the section. Score-wide annotations come first, followed by part annotations in ensemble order. An annotation inside an [`<ending>`](/en/reference/elements/ending/) heads the replacement lines below the main grid.
 
 One inside a [`<line>`](/en/reference/elements/line/) belongs to that line of that part, and renders above that part's row for it, inside the grid rather than in the break between sections. It prints every time the line does: on the line it sits in, not once for the section the way a `<section-ref>`'s does. Where a line carries one and it is also the section's first line, the section's annotations print above it.
 
@@ -4995,7 +4978,7 @@ Numerals follow from the same split. Almost everything printed is text the arran
 
 ## Score layout
 
-A full score stacks one row per part. Parts sharing a `stack` value are the rows of one instrument (see [`<part>`](/en/reference/elements/part/)), ordered top to bottom by `row`, and read as one instrument however many rows they run to. Three is the most seen in practice.
+A full score stacks one row per part. Parts sharing a `stack` value are the rows of one instrument (see [`<part>`](/en/reference/elements/part/)), ordered top to bottom by `row`, and read as one instrument however many rows they run to.
 
 Rows nest in four levels, from innermost to outermost:
 
@@ -5043,9 +5026,9 @@ Leaving it to the arranger is the only workable answer here. กลับต้�
 
 ## Variant endings
 
-An [`<ending>`](/en/reference/elements/ending/) renders below the section it belongs to, not inside the grid. Print the ending's [`<annotation>`](/en/reference/elements/annotation/) as a heading, then the replacement lines under it as their own grid, ruled and sized like any other. A completely empty measure in that grid - a notated part's shorthand for "unchanged from the line being replaced", see [`<ending>`'s "Unchanged measures"](/en/reference/elements/ending/#unchanged-measures) - prints as an empty cell rather than the notes it stands in for; a reader checks the base line above the ending for what that measure actually plays.
+An [ending](/en/reference/elements/ending/) has its own grid below the section. Print its [annotation](/en/reference/elements/annotation/) as a heading, then lay out the replacement lines using the same cell sizes and rules as the main grid. In an instrumental part, an empty replacement measure prints as a blank cell. The musician plays the corresponding measure from the original line. See [unchanged measures](/en/reference/elements/ending/#unchanged-measures).
 
-Thai scores are usually written for one instrument, where an ending can sit under the section unlabelled and still be unambiguous. This spec allows any number of parts, and there the reader needs to be told which instrument the variant belongs to and when it applies. That is what the annotation carries, in the author's own words: `ขิม รอบสุดท้ายเปลี่ยนเป็น` names the instrument and the pass together. The `pass` attribute is what a player reads; the annotation is what a human reads. A renderer prints the annotation as written and does not try to generate the sentence from `pass`.
+The arranger can name the instrument and the pass in the heading. For example, `ขิม รอบสุดท้ายเปลี่ยนเป็น` tells the khim player to use the notes below on the final pass. The renderer prints the heading as written. Playback uses the `pass` attribute.
 
 ## Bow spans across a line break
 
@@ -5067,7 +5050,7 @@ The two notes settle which way it turns. A run ending higher up the page than it
 
 When a span crosses a `<line>` boundary, draw it as one segment per line, each running to the edge of the grid where it is cut. A span may leave a single note on one side of a cut and that side still gets its segment; what decides whether a curve appears at all is the span as a whole, and a span sounding fewer than two notes has no run to mark and draws nothing.
 
-Curves go above the notes, never below. That holds for the same-row arc as much as for the cross-row connector, and it is not a matter of taste: printed Thai scores put every curve over the notation. The arc bows up from the same height the connector attaches at, so a row carrying one of each has both leaving at the same level. Its rise is clamped to the room the row leaves, unlike a [bow](#bow-spans-across-a-line-break), which is a stroke drawn over the passage and reaches into the gap above.
+Draw the curve above the notes, both within a row and across rows. The arc bows up from the same height the connector attaches at, so a row carrying one of each has both leaving at the same level. Its rise is clamped to the room the row leaves, unlike a [bow](#bow-spans-across-a-line-break), which is a stroke drawn over the passage and reaches into the gap above.
 
 Where a link also carries a bow, the two curves land in the same place and simply overlap. Draw each as you would draw it alone. A gesture that is both linked and bowed is rare enough that keeping the two apart would cost more than it returns, and the strokes sit close enough in meaning that a reader loses nothing by seeing them share a space.
 
@@ -5083,7 +5066,9 @@ A span broken across a line break gets its `(` at the true start and its `)` at 
 
 Thai script has one nikhahit and one pinthu, so it can spell exactly three octaves: `-1`, `0`, and `1`. A [`<note>`](/en/reference/elements/note/) may carry any integer `octave`, and values outside that range have no Thai spelling to display.
 
-The spec does not dictate what to show for them. The `octave` value is authoritative and must be preserved for playback whatever the renderer displays. Renderers should make clear that the displayed note is not the whole story rather than showing a capped spelling as if it were exact, since a reader transcribing from the display would otherwise introduce a real error. How to do that, whether by falling back to numeric pitch, by marking the note, or some other way, is the renderer's decision.
+The printed page should distinguish octaves that the source distinguishes. The current renderer draws at most two dots above or below a note. For example, `octave="2"` and `octave="3"` look the same on the page. Use the source value when transcribing such a score. If the Thai pitch itself carries an octave mark, that mark determines the octave.
+
+Playback must preserve the resolved octave. A renderer can show the exact value numerically or flag the note when the dots alone are ambiguous.
 
 ---
 
@@ -5100,7 +5085,9 @@ Three artifacts ship alongside this specification: a schema a validator can read
 xmllint --noout --relaxng thaimusicxml-1.x.rng score.txml
 ```
 
-<a href="/schema/thaimusicxml-1.x.xsd"><code>/schema/thaimusicxml-1.x.xsd</code></a> is the same schema translated to W3C XML Schema, for tools that read XSD and not RELAX NG. It's generated from the `.rng` file by [Trang](https://relaxng.org/jclark/trang.html) on every push; the RELAX NG file is the one actually hand-edited, so treat the XSD as downstream of it.
+For tools that use W3C XML Schema, download the <a href="/schema/thaimusicxml-1.x.xsd">XSD version</a>. Contributors edit the RELAX NG file. CI uses [Trang](https://relaxng.org/jclark/trang.html) to generate the XSD and copies it to the Playground for editor completion.
+
+The generated XSD accepts some attribute combinations that RELAX NG rejects. For example, the XSD accepts a note with both `pitch` and `sound`, and a bow stop with `direction`. Use the RELAX NG file when checking a score against the published grammar.
 
 ## Schema versions
 
@@ -5114,7 +5101,7 @@ The corpus lives under `/corpus/`, split into files that must be accepted and fi
 
 A grammar describes one document at a time, element by element. That reaches further than it might sound: the schema catches an unknown `pitch` spelling, a `chan` value of `0.50` where only `0.5` is exact, a `<bow type="stop">` carrying a `direction` it has no business carrying, a ninth `<measure>` in a `<line>`, a `<group>` with one child, and a `<part>` with `stack` but no `row`.
 
-What it cannot reach is anything that depends on the rest of the document. Whether a `<measure>` may hold `<syllable>` children turns on the `type` of a `<part>` declared elsewhere in the file. Whether two parts agree on beat count is a comparison between two branches. Whether an `<ending>` names a pass that exists depends on how many `<repeat>` elements enclose the section, several levels up.
+What it cannot reach is anything that depends on the rest of the document. Whether a `<measure>` may hold `<syllable>` children turns on the `type` of a `<part>` declared elsewhere in the file. Whether two parts agree on beat count is a comparison between two branches. Whether an `<ending>` names a pass that exists depends on how often the structure plays that section, counting repeat iterations and explicit `<play>` references.
 
 So conformance has two layers, and passing the schema is the first of them, not the whole of it. The [Conformance reference](/en/reference/conformance/) states every rule; `scripts/check-corpus.mjs` in the repository implements the ones the grammar cannot express, and runs both layers over the corpus.
 
@@ -5122,23 +5109,21 @@ One deliberate omission is worth naming. The schema does not declare `id` attrib
 
 ## Valid files
 
-Every file here must be accepted. Between them they exercise right-anchored groups, stacked instruments, lyric parts, spans crossing measure and line boundaries, nested repeats, and variant endings.
-
-`warnings.txml` is the odd one. It is a conforming document that a processor should nonetheless warn about five times over, because every rule it brushes against is one where the specification says warn rather than reject.
+A validator should accept every score in this table. The examples cover subdivision, stacked instruments, lyrics, chords, and alternate endings. The valid score `warnings.txml` exercises five warning cases.
 
 ## Invalid files
 
-Every file here must be rejected, and each one breaks exactly one rule so that a failure points somewhere specific. The comment at the top of each file names the rule it violates.
+A validator must reject every file in this table. The opening comment names the rule each example tests. One mistake can affect several checks. For example, changing a part reference from `P1` to an undeclared `P9` also leaves `P1` without its required part data.
 
-These are counterexamples, not models. Nothing in this directory is a file to copy from.
+Run `npm run check:corpus -- --explain` to see the intended failure and the diagnostic for each file.
 
 ## Using the corpus
 
-Point your implementation at both directories and compare its verdict to the directory name. That is the whole protocol.
+Run your validator on both directories. It should accept each score in `valid/` and reject each score in `invalid/`. For a rejected score, check that the diagnostic identifies the problem described in the file’s opening comment.
 
-A validator that accepts everything under `valid/` and rejects everything under `invalid/` agrees with this specification on every rule the corpus covers, which is every `must` in the [Conformance reference](/en/reference/conformance/). It says nothing about rendering, and nothing about the `should` rules, where a processor is expected to warn and carry on.
+A passing run verifies the cases in the corpus. To assess warning behavior, inspect the diagnostics for valid scores such as `warnings.txml`. Use the [Conformance reference](/en/reference/conformance/) to check rules and combinations the examples do not exercise.
 
-Where your reading and the corpus disagree, one of the two is wrong and it is worth finding out which. [Open an issue](https://github.com/Nopparuj-an/ThaiMusicXML/issues) rather than working around it: a rule that two people read differently is a rule stated badly, and the corpus exists to surface exactly that.
+If a fixture and a written rule appear to disagree, [open an issue](https://github.com/Nopparuj-an/ThaiMusicXML/issues) with the filename, the rule, and the result you expected.
 
 ---
 
@@ -5226,8 +5211,6 @@ This example shows a simple score for one instrument: a Ranat Ek (ระนา�
 
 ## Explanations
 
-The following sections explain each element.
-
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 ```
@@ -5254,7 +5237,7 @@ The `<header>` element contains score metadata. It must include a `<title>`, whi
 </structure>
 ```
 
-The `<structure>` element defines the score layout. Each `<section>` has an `id` that `<section-ref>` uses later to attach music data, and an optional `name` label for readers. A section's order in the score is its position among the `<section>` elements in `<structure>`.
+The section’s `id` lets each part refer to it. Its optional `name` identifies the section in the file. To print “ท่อน 1” above the music, add an annotation as shown in the next lesson.
 
 ```xml
 <ensemble>
@@ -5548,7 +5531,7 @@ The `<ensemble>` can list multiple parts:
 </ensemble>
 ```
 
-P1 is a ระนาดเอก (Ranat Ek, a Thai xylophone). `<instrument-short-name>` gives a shorter label for tight layouts.
+P1 is the ranat ek (ระนาดเอก). The renderer labels its row with the supplied short name, รน.เอก.
 
 P2 is a ฉิ่ง (Ching, small cymbals). Adding `type="unpitched"` means its notes use `sound` instead of `pitch`:
 
@@ -5560,7 +5543,7 @@ P2 is a ฉิ่ง (Ching, small cymbals). Adding `type="unpitched"` means its
 
 ## Part data
 
-Each instrument gets its own `<part-data>` element. The `part` attribute links back to a `<part>` in `<ensemble>`:
+Each declared part has one `<part-data>` element. The `part` attribute links back to a `<part>` in `<ensemble>`:
 
 ```xml
 <part-data part="P1">
@@ -5597,13 +5580,11 @@ Next, see [The score model](/en/tutorial/3-the_score_model/) for the conceptual 
 
 Source: https://thaimusicxml.anan.ovh/en/tutorial/3-the_score_model/
 
-This page covers the ideas behind the elements you have seen so far. No new file; just the model that makes the format work.
-
 ## A measure is the fixed unit of time
 
-Every part in a score agrees on how many beats each measure has. In the ลาวดวงเดือน tutorial file, every measure has four beats. One part may play four notes where another plays a note, two rests, and a group of three, but both parts occupy the same four beats.
+Pitched and unpitched parts share a beat count in each corresponding measure. Lyric and chord parts follow the same measure boundaries. A lyric measure can hold any number of items, while a chord measure can hold at most one item per beat. In the ลาวดวงเดือน tutorial file, every measure has four beats. One part may play four notes where another plays a note, two rests, and a group of three, but both parts occupy the same four beats.
 
-A measure's beat count is simply the number of its `<note>`, `<rest>`, and `<group>` children. There is no time signature or division count to set.
+In a pitched or unpitched part, a measure's beat count is the number of its `<note>`, `<rest>`, and `<group>` children. There is no time signature or division count to set.
 
 ## The note slot sets the timing
 
@@ -5616,8 +5597,6 @@ ThaiMusicXML has no `<duration>` or `<divisions>` element.
 A `<rest>` fills a slot with no written note. If rests follow a note, the musician can let it ring, keep playing it, or stop. Thai notation has no dedicated sustain mark, so the score leaves the timing of that choice open.
 
 ## ลูกตก lands at the end of the measure
-
-In Western notation and MusicXML, the downbeat is the first beat of the measure.
 
 In ThaiMusicXML, the measure leads up to its last beat. That's where the ลูกตก lands.
 
@@ -5634,7 +5613,7 @@ This also determines how [groups](/en/reference/elements/group/) subdivide a bea
 
 ชั้น (chan) is the Thai rhythmic layer system: ชั้นเดียว, สองชั้น, สามชั้น, and so on. It controls how often the ฉิ่ง cycle falls, not how fast the notes play.
 
-`<bpm>` fixes the tempo. One bpm beat is half a measure, whatever the ชั้น, so a measure takes the same time wherever it falls and its beats divide that time between them. Going from ชั้นเดียว to สองชั้น at the same bpm stretches the melody over twice as many measures and stretches the ฉิ่ง cycle with it, so the strokes arrive half as often. The notes keep their rate. The song plays at the same speed with a sparser cycle underneath.
+One `<bpm>` beat lasts half a measure. At a fixed tempo, each measure takes the same time. Changing `<chan>` alone leaves the written notes and their timing unchanged.
 
 `<chan>` and `<nathap>` in `<direction>` are metadata: they record what the piece is, and carry that information to editors, libraries, and playback engines. A processor that ignores them entirely still sounds the score correctly, because the ฉิ่ง part is written out as an ordinary unpitched `<part>` rather than generated from the ชั้น value.
 
@@ -5644,8 +5623,6 @@ A ThaiMusicXML file carries structure, not layout. The renderer draws the grid, 
 
 `section/@name`, `<composer>`, `<chan>`, `<repeat>` are there for the file and the tools that read it. What prints on the page is what the arranger put into an `<annotation>` or a credit. If you want a heading over a section, you type it. If you want the composer's name on the page, you write it in a credit. The format does not decide what appears; the arranger does.
 
-This is a deliberate difference from MusicXML, where the renderer derives much of the printed output from the markup. Here the markup is the data and the page is the arranger's work.
-
 ## Coming from MusicXML
 
 | MusicXML | ThaiMusicXML | Notes |
@@ -5654,8 +5631,8 @@ This is a deliberate difference from MusicXML, where the renderer derives much o
 | `<tie>` | No counterpart | Thai notation leaves the duration of a note to the musician. |
 | `<part-list>` | `<ensemble>` | Lists parts with `<part>` elements. |
 | Partwise / timewise | No equivalent | There is one arrangement, not two layouts of the same data. |
-| `<time>` | No counterpart | Beat count is the number of children in a measure. |
-| `<note type="quarter">` | No counterpart | A note takes one slot. A group subdivides a beat. |
+| `<time>` | No counterpart | Count the direct note, rest, and group children of a pitched or unpitched measure. |
+| `<type>quarter</type>` | No counterpart | A note takes one slot. A group subdivides a beat. |
 
 ---
 
@@ -5686,7 +5663,7 @@ ThaiMusicXML uses Thai scale degrees as note names. There are seven degrees, eac
 | 6      | 6       | L         | ล    |
 | 7      | 7       | T         | ท    |
 
-All three spellings name the same note. `pitch="1"`, `pitch="D"`, and `pitch="ด"` produce identical output. A file picks one spelling convention and keeps to it.
+The values `1`, `D`, and `ด` all identify the first scale degree. By default the printed note uses the spelling in the file. Choose one spelling convention for a consistent score.
 
 The romanized letters are case-insensitive: `d` and `D` are the same degree. Numeric and Thai spellings each have only one form.
 
@@ -5712,7 +5689,7 @@ When music reaches registers that the Thai modifiers cannot express cleanly, the
 <note pitch="D" octave="-2"/>
 ```
 
-`octave="0"` is the default middle register. Positive numbers go up, negative go down. The attribute works with any spelling.
+`octave="0"` is the default middle register. Positive numbers go up, negative go down. The attribute works with any spelling. If the pitch already has an octave mark, that mark takes precedence. For example, `pitch="ดํ" octave="2"` raises ด by one octave.
 
 ## Rests
 
@@ -5722,7 +5699,7 @@ A `<rest>` takes one beat in a measure, just like a `<note>`. It leaves the slot
 <rest/>
 ```
 
-A rest is self-closing and can carry an optional `id`. Each beat in a notated measure is a `<note>`, `<rest>`, or `<group>`.
+A rest is self-closing and can carry an optional `id`. Each beat in an instrumental measure is a `<note>`, `<rest>`, or `<group>`.
 
 ## Unpitched parts
 
@@ -5732,7 +5709,7 @@ Some instruments, like the ฉิ่ง (small cymbals), do not play pitched not
 <rest/><rest/><rest/><note sound="ฉิ่ง"/>
 ```
 
-The `sound` attribute takes any string. The values are local to the part, so an `<annotation>` inside the `<section-ref>` is the usual place to document them.
+The `sound` attribute takes a non-empty string. The values are local to the part, so an `<annotation>` inside the `<section-ref>` is the usual place to document them.
 
 From the tutorial file, the ฉิ่ง part in สองชั้น:
 
@@ -5795,7 +5772,7 @@ This page uses examples from แขกบรเทศ (Khaek Borathes), a piece 
 
 ## What a group is
 
-A `<group>` occupies exactly one beat, the same span as a single `<note>` or `<rest>`. That beat is divided evenly among its children: two children each get half a beat, three each get a third, and so on.
+A `<group>` occupies one beat. Divide the beat equally among its notes and rests. Two take half a beat each, three take a third each. Bow, parenthesis, and link markers take no time.
 
 ```xml
 <!-- Beat 3 split into two -->
@@ -5818,7 +5795,7 @@ A group must contain at least two `<note>` or `<rest>` children. It cannot be ne
 
 A beat arrives on its last slot (see [The score model](/en/tutorial/3-the_score_model/)). A group's final child lands on the beat, and the earlier ones space backwards from it.
 
-This is where Thai subdivision parts company with Western subdivision. In Western notation, a group of two eighth notes places the first on the beat and the second after it. In ThaiMusicXML, the second note is on the beat and the first leads up to it from before it.
+In the example above, ซ lands on beat 3. ม sounds halfway between beats 2 and 3.
 
 Marking each note that lands on a beat `X` and each note between beats `O`:
 
@@ -5878,7 +5855,7 @@ A group says how a beat divides. It does not say that the notes belong together 
 <note pitch="ซ"/>
 ```
 
-A curve appears over ร and ม. It changes nothing about playback: the group's subdivision already describes the rhythm. What it adds is certainty, since a group is otherwise shown only by its notes sitting closer together, and a crowded measure leaves that spacing very little room to work in.
+A curve over ร and ม shows the two notes as one gesture. Their timing comes from the group.
 
 Because `<link>` is a marker pair and not something a group carries, the span is free to run past the beat it opens in:
 
@@ -5891,7 +5868,7 @@ Because `<link>` is a marker pair and not something a group carries, the span is
 <note pitch="ท"/>
 ```
 
-One curve over four notes and two beats. This is the ordinary shape of a rapid run in Thai music, and it is why the mark is an element rather than an attribute on `<group>`: a group is exactly one beat, and a gesture often is not.
+One curve connects ร, ม, ซ, and ล across two beats. Place the stop marker after the final note of the gesture.
 
 ### Reaching the other row
 
@@ -5920,7 +5897,7 @@ From แขกบรเทศ, ท่อน 2, measure 3, both rows of ฆ้อ
 
 The instrument sounds ฟ ซ ล across that beat, and the curve runs from ฟ in the L row to ล in the R row. Neither row holds both ends of it. On a stacked instrument this tells the player that the two rows are one gesture.
 
-Declare it on one side only. The span in the upper row already describes the connection; there is no need to mark what it reaches as well.
+Place both markers in the same part. The pair in the upper row also covers the corresponding beat in the lower row.
 
 ## Two parts subdividing differently
 
@@ -5967,7 +5944,7 @@ A score can have several sections. Their order comes from their position in `<st
 </structure>
 ```
 
-ท่อน 1 plays first, then ท่อน 2, then ท่อน 3. Renaming the `id` or moving the `<section>` element changes the order. Each section's `<section-ref>` in `<part-data>` links to it by `id`.
+These sections play in declaration order, from ท่อน 1 through ท่อน 3. If you rename a section’s `id`, update every reference to it. Its position stays the same.
 
 ## Wrapping sections in repeats
 
@@ -6006,7 +5983,7 @@ This keeps references simple: "line 2, measure 5" means the same thing every tim
 </section>
 ```
 
-This repeats line 5 of ท่อน 2 twice. The `first` and `last` attributes name a range of lines; when they are the same, a single line repeats. When they differ, the whole range repeats.
+On each pass through ท่อน 2, play lines 1, 2, 3, 4, 5, 5. The equal values of `first` and `last` select just line 5.
 
 From ลาวดวงเดือน, ท่อน 3 uses a range:
 
@@ -6017,7 +5994,7 @@ From ลาวดวงเดือน, ท่อน 3 uses a range:
 </section>
 ```
 
-Lines 1 through 2 repeat twice, then line 4 repeats twice. The `<line-repeat>` elements are children of `<section>`, not of `<structure>`.
+The first four lines play in this order: 1, 2, 1, 2, 3, 4, 4. Both repeat ranges belong to the same `<section>`.
 
 ## Endings
 
@@ -6215,7 +6192,7 @@ Previous pages showed one or two instruments. This page adds several parts, stac
 
 ## The ensemble and part-data
 
-Every instrument listed in `<ensemble>` gets its own `<part-data>` element. The `part` attribute links back:
+Each part declared in `<ensemble>` has one `<part-data>`. Its `part` attribute refers to the declared part’s `id`.
 
 ```xml
 <ensemble>
@@ -6226,10 +6203,13 @@ Every instrument listed in `<ensemble>` gets its own `<part-data>` element. The 
   <part id="P2" stack="khim" row="1">
     <instrument-name>ขิม 1</instrument-name>
   </part>
+  <part id="P3" stack="khim" row="2">
+    <instrument-name>ขิม 2</instrument-name>
+  </part>
 </ensemble>
 ```
 
-Each `<part-data>` holds the music for its instrument. The parts can reference different sections, play different lines, and have different amounts of music, as long as corresponding measures agree on beat count.
+Each `<part-data>` holds the music for one part. A part can omit a section. When two instruments play the same section, their line counts, measures per line, and beats per corresponding measure must match.
 
 ## Stacked instruments
 
@@ -6244,13 +6224,13 @@ Some instruments are notated across several rows. The `stack` and `row` attribut
 </part>
 ```
 
-Parts sharing the same `stack` value are drawn as consecutive rows of one instrument, with a shared label. The `row` attribute orders them: row 1 on top, row 2 below.
+The two khim parts share a stack identifier. Row 1 appears above row 2. When row labels are shown, each row uses its own name.
 
-For ขิม, the rows are registers (high, middle, low), not left and right hands. The musical relationship between rows is up to the arranger; the format only records which rows belong together.
+The arranger decides what each khim row represents. The file records the row order and identifies the instrument they belong to.
 
 ## Instrument short name
 
-`<instrument-short-name>` gives a shorter label for tight layouts. When the full name would crowd the score, the renderer uses the short name instead:
+When a row has an `<instrument-short-name>`, the renderer uses it for the row label.
 
 ```xml
 <part id="P1">
@@ -6274,11 +6254,11 @@ A part does not have to play in every section. If a `<part-data>` has no `<secti
 </part-data>
 ```
 
-The part still exists in the ensemble and still occupies its row in the rendered score. The row is blank for that section.
+The part remains in the ensemble. Its row is omitted from the section it sits out.
 
 ## Beat count agreement
 
-Every part that references the same section must agree on beat count per measure. If ระนาดเอก's line 1, measure 1 has four notes, ขิม 1's line 1, measure 1 must also have four beats (whether notes, rests, or groups).
+Pitched and unpitched parts that reference the same section must have the same beat count in corresponding measures. If ระนาดเอก's line 1, measure 1 has four notes, ขิม 1's line 1, measure 1 must also have four beats (whether notes, rests, or groups).
 
 The exemptions are the two text parts. A lyric part's measures hold syllables, not beats, so the count is what decides how the words sit in the cell, and a chord part's symbols flush right against the end of the measure. See [Lyrics and chords](/en/tutorial/8-lyrics/).
 
@@ -6414,11 +6394,11 @@ The `<part-data>` follows the same structure as any other part: `<section-ref>`,
 </measure>
 ```
 
-A hyphen at the end of a syllable (ละ -) indicates the word continues into the next syllable. The hyphen is part of the text content, not a special syntax.
+The hyphen in `ละ -` is printed as part of the lyric text.
 
 ## Rests in lyric measures
 
-A `<rest>` in a lyric measure leaves that beat without a new syllable. The singer may continue the previous vowel as เอื้อน or pause, depending on the passage.
+A `<rest>` leaves a space in the lyric line. The singer may sustain the previous vowel or pause, depending on the passage.
 
 ## The counting rule
 
@@ -6434,7 +6414,7 @@ A lyric measure's items (syllables and rests) distribute across the measure in o
 
 Four items, four beats. ดวง falls on beat 2, เดือน on beat 4.
 
-**Fewer items than beats.** If the measure has four beats but only two items, the items centre in the cell:
+**When the counts differ.** If there are fewer or more items than beats, the renderer centers them together in the measure. For example, a four-beat measure can contain just two syllables.
 
 ```xml
 <measure number="3">
@@ -6442,7 +6422,7 @@ Four items, four beats. ดวง falls on beat 2, เดือน on beat 4.
 </measure>
 ```
 
-Two items in a four-beat measure. They centre, sitting roughly on beats 2 and 3. Both are ordinary ways to write a vocal line; the choice is the arranger's.
+Here หอม and กลิ่น form one centered group. Their positions do not specify individual beats.
 
 ## Chords
 
@@ -6474,9 +6454,9 @@ To put a chord anywhere else, pad the measure out with `<rest>`. A rest in a cho
 
 Four items, four beats: Am on beat 2 and G on beat 4.
 
-A measure you write nothing in means no change, and the chord already sounding carries on through it. That is why a chord part usually has far fewer items than a lyric part does.
+An empty chord measure carries the preceding chord forward.
 
-The one hard limit is the ceiling. A chord measure may hold no more items than the measure has beats, because every item claims one.
+Count both chord symbols and rests. Their total must fit within the measure’s beat count.
 
 ## Example file
 
@@ -6558,7 +6538,7 @@ Source: https://thaimusicxml.anan.ovh/en/tutorial/9-marking_the_score/
 
 ## Bow spans
 
-`<bow>` marks the start and stop of a bowing gesture on a string instrument. It pairs `type="start"` with `type="stop"` and carries a `direction` attribute (`in` or `out`):
+Use a pair of `<bow>` markers for one bow stroke. On the start marker, set `direction` to `in` or `out`. The stop marker takes only `type="stop"`.
 
 ```xml
 <bow type="start" direction="out"/><note pitch="ด"/><note pitch="ร"/><bow type="stop"/><note pitch="ม"/>
@@ -6593,7 +6573,7 @@ From ระนาดเอก in ท่อน 2, a dimmed passage spanning two m
 </measure>
 ```
 
-Like bow spans, parenthesis markers have zero duration and can cross boundaries freely.
+The markers add no beats. A cue can continue into the next measure or line, but its start and stop must match within the same part on each pass through the section.
 
 ## BR: New line
 
@@ -6604,11 +6584,11 @@ Like bow spans, parenthesis markers have zero duration and can cross boundaries 
   <br/>
   <annotation>เพลงลาวดำเนินเกวียน ...</annotation>
   <br/>
-  <direction>...</direction>
+  <direction><bpm>60</bpm></direction>
 </structure>
 ```
 
-The master score uses `<br>` to space a description annotation away from the direction block. Use it sparingly; the grid already provides structure.
+Each `<br/>` leaves one blank line at its position in the structure.
 
 ## Annotations with alignment
 
@@ -6643,7 +6623,7 @@ The `<header>` can carry several metadata elements:
 
 - `<lyricist>` names the lyric writer.
 - `<arranger>` names who adapted or transcribed the piece.
-- `<tuning>` records the tuning system. The `reference` attribute names a standard tuning.
+- `<tuning>` names the tuning reference used for this score.
 - `<license>` states the copyright terms.
 
 These are metadata for the file and the tools that read it. Whether they print on the page is a rendering decision.
@@ -6675,7 +6655,7 @@ Next, see [Validating and going further](/en/tutorial/10-validating/) for schema
 
 Source: https://thaimusicxml.anan.ovh/en/tutorial/10-validating/
 
-You have a score, you understand the elements, and you know how the model works. This page covers how to check your work and where to go from here.
+Start with the schema to check your XML, then use the corpus checker to compare corresponding parts and measures.
 
 ## Schema validation
 
@@ -6685,48 +6665,34 @@ ThaiMusicXML provides a RELAX NG schema at `public/schema/thaimusicxml-1.x.rng`.
 xmllint --noout --relaxng public/schema/thaimusicxml-1.x.rng your-file.txml
 ```
 
-The schema checks structure: which elements go where, which attributes are allowed, and what values they accept. It does not check musical rules.
+The schema checks element order, attributes, and permitted values. For example, it rejects a group with only one child. Some rules require comparing different parts of the score, such as counting the beats in corresponding instrumental measures.
 
 ## Corpus check
 
-Musical rules that the schema cannot express live in `scripts/check-corpus.mjs`. It runs over every `.txml` file in `public/corpus/valid/` and checks things like:
-
-- Corresponding measures across parts agree on beat count.
-- Line and measure numbers are sequential.
-- `<group>` has at least two children.
-- `<ending pass>` values are consistent.
-
-Run it with:
+From the repository root, run the corpus checker to apply both the schema and those additional rules:
 
 ```bash
 npm run check:corpus
 ```
 
-If you are contributing a transcription, this script validates your file against the same rules the corpus uses.
+The checker reads every `.txml` file directly inside `public/corpus/valid/` and `public/corpus/invalid/`. It expects to accept the first set and reject the second. Both directories are published with the docs, so a file left there ships with the site. To check your own score, copy it into `public/corpus/valid/` temporarily, run the command, then delete it before you commit.
 
 ## The Playground
 
-The [Playground](/en/playground/) lets you edit and render a ThaiMusicXML file in the browser. Paste your XML, see the rendered score update live, and share the URL with others.
+The [Playground](/en/playground/) lets you edit and render a ThaiMusicXML file in the browser. Paste your XML to preview the score. Save the XML file to share your edits.
 
 It loads the same renderer the docs use, so what you see in the Playground matches what the docs images show.
 
-## What a conforming processor must warn about
+## Validation errors and reader warnings
 
-A conforming processor must warn on certain conditions rather than reject the file:
-
-- A measure with no notes, rests, or groups (empty beat count).
-- Corresponding measures across parts with different beat counts.
-- A `<group>` that would cross a measure boundary.
-- `<ending pass>` values that skip a pass or repeat one.
-
-These are warnings, not errors. The file still loads; the processor tells you something looks wrong so you can fix it.
+A validator rejects a score if corresponding measures in two instrumental parts have different beat counts. A newer version number alone is a different case. A v1.1 reader that encounters a v1.2 score in the same namespace should warn and read the elements it understands. See [version handling](/en/reference/elements/thai-score/).
 
 ## Where to go from here
 
 The tutorial covers the core elements. The full reference has more:
 
 - [Elements](/en/reference/elements/): every element, its attributes, children, and conformance rules.
-- [Examples](/en/reference/examples/): complete scores including ลาวดวงเดือน, แขกบรเทศ, and others.
+- [Examples](/en/reference/examples/): complete scores including แขกบรเทศ and สาธุการ.
 - [Conformance](/en/reference/conformance/): the rules a document must satisfy, collected from the element pages.
 - [Rendering](/en/reference/rendering/): how a score is laid out and displayed (non-normative).
 - [Roadmap](/en/updates/roadmap/): what is planned for future versions.
@@ -6734,7 +6700,7 @@ The tutorial covers the core elements. The full reference has more:
 To contribute a transcription, see the examples page for the shape a complete file follows, validate with the schema and corpus check, and use the Playground to verify the rendered output.
 
 :::note[Tools covered]
-[RELAX NG schema](/en/reference/conformance/), [corpus check](/en/reference/conformance/), [Playground](/en/playground/)
+[RELAX NG schema](/en/reference/schema/), [corpus check](/en/reference/schema/), [Playground](/en/playground/)
 :::
 
 ---
@@ -6770,7 +6736,7 @@ The [schema and corpus](/en/reference/schema/), SVG renderer, and [MusicXML and 
 
 ### Scope
 
-- Core schema for Thai music representation (7-tone scales, 8-measure grid, ชั้น levels)
+- Core schema for Thai music representation (7-tone scales, lines of up to eight measures, ชั้น levels)
 - Basic element support: notes, rests, measures, lines, sections, parts
 - เนื้อร้อง on the grid, as a lyric part of `<syllable>` elements
 - คอร์ด on the grid, as a chord part of `<chord>` symbols, for arrangements that have a harmony to write down
@@ -6782,11 +6748,11 @@ Use free-form `<annotation>` text for performance details that have no dedicated
 - **หน้าทับ and percussion patterns.** [`<nathap>`](/en/reference/elements/nathap/) records which cycle a piece is set against, but the cycle itself is not modelled: nothing describes its length or its strokes, and nothing can be derived from the name. Instruments such as ตะโพน and กลองแขก are written out as unpitched parts as before.
 - **Multiple verses.** A [lyric part](/en/reference/elements/part/#part-types) carries one set of words. A second verse over the same melody has to be written as a second lyric part, and nothing marks the two as alternatives to each other.
 - **เอื้อน.** A [`<rest>`](/en/reference/elements/rest/) marks a slot where the singer can continue the previous vowel. ThaiMusicXML v1.x has no dedicated marker for เอื้อน or for the shape of the ornament.
-- **Chord symbols as anything but text.** A [`<chord>`](/en/reference/elements/chord/) holds the symbol the arranger typed, and nothing in v1.x reads a root, a quality, or a bass note out of it. So nothing can transpose a chord part, check it, or search it by harmony, and neither export carries it: MusicXML's `<harmony>` needs the structure v1.x does not record, and MIDI has no chord-symbol event at all. See [Chord parts](/en/reference/conversion/#chord-parts).
+- **Chord symbols.** A [`<chord>`](/en/reference/elements/chord/) stores the symbol exactly as entered. The format has no separate fields for the root, chord quality, or bass note. A tool that transposes chord symbols would have to interpret the text. The current MusicXML and MIDI exporters omit chord parts. See [Chord parts](/en/reference/conversion/#chord-parts).
 - **Ornamentation.** Techniques such as กรอ have no dedicated markup. [`<group>`](/en/reference/elements/group/) covers subdivision, and a [`<link>`](/en/reference/elements/link/) span marks a run as one gesture, which is as near as v1.x comes to naming a สะบัด. Neither says which technique is meant.
 - **Simultaneous pitches within one part.** A `<note>` carries one pitch, so คู่แปด and similar intervals cannot be written on a single line. Instruments that need more than one line split across a `stack` of parts instead.
 - **ทาง.** [`<tuning>`](/en/reference/elements/tuning/) fixes what pitch ด sounds at, but there is no element for the ทาง a piece is played in.
-- **Directions inside a section.** A [`<direction>`](/en/reference/elements/direction/) sits in `<structure>`, between sections, so tempo and ชั้น can only change at a section boundary. A piece that speeds up over its last two lines has to say so in an [`<annotation>`](/en/reference/elements/annotation/).
+- **Directions inside a section.** A [`<direction>`](/en/reference/elements/direction/) can appear in `<structure>` or inside a `<repeat>`. It applies to whole sections, so a structured tempo or ชั้น change must fall at a section boundary. A piece that speeds up over its last two lines has to say so in an [`<annotation>`](/en/reference/elements/annotation/).
 - **A variation on one play of a repeated line range.** [`<ending>`](/en/reference/elements/ending/) varies a pass of a *section*, so "ซ้ำ, เที่ยวสองลงจบอีกอย่าง" over a [`<line-repeat>`](/en/reference/elements/line-repeat/) range cannot be written as such. Writing the lines out a second time, with the variation, says the same music at the cost of the repeat bracket.
 
 ### Next steps

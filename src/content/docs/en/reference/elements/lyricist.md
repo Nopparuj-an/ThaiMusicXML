@@ -11,16 +11,15 @@ The `<lyricist>` element names whoever wrote the words to the piece.
 
 ## Content
 
-Either plain text or up to three [`<text>`](/en/reference/elements/text/) children, one per alignment, the same content model [`<annotation>`](/en/reference/elements/annotation/#content) uses. `align` is required on each and accepts `left`, `center`, or `right`, and each alignment may appear at most once.
+Enter the credit as plain text, including any label you want printed (for example, `ผู้แต่งคำร้อง`). To position text separately, use up to three [`<text>`](/en/reference/elements/text/) children. Set `align` on each child to `left`, `center`, or `right`, using each value once at most.
 
-Plain text renders centered. That differs from `<annotation>`, where plain text is left-aligned, because a credit sits under the title rather than in the body of the score.
-
-The text prints exactly as written. Nothing is prefixed or appended, so a score reading `ผู้แต่งคำร้อง : Example Lyricist` is one where the arranger typed that whole string. A tool reading this as metadata takes the same text, concatenating the `<text>` children left to right when there are several.
+When reading a credit as metadata, join the text from left to right.
 
 ## Example
 
 ```xml
 <header>
+  <title>Example Song</title>
   <lyricist>Example Lyricist</lyricist>
 </header>
 ```
@@ -28,6 +27,7 @@ The text prints exactly as written. Nothing is prefixed or appended, so a score 
 ```xml
 <!-- Right-aligned, with the label the arranger wants -->
 <header>
+  <title>Example Song</title>
   <lyricist>
     <text align="right">ผู้แต่งคำร้อง : Example Lyricist</text>
   </lyricist>

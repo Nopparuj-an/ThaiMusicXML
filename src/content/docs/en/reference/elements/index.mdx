@@ -7,7 +7,7 @@ sidebar:
 
 import TreeView from "@/components/TreeView.astro";
 
-This reference lists the elements in a ThaiMusicXML v1.x document and their relationships.
+The tree shows which elements can contain each other. Select an element to see which children are required, how often they may occur, and which rules apply.
 
 ## Document Hierarchy
 
@@ -86,18 +86,12 @@ This reference lists the elements in a ThaiMusicXML v1.x document and their rela
               name: "<repeat>",
               slug: "repeat",
               children: [
-                {
-                  name: "<repeat>",
-                  slug: "repeat",
-                  color: "var(--sl-color-gray-4)",
-                  note: "Repeats nest to any depth",
-                },
-                {
-                  name: "<section>",
-                  slug: "section",
-                  color: "var(--sl-color-gray-4)",
-                  note: "A <repeat> takes the same children as <structure>: <annotation>, <br>, <direction>, <section>, <play>, and <repeat>",
-                },
+                { name: "<annotation>", slug: "annotation", color: "var(--sl-color-gray-4)" },
+                { name: "<br>", slug: "br", color: "var(--sl-color-gray-4)" },
+                { name: "<direction>", slug: "direction", color: "var(--sl-color-gray-4)" },
+                { name: "<section>", slug: "section", color: "var(--sl-color-gray-4)" },
+                { name: "<play>", slug: "play", color: "var(--sl-color-gray-4)" },
+                { name: "<repeat>", slug: "repeat", color: "var(--sl-color-gray-4)" },
               ],
             },
             {

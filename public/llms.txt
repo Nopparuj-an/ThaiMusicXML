@@ -34,8 +34,8 @@ page; swap `/en/` for `/th/` for the Thai translation.
 ## Elements
 
 - [Elements Reference](https://thaimusicxml.anan.ovh/en/reference/elements/): Every element in a ThaiMusicXML v1.x document and how they nest, from <thai-score> down through <header>, <structure>, <ensemble>, and <part-data>.
-- [<annotation>](https://thaimusicxml.anan.ovh/en/reference/elements/annotation/): A free-form comment ignored during playback. Its scope comes from where it sits: the whole score, one part's section, or a single line.
-- [<arranger>](https://thaimusicxml.anan.ovh/en/reference/elements/arranger/): Names whoever produced this setting of the piece. Much of the repertoire is traditional, so a score often has no composer but a known arranger.
+- [<annotation>](https://thaimusicxml.anan.ovh/en/reference/elements/annotation/): A written comment for the score, a part, or one line.
+- [<arranger>](https://thaimusicxml.anan.ovh/en/reference/elements/arranger/): Credits the person who arranged this version of the piece.
 - [<bow>](https://thaimusicxml.anan.ovh/en/reference/elements/bow/): Marks a span of notes played with one continuous bow stroke, without changing direction. A span may cross measures and lines, but not sections.
 - [<bpm>](https://thaimusicxml.anan.ovh/en/reference/elements/bpm/): Sets the tempo in beats per minute, where one bpm beat is half a measure. Every measure lasts the same time whatever its beat count.
 - [<br>](https://thaimusicxml.anan.ovh/en/reference/elements/br/): A line break between the annotations and directions that make up a score's structure.
@@ -44,40 +44,40 @@ page; swap `/en/` for `/th/` for the Thai translation.
 - [<composer>](https://thaimusicxml.anan.ovh/en/reference/elements/composer/): Identifies the composer or attribution of the piece. The text prints exactly as typed, centered, or split into up to three aligned runs.
 - [<direction>](https://thaimusicxml.anan.ovh/en/reference/elements/direction/): Carries performance directions for the score: the หน้าทับ cycle, the ชั้น layer, and the tempo in beats per minute.
 - [<ending>](https://thaimusicxml.anan.ovh/en/reference/elements/ending/): Replaces specific lines on specific passes of a repeated section, so one part can play a variation without restructuring its section.
-- [<ensemble>](https://thaimusicxml.anan.ovh/en/reference/elements/ensemble/): Lists the instruments in the score. Parts render in the order given here, with the rows of a stacked instrument kept together.
+- [<ensemble>](https://thaimusicxml.anan.ovh/en/reference/elements/ensemble/): Lists the parts in score order. Parts render in the order given here, with the rows of a stacked instrument kept together.
 - [<group>](https://thaimusicxml.anan.ovh/en/reference/elements/group/): Subdivides a single beat into two or more equal parts, for measures that pack more notes into a beat than usual.
 - [<header>](https://thaimusicxml.anan.ovh/en/reference/elements/header/): Score metadata: what the piece is called, who is behind it, what tuning it is written against, and the terms it is published under.
 - [<instrument-name>](https://thaimusicxml.anan.ovh/en/reference/elements/instrument-name/): Names an instrument, in English or Thai. On one row of a stacked instrument it names the hand too, as in ฆ้องวงใหญ่ มือขวา.
-- [<instrument-short-name>](https://thaimusicxml.anan.ovh/en/reference/elements/instrument-short-name/): A shortened form of the instrument name, for wherever the full name does not fit. Optional, and parts without one fall back to the full name.
+- [<instrument-short-name>](https://thaimusicxml.anan.ovh/en/reference/elements/instrument-short-name/): An optional short name for a part, used in the ensemble label column.
 - [<license>](https://thaimusicxml.anan.ovh/en/reference/elements/license/): States the terms the score is published under. The terms cover the transcription as a document, not the traditional music it records.
 - [<line>](https://thaimusicxml.anan.ovh/en/reference/elements/line/): A musical line (บรรทัด) within one part's section, holding one to eight measures. Nine or more is a validation error.
 - [<line-repeat>](https://thaimusicxml.anan.ovh/en/reference/elements/line-repeat/): Repeats a consecutive range of lines within a section, without repeating the section as a whole.
-- [<link>](https://thaimusicxml.anan.ovh/en/reference/elements/link/): Marks a span of notes as one connected gesture, สะบัด, and asks for a curve drawn above the notation saying so.
+- [<link>](https://thaimusicxml.anan.ovh/en/reference/elements/link/): Marks notes that form one musical gesture.
 - [<lyricist>](https://thaimusicxml.anan.ovh/en/reference/elements/lyricist/): Names whoever wrote the words to the piece. The text prints exactly as typed, centered, or split into up to three aligned runs.
 - [<measure>](https://thaimusicxml.anan.ovh/en/reference/elements/measure/): A single measure (ห้อง) holding one part's notes and rests, or its words or chord symbols. Every notated part agrees on how many beats a given measure has.
 - [<nathap>](https://thaimusicxml.anan.ovh/en/reference/elements/nathap/): Names the หน้าทับ drum cycle the music is set against, which fixes the length of the cycle and the pattern of strokes inside it.
 - [<note>](https://thaimusicxml.anan.ovh/en/reference/elements/note/): One attack in a part. A pitched part writes a scale degree from ด ร ม ฟ ซ ล ท with an octave mark; an unpitched part writes a sound code.
 - [<parenthesis>](https://thaimusicxml.anan.ovh/en/reference/elements/parenthesis/): Marks a cued passage for a part that waits while another instrument leads.
 - [<part>](https://thaimusicxml.anan.ovh/en/reference/elements/part/): Declares that a part exists in the ensemble, with its type, name, and whether it stacks with another row. It holds no notes.
-- [<part-data>](https://thaimusicxml.anan.ovh/en/reference/elements/part-data/): Holds the music for a single instrument. A part declares that the instrument exists; part-data is where its notes actually live.
-- [<play>](https://thaimusicxml.anan.ovh/en/reference/elements/play/): Plays a section again later in the score, taking another place in the play order without a second copy of its music.
+- [<part-data>](https://thaimusicxml.anan.ovh/en/reference/elements/part-data/): Contains one part’s instrumental notation, lyrics, or chord symbols, organized by section.
+- [<play>](https://thaimusicxml.anan.ovh/en/reference/elements/play/): Plays a named section at this point in the score without copying its music.
 - [<repeat>](https://thaimusicxml.anan.ovh/en/reference/elements/repeat/): Wraps a run of the score's structure and plays it more than once. Repeats nest, so a piece can be built from layers of them.
 - [<rest>](https://thaimusicxml.anan.ovh/en/reference/elements/rest/): A slot with no written note. In an instrumental part, the musician decides whether to continue or stop the preceding sound.
-- [<section>](https://thaimusicxml.anan.ovh/en/reference/elements/section/): Declares that a named section of the score exists and where it falls in the play order. It holds no notes.
+- [<section>](https://thaimusicxml.anan.ovh/en/reference/elements/section/): Declares a section and places it in playback order. Each part supplies its own music for the section.
 - [<section-ref>](https://thaimusicxml.anan.ovh/en/reference/elements/section-ref/): Holds one part's music for a section the score's structure declared, as lines of measures, plus any variant endings.
 - [<structure>](https://thaimusicxml.anan.ovh/en/reference/elements/structure/): Defines the score layout: which sections are played, in what order, how often, and with what directions along the way.
 - [<syllable>](https://thaimusicxml.anan.ovh/en/reference/elements/syllable/): One syllable of เนื้อร้อง, written the way it should be read, in a part whose type is lyric.
 - [<text>](https://thaimusicxml.anan.ovh/en/reference/elements/text/): One aligned run of text inside an annotation or a credit, claiming the left, center, or right of its parent's single line.
 - [<thai-score>](https://thaimusicxml.anan.ovh/en/reference/elements/thai-score/): The root element of every ThaiMusicXML document, carrying the namespace and the schema version the file follows.
 - [<title>](https://thaimusicxml.anan.ovh/en/reference/elements/title/): The title of the musical piece. Exactly one is required in every score header.
-- [<tuning>](https://thaimusicxml.anan.ovh/en/reference/elements/tuning/): States what absolute pitch the scale degrees stand for. Without it a score says what to play relative to the ensemble, but not at what pitch.
+- [<tuning>](https://thaimusicxml.anan.ovh/en/reference/elements/tuning/): Names the tuning reference for the score’s scale degrees.
 
 ## Examples
 
 - [Examples](https://thaimusicxml.anan.ovh/en/reference/examples/): Complete ThaiMusicXML scores of real repertoire, each one annotated with the elements and concepts it demonstrates.
 - [Homrong Chom Surang](https://thaimusicxml.anan.ovh/en/reference/examples/chomsurang/): A single-line score for the โหมโรง piece โหมโรงจอมสุรางค์
 - [Chuen Chumnum - Klum Dontri](https://thaimusicxml.anan.ovh/en/reference/examples/chuen-chumnum/): A single-part ซออู้ score for two short สองชั้น pieces
-- [Khaek Borathes](https://thaimusicxml.anan.ovh/en/reference/examples/khaek-borathes/): A three-instrument score for แขกบรเทศ ชั้นเดียว
+- [Khaek Borathes](https://thaimusicxml.anan.ovh/en/reference/examples/khaek-borathes/): A three-part score for ranat ek and khong wong yai
 - [Sathukan](https://thaimusicxml.anan.ovh/en/reference/examples/sathukan/): A two-row ฆ้องวงใหญ่ transcription of the หน้าพาทย์ piece สาธุการ
 
 ## Reference

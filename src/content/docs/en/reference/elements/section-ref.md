@@ -35,9 +35,9 @@ Nor does a `<section-ref>`'s own position among its siblings mean anything. [`<s
 
 ## Conformance
 
-All `<section-ref>` elements referencing the same `<section>` must agree on three counts: the number of `<line>` elements, the number of `<measure>` elements in each corresponding line (matched by `number`), and the number of beats in each corresponding measure. This keeps a given measure and beat aligned to the same span of time across every part. Validators must reject documents that violate this rule.
+All parts that reference the same section must have the same number of lines and the same number of measures in corresponding lines (matched by `number`). Instrumental parts must also agree on the beat count in each corresponding measure. Validators must reject a mismatch.
 
-A [lyric part](/en/reference/elements/part/#part-types) is bound by the first two counts and exempt from the third. It shares the line and measure grid like everything else, but its measures hold as many items as the words need rather than one per beat, so there is no beat count to compare. A lyric part also takes no part in the comparison for other parts: a four-beat measure stays a four-beat measure whatever the lyric row above it contains.
+A [lyric part](/en/reference/elements/part/#part-types) can have as many syllables and rests in a measure as the words need. These items do not determine the beat count.
 
 A [chord part](/en/reference/elements/chord/) also leaves the beat count to the notated parts. Each chord measure must fit within that count because each item occupies one beat. See [Counting against the music](/en/reference/elements/chord/#counting-against-the-music).
 

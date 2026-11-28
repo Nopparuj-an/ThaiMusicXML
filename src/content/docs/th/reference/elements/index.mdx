@@ -7,7 +7,7 @@ sidebar:
 
 import TreeView from "@/components/TreeView.astro";
 
-หน้านี้แสดงรายการองค์ประกอบในเอกสาร ThaiMusicXML v1.x และความสัมพันธ์ระหว่างกัน
+แผนผังนี้แสดงว่าองค์ประกอบใดอยู่ภายในองค์ประกอบใดได้ เลือกชื่อองค์ประกอบเพื่อดูว่าต้องมีองค์ประกอบลูกใดบ้าง แต่ละชนิดมีได้กี่ตัว และมีกฎอะไรบังคับใช้
 
 ## ลำดับชั้นเอกสาร
 
@@ -86,18 +86,12 @@ import TreeView from "@/components/TreeView.astro";
               name: "<repeat>",
               slug: "repeat",
               children: [
-                {
-                  name: "<repeat>",
-                  slug: "repeat",
-                  color: "var(--sl-color-gray-4)",
-                  note: "ซ้อน <repeat> กันได้ไม่จำกัดระดับ",
-                },
-                {
-                  name: "<section>",
-                  slug: "section",
-                  color: "var(--sl-color-gray-4)",
-                  note: "<repeat> มีลูกชุดเดียวกับ <structure> คือ <annotation>, <br>, <direction>, <section>, <play>, และ <repeat>",
-                },
+                { name: "<annotation>", slug: "annotation", color: "var(--sl-color-gray-4)" },
+                { name: "<br>", slug: "br", color: "var(--sl-color-gray-4)" },
+                { name: "<direction>", slug: "direction", color: "var(--sl-color-gray-4)" },
+                { name: "<section>", slug: "section", color: "var(--sl-color-gray-4)" },
+                { name: "<play>", slug: "play", color: "var(--sl-color-gray-4)" },
+                { name: "<repeat>", slug: "repeat", color: "var(--sl-color-gray-4)" },
               ],
             },
             {

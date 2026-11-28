@@ -70,13 +70,13 @@ A romanized base note may be written in either case. `pitch="d"` and `pitch="D"`
 
 The modifiers attach to any of the three spellings, so `1ํ`, `Dํ`, and `ดํ` are all valid and all mean the same note.
 
-The code points are given because both modifiers are combining characters. In a rendered table they sit on top of whatever precedes them and cannot be told apart by eye from any of several lookalikes, and they cannot be copied reliably out of a web page. Match on the numbers.
+Both marks combine with the preceding character. Nikhahit appears above it and pinthu below it. Use the code points in the table to distinguish them from similar-looking marks.
 
-Unicode normalization is not a concern here. Thai has no canonical compositions, so `ดํ` is the two code points U+0E14 U+0E4D under NFC, under NFD, and as written. A processor does not need a normalization pass before matching a `pitch` value, and adding one changes nothing.
+For example, `ดํ` consists of U+0E14 followed by U+0E4D in both NFC and NFD.
 
 ## Unpitched notation
 
-For percussion and other non-pitched instruments, `<part type="unpitched">` notes carry `sound` in place of `pitch`. `sound` is a free-form, instrument-specific code. Document what its values mean with an `<annotation>` inside the part's `<section-ref>`.
+For percussion and other non-pitched instruments, `<part type="unpitched">` notes carry `sound` in place of `pitch`. `sound` is a non-empty, instrument-specific code. Document what its values mean with an `<annotation>` inside the part's `<section-ref>`.
 
 ```xml
 <section-ref section="s1">

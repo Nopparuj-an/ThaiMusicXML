@@ -13,7 +13,9 @@ Three artifacts ship alongside this specification: a schema a validator can read
 xmllint --noout --relaxng thaimusicxml-1.x.rng score.txml
 ```
 
-<a href="/schema/thaimusicxml-1.x.xsd"><code>/schema/thaimusicxml-1.x.xsd</code></a> is the same schema translated to W3C XML Schema, for tools that read XSD and not RELAX NG. It's generated from the `.rng` file by [Trang](https://relaxng.org/jclark/trang.html) on every push; the RELAX NG file is the one actually hand-edited, so treat the XSD as downstream of it.
+For tools that use W3C XML Schema, download the <a href="/schema/thaimusicxml-1.x.xsd">XSD version</a>. Contributors edit the RELAX NG file. CI uses [Trang](https://relaxng.org/jclark/trang.html) to generate the XSD and copies it to the Playground for editor completion.
+
+The generated XSD accepts some attribute combinations that RELAX NG rejects. For example, the XSD accepts a note with both `pitch` and `sound`, and a bow stop with `direction`. Use the RELAX NG file when checking a score against the published grammar.
 
 ## Schema versions
 
@@ -27,7 +29,7 @@ The corpus lives under `/corpus/`, split into files that must be accepted and fi
 
 A grammar describes one document at a time, element by element. That reaches further than it might sound: the schema catches an unknown `pitch` spelling, a `chan` value of `0.50` where only `0.5` is exact, a `<bow type="stop">` carrying a `direction` it has no business carrying, a ninth `<measure>` in a `<line>`, a `<group>` with one child, and a `<part>` with `stack` but no `row`.
 
-What it cannot reach is anything that depends on the rest of the document. Whether a `<measure>` may hold `<syllable>` children turns on the `type` of a `<part>` declared elsewhere in the file. Whether two parts agree on beat count is a comparison between two branches. Whether an `<ending>` names a pass that exists depends on how many `<repeat>` elements enclose the section, several levels up.
+What it cannot reach is anything that depends on the rest of the document. Whether a `<measure>` may hold `<syllable>` children turns on the `type` of a `<part>` declared elsewhere in the file. Whether two parts agree on beat count is a comparison between two branches. Whether an `<ending>` names a pass that exists depends on how often the structure plays that section, counting repeat iterations and explicit `<play>` references.
 
 So conformance has two layers, and passing the schema is the first of them, not the whole of it. The [Conformance reference](/en/reference/conformance/) states every rule; `scripts/check-corpus.mjs` in the repository implements the ones the grammar cannot express, and runs both layers over the corpus.
 
@@ -35,24 +37,22 @@ One deliberate omission is worth naming. The schema does not declare `id` attrib
 
 ## Valid files
 
-Every file here must be accepted. Between them they exercise right-anchored groups, stacked instruments, lyric parts, spans crossing measure and line boundaries, nested repeats, and variant endings.
+A validator should accept every score in this table. The examples cover subdivision, stacked instruments, lyrics, chords, and alternate endings. The valid score `warnings.txml` exercises five warning cases.
 
 <CorpusTable dir="valid" />
 
-`warnings.txml` is the odd one. It is a conforming document that a processor should nonetheless warn about five times over, because every rule it brushes against is one where the specification says warn rather than reject.
-
 ## Invalid files
 
-Every file here must be rejected, and each one breaks exactly one rule so that a failure points somewhere specific. The comment at the top of each file names the rule it violates.
+A validator must reject every file in this table. The opening comment names the rule each example tests. One mistake can affect several checks. For example, changing a part reference from `P1` to an undeclared `P9` also leaves `P1` without its required part data.
 
-These are counterexamples, not models. Nothing in this directory is a file to copy from.
+Run `npm run check:corpus -- --explain` to see the intended failure and the diagnostic for each file.
 
 <CorpusTable dir="invalid" />
 
 ## Using the corpus
 
-Point your implementation at both directories and compare its verdict to the directory name. That is the whole protocol.
+Run your validator on both directories. It should accept each score in `valid/` and reject each score in `invalid/`. For a rejected score, check that the diagnostic identifies the problem described in the file’s opening comment.
 
-A validator that accepts everything under `valid/` and rejects everything under `invalid/` agrees with this specification on every rule the corpus covers, which is every `must` in the [Conformance reference](/en/reference/conformance/). It says nothing about rendering, and nothing about the `should` rules, where a processor is expected to warn and carry on.
+A passing run verifies the cases in the corpus. To assess warning behavior, inspect the diagnostics for valid scores such as `warnings.txml`. Use the [Conformance reference](/en/reference/conformance/) to check rules and combinations the examples do not exercise.
 
-Where your reading and the corpus disagree, one of the two is wrong and it is worth finding out which. [Open an issue](https://github.com/Nopparuj-an/ThaiMusicXML/issues) rather than working around it: a rule that two people read differently is a rule stated badly, and the corpus exists to surface exactly that.
+If a fixture and a written rule appear to disagree, [open an issue](https://github.com/Nopparuj-an/ThaiMusicXML/issues) with the filename, the rule, and the result you expected.

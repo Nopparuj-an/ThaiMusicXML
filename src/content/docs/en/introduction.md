@@ -11,7 +11,7 @@ Read the [v1.0 release](/en/v1_0/introduction/).
 
 ## Abstract
 
-ThaiMusicXML is an open XML format for Thai traditional music (เพลงไทยเดิม/Phleng Thai Doem). Each file records one arrangement. It holds the title, tuning, and sections (ท่อน), along with the instruments in the ensemble and what each one plays. The music follows the same grid musicians read on paper.
+ThaiMusicXML is an open XML format for Thai traditional music (เพลงไทยเดิม/Phleng Thai Doem). A file describes an arrangement. It gives the title, identifies the sections (ท่อน), and records the parts and what each one plays. The arranger can also specify a tuning reference. The music follows the same grid musicians read on paper.
 
 Version 1.x supports pitched parts, unpitched parts such as ฉิ่ง, lyrics, and chord symbols. Sections can repeat and have different endings on different passes. The notation includes octave dots, subdivided beats, curves for bow strokes and gestures, and cued passages. Arrangers can also write their own markings on the score.
 

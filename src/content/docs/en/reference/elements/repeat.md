@@ -29,7 +29,7 @@ The same children `<structure>` takes, in any order and repeated freely:
 
 ## Semantics
 
-Everything inside a `<repeat>` plays `times` times through before the score moves past it. The count is the total number of plays rather than the number of extra plays on top of the first, so `times="2"` plays the content twice. Two is also the default, since a `<repeat>` that played its content once would not be repeating anything: leave `times` off and the content plays twice. Wrapping two sections repeats the pair together, so `A B A B`, which is different from repeating each section on its own.
+Play the contents of `<repeat>` in order. The `times` count includes the first play and defaults to two. A repeat around sections A and B therefore plays A B A B.
 
 Nested repeats multiply. A section wrapped in a `times="2"` inside another `times="2"` plays four times.
 
@@ -44,17 +44,17 @@ Nested repeats multiply. A section wrapped in a `times="2"` inside another `time
 </structure>
 ```
 
-That plays ท่อน 1 twice, then ท่อน 2 once, then repeats the whole pair again: four bars of ท่อน 1 and two of ท่อน 2 in total, in the order 1 1 2 1 1 2.
+The sections play in the order 1 1 2 1 1 2. Section 1 plays four times and section 2 plays twice.
 
 ### Total pass count
 
-A section's total pass count is what every play of it adds up to: for each `<section>` or [`<play>`](/en/reference/elements/play/) naming it, the product of the `times` values of every `<repeat>` enclosing that one, summed over all of them. A section played once where it is declared and again through a `<play>` therefore has two passes, and one declared inside no repeat at all has one. In the example above ท่อน 1 has a total pass count of 4 and ท่อน 2 has 2.
+Count each occurrence of a section, including every [`<play>`](/en/reference/elements/play/) that names it. An occurrence outside a repeat contributes one pass. Inside repeats, multiply their `times` values to find how many passes that occurrence contributes. Add the counts for all occurrences.
 
-Passes are counted absolutely, straight through from the first play to the last, ignoring which layer of repeat produced them. [`<ending>`](/en/reference/elements/ending/)'s `pass` attribute uses these absolute numbers, so `pass="4"` on ท่อน 1 above names the last of its four plays, and `pass="2,4"` names two of them.
+Count each section’s plays from its first occurrence onward, including plays inside nested repeats. In this example, [`<ending>`](/en/reference/elements/ending/) with `pass="4"` applies on the final play of section 1. With `pass="2,4"`, it applies on the second and fourth plays.
 
 ## Section order
 
-`<repeat>` does not change how section order is read. The order is still the document order of the `<section>` elements, walked depth first through any `<repeat>` wrappers. See [`<structure>`](/en/reference/elements/structure/#section-order).
+For the printed score, read the section declarations in document order, including those inside nested repeats. In the example, section 1 appears on the page before section 2. See [Section order](/en/reference/elements/structure/#section-order).
 
 ## Conformance
 

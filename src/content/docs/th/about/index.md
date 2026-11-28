@@ -33,7 +33,7 @@ MusicXML แสดงให้เห็นว่ามาตรฐาน XML แ
 
 ## ใบอนุญาตใช้งาน
 
-ThaiMusicXML เผยแพร่ภายใต้สัญญาอนุญาต [Apache License 2.0](https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/LICENSE.txt) นำไปใช้งาน ดัดแปลง และเผยแพร่ต่อได้อย่างอิสระ แม้แต่ในซอฟต์แวร์เชิงพาณิชย์แบบปิดซอร์ส สิ่งเดียวที่เราขอคือให้คงชื่อโครงการไว้ในเครดิต (ดูไฟล์ [NOTICE](https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/NOTICE)) เมื่อนำไฟล์ไปเผยแพร่ต่อ สัญญาอนุญาตนี้ยังครอบคลุมเรื่องสิทธิบัตร คุ้มครองทั้งผู้ร่วมพัฒนาและผู้ที่นำไปใช้งาน หากต้องการรายละเอียดฉบับเต็ม กรุณาอ่านจากไฟล์ที่ลิงก์ไว้
+โครงการ ThaiMusicXML ใช้สัญญาอนุญาต [Apache License 2.0](https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/LICENSE.txt) ข้อความระบุที่มาของโครงการอยู่ในไฟล์ [NOTICE](https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/NOTICE)
 
 ## การมีส่วนร่วม
 

@@ -27,7 +27,7 @@ A `<group>` occupies exactly one beat, the same span of time as a single `<note>
 
 A beat arrives on its last slot, so a group's final child lands on the beat and the earlier ones space evenly backwards from it.
 
-This is where Thai subdivision parts company with Western subdivision, and it is worth being exact about. Take `ด ร ม ซ` against `ด (ร ม) ซ ล`. The ม of the group falls on the second beat, together with the ร of the plain version, and the ร of the group sounds between the first and second beats. A Western reading of the same figure would put ร on the beat and let ม follow it.
+Compare the second beat in `ด ร ม ซ` and `ด (ร ม) ซ ล`. The grouped ม falls at the same time as the ungrouped ร. The grouped ร falls halfway between the first and second beats.
 
 Marking each note that lands on a beat `X` and each note between beats `O`:
 
@@ -43,7 +43,7 @@ A plain `<note>` is always `X`: it is the beat. Only a group produces `O`, and o
 
 A beat owns the span of time *ending* at its arrival rather than starting from it. Writing `d` for the duration of one slot, beat `n` of a measure arrives at `n·d` from the measure's leading edge, and a group of `k` children in beat `n` sounds at `n·d − (k−1)d/k` through `n·d`.
 
-Its earliest child therefore falls `(k−1)/k` of a beat early, and since `(k−1)/k` is always less than `1`, that position always stays inside beat `n`'s own span. A group can never reach into the beat before it, and never across a `<measure>` or `<line>` boundary. Nothing enforces this; the arithmetic does not allow it.
+Its earliest child therefore falls `(k−1)/k` of a beat early, and since `(k−1)/k` is always less than `1`, that position always stays inside beat `n`'s own span. A group can never reach into the beat before it, and never across a `<measure>` or `<line>` boundary.
 
 See [Beats anchor to the right](/en/reference/rendering/#beats-anchor-to-the-right) for how this places the symbols on the page, and [`<bpm>`](/en/reference/elements/bpm/#walking-the-slots) for playback.
 
@@ -54,7 +54,7 @@ A group says how a beat divides, and nothing more. To mark a run of notes as one
 ## Example
 
 ```xml
-<!-- Beat 2 split into two eighth notes -->
+<!-- Two notes divide beat 2 equally -->
 <measure number="1">
   <note pitch="ด"/>
   <group>
@@ -84,4 +84,4 @@ A group says how a beat divides, and nothing more. To mark a run of notes as one
 
 ## Rendering
 
-A group occupies one beat of time but is given more than one beat's width on the page, so that beats stay aligned across parts. See [Inside a measure](/en/reference/rendering/#inside-a-measure).
+For the width of a subdivided beat and its alignment across parts, see [Inside a measure](/en/reference/rendering/#inside-a-measure).

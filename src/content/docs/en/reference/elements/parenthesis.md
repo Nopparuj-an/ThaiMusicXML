@@ -3,7 +3,7 @@ title: <parenthesis>
 description: "Marks a cued passage for a part that waits while another instrument leads."
 ---
 
-The `<parenthesis>` element marks a cued passage made up of sibling [`<note>`](/en/reference/elements/note/) and [`<rest>`](/en/reference/elements/rest/) elements. It marks where another instrument leads while this part waits.
+The `<parenthesis>` element marks a cued passage made up of [`<note>`](/en/reference/elements/note/) and [`<rest>`](/en/reference/elements/rest/) elements. It marks where another instrument leads while this part waits.
 
 ## Parent
 

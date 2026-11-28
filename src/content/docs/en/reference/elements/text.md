@@ -48,7 +48,7 @@ The text prints exactly as written. Nothing is prefixed, appended, or generated 
 
 A parent's `<text>` children are three positions on one line rather than runs of text set next to each other. They are placed independently, so leaving out the center one does not move the other two, and the order they appear in the document does not affect where they land.
 
-Long runs are the arranger's problem rather than the renderer's. Nothing reflows or truncates a `<text>` that collides with its neighbour.
+If two runs overlap, shorten the wording or put one on another line. The renderer leaves both in place.
 
 ## Reading it as metadata
 

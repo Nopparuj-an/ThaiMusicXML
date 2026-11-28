@@ -3,7 +3,7 @@ title: <bow>
 description: "Marks a span of notes played with one continuous bow stroke, without changing direction. A span may cross measures and lines, but not sections."
 ---
 
-The `<bow>` element marks a span of sibling [`<note>`](/en/reference/elements/note/) elements played with one continuous bow stroke on a stringed instrument, without changing direction across the span.
+The `<bow>` element marks a span of [`<note>`](/en/reference/elements/note/) elements played with one continuous bow stroke on a stringed instrument, without changing direction across the span.
 
 ## Parent
 
@@ -18,7 +18,7 @@ The `<bow>` element marks a span of sibling [`<note>`](/en/reference/elements/no
 
 ## Semantics
 
-A `<bow type="start"/>` and the next `<bow type="stop"/>` the part reaches bracket a span. Every `<note>` between them is played in one continuous bow stroke.
+A `<bow type="start" direction="in"/>` and the next `<bow type="stop"/>` the part reaches bracket a span. Every `<note>` between them is played in one continuous bow stroke.
 
 Matching is by document order within a resolved pass. A marker in one measure can be closed by one in a later measure or line, so a span may cross `<measure>`, `<group>`, and `<line>` boundaries. It may not cross a section boundary.
 

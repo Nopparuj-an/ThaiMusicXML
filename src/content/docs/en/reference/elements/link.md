@@ -1,9 +1,9 @@
 ---
 title: <link>
-description: "Marks a span of notes as one connected gesture, สะบัด, and asks for a curve drawn above the notation saying so."
+description: Marks notes that form one musical gesture.
 ---
 
-The `<link>` element marks a span of notes as one connected gesture, and asks for a curve saying so.
+Use `<link>` to mark notes that form one gesture, such as a สะบัด figure.
 
 ## Parent
 
@@ -15,8 +15,6 @@ The `<link>` element marks a span of notes as one connected gesture, and asks fo
 | --------- | -------- | --------------------- | ------------------------------------------- |
 | `type`    | Yes      | `"start"` \| `"stop"` | Whether this marker opens or closes a span. |
 
-Nothing else. A [`<bow>`](/en/reference/elements/bow/) carries a `direction` and a [`<parenthesis>`](/en/reference/elements/parenthesis/) carries `dim` and `mute`, because those are choices the arranger makes. A link's curve is not chosen: it follows from where the notes it spans fell.
-
 ## Semantics
 
 A `<link type="start"/>` and the next `<link type="stop"/>` the part reaches bracket a span. The notes between them belong to one gesture.
@@ -25,22 +23,12 @@ It is a rendering hint, with no effect on playback or timing. The notes already 
 
 Matching is by document order within a resolved pass, the same as a `<bow>`. A marker in one measure can be closed by one in a later measure or line, so a span may cross `<measure>`, `<group>`, and `<line>` boundaries. It may not cross a section boundary. See [`<bow>`](/en/reference/elements/bow/#semantics) for how [`<ending>`](/en/reference/elements/ending/) and [`<line-repeat>`](/en/reference/elements/line-repeat/) bear on that; the rules are the same element for element.
 
-### Where the curve goes
-
-On a single-row instrument the curve arcs over the span's own notes. A group is otherwise shown only by its notes sitting closer together, and in a crowded measure that spacing has little room to work in. A link span is how an arranger says a particular run needs to be unmistakable.
-
-On an instrument notated across several rows (see [`<part>`](/en/reference/elements/part/)'s `stack` attribute) the curve reaches the other rows too, marking them as belonging to one gesture. A stack is one physical instrument, so the gesture is whatever that instrument sounds, not whatever one of its hands does.
-
-Which notes it reaches follows from that. In the row that wrote the span, it is the notes between the two markers. In the instrument's other notated rows, it is every note they play in the beats the span covers. The two rules differ because the rows only correspond so far: parts agree on beat count within a measure (see [`<section-ref>`](/en/reference/elements/section-ref/#conformance)), but one row may divide a beat in two where another divides it in three, so a slot in one row names no position at all in the next. The beat is the finest unit they share.
-
-Use only written notes to find the ends of the curve. Skip [rests](/en/reference/elements/rest/) even if the musician continues the previous sound through them.
-
-Both markers always sit in the same part, the same as a `<bow>`. It is the curve's reach that crosses rows, not the span itself, and the reach is enough: a span written in the upper row and covering two beats already draws a curve that can begin on a note in the lowest row and end on one in the upper, because its ends are found by reading the whole stack over those beats. A `type="start"` in one row and a `type="stop"` in another are two dangling markers rather than a span, and neither draws anything.
+For an instrument written on several rows, place both markers in one row. The gesture includes the notes between the markers in that row and the written notes in the corresponding beats of the other rows.
 
 ## Example
 
 ```xml
-<!-- One beat: the same mark a group would once have carried itself -->
+<!-- Link ร and ม within beat 2 -->
 <measure number="1">
   <note pitch="ด"/>
   <link type="start"/>
@@ -54,7 +42,7 @@ Both markers always sit in the same part, the same as a `<bow>`. It is the curve
 ```
 
 ```xml
-<!-- Two beats under one curve, which is what a marker pair buys -->
+<!-- Link two consecutive groups -->
 <measure number="2">
   <note pitch="ด"/>
   <link type="start"/>
@@ -66,7 +54,7 @@ Both markers always sit in the same part, the same as a `<bow>`. It is the curve
 ```
 
 ```xml
-<!-- Opening inside a group, since the markers go where the gesture starts -->
+<!-- Start on ท inside the group and end after ล -->
 <measure number="3">
   <group>
     <note pitch="ดํ"/>
@@ -85,11 +73,9 @@ Both markers always sit in the same part, the same as a `<bow>`. It is the curve
 - On every resolved pass, each `type="start"` must have a matching `type="stop"` within the same `<section-ref>`. A span left open at the end of a pass is invalid, even if another pass closes it.
 - Link spans cannot cross `<section>` boundaries.
 - A `<link>` marker inside a [`<group>`](/en/reference/elements/group/) has zero duration and does not count toward the equal division of that group's beat.
-- Where the containing `<part>` has a `stack`, the curve reaches that instrument's other rows. Every row of a stack is a notated part, since a [lyric part](/en/reference/elements/part/#part-types) cannot carry `stack`, so there is always a row there for it to reach.
-- Where the `<part>` has no `stack`, the curve marks the span's own notes and there is nothing further to satisfy.
 - Both markers of a span must be in the same part. A `type="start"` in one row of a stack cannot be closed by a `type="stop"` in another; that leaves the first span open at the end of the pass and the second marker closing nothing, and both are already invalid under the rules above.
 - Across rows a link describes a connection, so declare it on one side only. Marking the span in the upper row is the convention; there is no need to mark what it reaches as well.
-- A span that sounds fewer than two notes has no run to mark and draws nothing. It is not an error.
+- A span containing fewer than two written notes is valid.
 
 ## Notes
 

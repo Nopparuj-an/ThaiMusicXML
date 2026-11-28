@@ -27,4 +27,4 @@ On one row of a [stacked instrument](/en/reference/elements/part/#stacked-instru
 
 ## Rendering
 
-Whether the name prints depends on the ensemble. See [Instrument names](/en/reference/rendering/#instrument-names). Where this name does not fit - the ensemble label column has only the page margin to work with - a [`<instrument-short-name>`](/en/reference/elements/instrument-short-name/) takes its place there.
+For solo titles and ensemble row labels, see [Instrument names](/en/reference/rendering/#instrument-names).

@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-You have a score, you understand the elements, and you know how the model works. This page covers how to check your work and where to go from here.
+Start with the schema to check your XML, then use the corpus checker to compare corresponding parts and measures.
 
 ## Schema validation
 
@@ -15,48 +15,34 @@ ThaiMusicXML provides a RELAX NG schema at `public/schema/thaimusicxml-1.x.rng`.
 xmllint --noout --relaxng public/schema/thaimusicxml-1.x.rng your-file.txml
 ```
 
-The schema checks structure: which elements go where, which attributes are allowed, and what values they accept. It does not check musical rules.
+The schema checks element order, attributes, and permitted values. For example, it rejects a group with only one child. Some rules require comparing different parts of the score, such as counting the beats in corresponding instrumental measures.
 
 ## Corpus check
 
-Musical rules that the schema cannot express live in `scripts/check-corpus.mjs`. It runs over every `.txml` file in `public/corpus/valid/` and checks things like:
-
-- Corresponding measures across parts agree on beat count.
-- Line and measure numbers are sequential.
-- `<group>` has at least two children.
-- `<ending pass>` values are consistent.
-
-Run it with:
+From the repository root, run the corpus checker to apply both the schema and those additional rules:
 
 ```bash
 npm run check:corpus
 ```
 
-If you are contributing a transcription, this script validates your file against the same rules the corpus uses.
+The checker reads every `.txml` file directly inside `public/corpus/valid/` and `public/corpus/invalid/`. It expects to accept the first set and reject the second. Both directories are published with the docs, so a file left there ships with the site. To check your own score, copy it into `public/corpus/valid/` temporarily, run the command, then delete it before you commit.
 
 ## The Playground
 
-The [Playground](/en/playground/) lets you edit and render a ThaiMusicXML file in the browser. Paste your XML, see the rendered score update live, and share the URL with others.
+The [Playground](/en/playground/) lets you edit and render a ThaiMusicXML file in the browser. Paste your XML to preview the score. Save the XML file to share your edits.
 
 It loads the same renderer the docs use, so what you see in the Playground matches what the docs images show.
 
-## What a conforming processor must warn about
+## Validation errors and reader warnings
 
-A conforming processor must warn on certain conditions rather than reject the file:
-
-- A measure with no notes, rests, or groups (empty beat count).
-- Corresponding measures across parts with different beat counts.
-- A `<group>` that would cross a measure boundary.
-- `<ending pass>` values that skip a pass or repeat one.
-
-These are warnings, not errors. The file still loads; the processor tells you something looks wrong so you can fix it.
+A validator rejects a score if corresponding measures in two instrumental parts have different beat counts. A newer version number alone is a different case. A v1.1 reader that encounters a v1.2 score in the same namespace should warn and read the elements it understands. See [version handling](/en/reference/elements/thai-score/).
 
 ## Where to go from here
 
 The tutorial covers the core elements. The full reference has more:
 
 - [Elements](/en/reference/elements/): every element, its attributes, children, and conformance rules.
-- [Examples](/en/reference/examples/): complete scores including ลาวดวงเดือน, แขกบรเทศ, and others.
+- [Examples](/en/reference/examples/): complete scores including แขกบรเทศ and สาธุการ.
 - [Conformance](/en/reference/conformance/): the rules a document must satisfy, collected from the element pages.
 - [Rendering](/en/reference/rendering/): how a score is laid out and displayed (non-normative).
 - [Roadmap](/en/updates/roadmap/): what is planned for future versions.
@@ -64,5 +50,5 @@ The tutorial covers the core elements. The full reference has more:
 To contribute a transcription, see the examples page for the shape a complete file follows, validate with the schema and corpus check, and use the Playground to verify the rendered output.
 
 :::note[Tools covered]
-[RELAX NG schema](/en/reference/conformance/), [corpus check](/en/reference/conformance/), [Playground](/en/playground/)
+[RELAX NG schema](/en/reference/schema/), [corpus check](/en/reference/schema/), [Playground](/en/playground/)
 :::

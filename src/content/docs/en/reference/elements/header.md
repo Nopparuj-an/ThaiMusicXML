@@ -20,14 +20,14 @@ In order:
 5. [`<tuning>`](/en/reference/elements/tuning/) - zero or one
 6. [`<license>`](/en/reference/elements/license/) - zero or one
 
-Only `<title>` is required. Much of the repertoire is traditional, so a score with nobody to credit is normal rather than incomplete.
+A header containing only the title is valid. If several people share a credit, give each person a separate element for that role.
 
 ## Example
 
 ```xml
 <header>
   <title>Lao Duang Duen</title>
-  <composer>Traditional</composer>
+  <composer>พระเจ้าบรมวงศ์เธอ กรมหมื่นพิไชยมหินทโรดม</composer>
   <tuning reference="c-major" />
 </header>
 ```

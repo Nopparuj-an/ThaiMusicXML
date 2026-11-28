@@ -3,7 +3,7 @@ title: <br>
 description: "A line break between the annotations and directions that make up a score's structure."
 ---
 
-The `<br>` element indicates a line break.
+Use `<br/>` to leave a blank line between items in the score’s structure.
 
 ## Parents
 
@@ -22,5 +22,5 @@ The `<br>` element indicates a line break.
 
 ## Notes
 
-- Self-closing element with no attributes.
+- The element is empty and takes no attributes.
 - A `<br>` adds vertical space at the point it appears, pushing what follows further down the page, the way a blank line does in a text document. Consecutive `<br>` elements stack. See [Annotations](/en/reference/rendering/#annotations).

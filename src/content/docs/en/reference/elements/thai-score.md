@@ -20,8 +20,8 @@ In order:
 
 1. [`<header>`](/en/reference/elements/header/) - score metadata
 2. [`<structure>`](/en/reference/elements/structure/) - score layout
-3. [`<ensemble>`](/en/reference/elements/ensemble/) - instrument list
-4. [`<part-data>`](/en/reference/elements/part-data/) - one or more, one per instrument
+3. [`<ensemble>`](/en/reference/elements/ensemble/) - list of instrumental, lyric, and chord parts
+4. [`<part-data>`](/en/reference/elements/part-data/) - one or more, one per declared part
 5. Zero or more foreign-namespace extension elements - a third-party tool's own state, see [Extensions](#extensions) below
 
 ## Example
@@ -44,7 +44,7 @@ The URI identifies the vocabulary. Nothing is required to fetch it.
 
 ## Extensions
 
-`<thai-score>` accepts foreign-namespace elements after the last `<part-data>`, an escape hatch for a third-party tool - an editor, say - to carry its own state alongside the score without forking the format. Each must declare its own namespace, at every depth, not only at the top: ThaiMusicXML's own namespace and no namespace at all are both excluded throughout the extension, so nothing inside it can ever be mistaken for native markup. Declaring a default namespace once, on the extension's own root, covers every unprefixed element beneath it.
+After the last `<part-data>`, a tool can store its own data, such as an editor’s cursor position. Every element in this extension must belong to a namespace other than ThaiMusicXML’s. A single default namespace declaration on the extension root also covers its unprefixed descendants unless they declare another default.
 
 ```xml
 <thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.0">

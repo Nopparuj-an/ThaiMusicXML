@@ -90,7 +90,7 @@ The `<ensemble>` can list multiple parts:
 </ensemble>
 ```
 
-P1 is a ระนาดเอก (Ranat Ek, a Thai xylophone). `<instrument-short-name>` gives a shorter label for tight layouts.
+P1 is the ranat ek (ระนาดเอก). The renderer labels its row with the supplied short name, รน.เอก.
 
 P2 is a ฉิ่ง (Ching, small cymbals). Adding `type="unpitched"` means its notes use `sound` instead of `pitch`:
 
@@ -102,7 +102,7 @@ P2 is a ฉิ่ง (Ching, small cymbals). Adding `type="unpitched"` means its
 
 ## Part data
 
-Each instrument gets its own `<part-data>` element. The `part` attribute links back to a `<part>` in `<ensemble>`:
+Each declared part has one `<part-data>` element. The `part` attribute links back to a `<part>` in `<ensemble>`:
 
 ```xml
 <part-data part="P1">

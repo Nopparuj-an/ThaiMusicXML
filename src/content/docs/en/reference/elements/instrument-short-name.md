@@ -1,9 +1,9 @@
 ---
 title: <instrument-short-name>
-description: "A shortened form of the instrument name, for wherever the full name does not fit. Optional, and parts without one fall back to the full name."
+description: "An optional short name for a part, used in the ensemble label column."
 ---
 
-The `<instrument-short-name>` element gives a shortened form of [`<instrument-name>`](/en/reference/elements/instrument-name/), for use wherever the full name does not fit.
+Use `<instrument-short-name>` to give a part a short label, such as `ฆ้องวงใหญ่ R` for the right-hand row.
 
 ## Parent
 
@@ -11,7 +11,7 @@ The `<instrument-short-name>` element gives a shortened form of [`<instrument-na
 
 ## Content
 
-Text. Optional: a part with no `<instrument-short-name>` is identified by its full [`<instrument-name>`](/en/reference/elements/instrument-name/) wherever a short name would otherwise be used.
+Plain text. If you omit the short name, the ensemble label uses the full instrument name.
 
 ## Example
 

@@ -33,11 +33,11 @@ The `<part-data>` follows the same structure as any other part: `<section-ref>`,
 </measure>
 ```
 
-A hyphen at the end of a syllable (ละ -) indicates the word continues into the next syllable. The hyphen is part of the text content, not a special syntax.
+The hyphen in `ละ -` is printed as part of the lyric text.
 
 ## Rests in lyric measures
 
-A `<rest>` in a lyric measure leaves that beat without a new syllable. The singer may continue the previous vowel as เอื้อน or pause, depending on the passage.
+A `<rest>` leaves a space in the lyric line. The singer may sustain the previous vowel or pause, depending on the passage.
 
 ## The counting rule
 
@@ -53,7 +53,7 @@ A lyric measure's items (syllables and rests) distribute across the measure in o
 
 Four items, four beats. ดวง falls on beat 2, เดือน on beat 4.
 
-**Fewer items than beats.** If the measure has four beats but only two items, the items centre in the cell:
+**When the counts differ.** If there are fewer or more items than beats, the renderer centers them together in the measure. For example, a four-beat measure can contain just two syllables.
 
 ```xml
 <measure number="3">
@@ -61,7 +61,7 @@ Four items, four beats. ดวง falls on beat 2, เดือน on beat 4.
 </measure>
 ```
 
-Two items in a four-beat measure. They centre, sitting roughly on beats 2 and 3. Both are ordinary ways to write a vocal line; the choice is the arranger's.
+Here หอม and กลิ่น form one centered group. Their positions do not specify individual beats.
 
 ## Chords
 
@@ -93,9 +93,9 @@ To put a chord anywhere else, pad the measure out with `<rest>`. A rest in a cho
 
 Four items, four beats: Am on beat 2 and G on beat 4.
 
-A measure you write nothing in means no change, and the chord already sounding carries on through it. That is why a chord part usually has far fewer items than a lyric part does.
+An empty chord measure carries the preceding chord forward.
 
-The one hard limit is the ceiling. A chord measure may hold no more items than the measure has beats, because every item claims one.
+Count both chord symbols and rests. Their total must fit within the measure’s beat count.
 
 ## Example file
 

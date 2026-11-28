@@ -3,17 +3,17 @@ title: <line>
 description: "A musical line (บรรทัด) within one part's section, holding one to eight measures. Nine or more is a validation error."
 ---
 
-The `<line>` element contains a musical line or phrase within a section.
+A `<line>` groups one to eight measures on a single line of one part.
 
 ## Parent
 
-[`<section-ref>`](/en/reference/elements/section-ref/)
+[`<section-ref>`](/en/reference/elements/section-ref/) or [`<ending>`](/en/reference/elements/ending/)
 
 ## Attributes
 
 | Attribute | Required | Type | Description |
 |-----------|----------|------|-------------|
-| `number` | Yes | integer | 1-based line number within the containing `<section-ref>`. |
+| `number` | Yes | integer | Line number in the section, counting from 1. An ending uses the number of the line it replaces. |
 | `id` | No | token | Optional identifier, unique among all `<line>` elements in the document. Exists for a [foreign-namespace extension](/en/reference/elements/thai-score/#extensions) to reference; ThaiMusicXML itself does not use it. |
 
 ## Children
@@ -25,17 +25,17 @@ In order:
 
 Eight measures is a hard limit. Many lines have fewer, depending on the song.
 
-An annotation here belongs to this line of this part, which is what separates it from one on the [`<section-ref>`](/en/reference/elements/section-ref/) around it. A section-ref annotation says something about the whole section - what an instrument's `sound` codes mean, say - and prints once above it. A line annotation says something about this line, `กรอ` over the passage it applies to, and prints above that line wherever it falls.
+Use a line annotation for an instruction such as `กรอ` that applies to this passage. A legend explaining the instrument’s `sound` codes for the whole section belongs on the enclosing [`<section-ref>`](/en/reference/elements/section-ref/).
 
 ## Numbering
 
-Line numbers are local to the containing `<section-ref>`. They start at `1` for each section reference and increase by one for each line.
+Number the main lines of each `<section-ref>` from `1`. If an ending replaces only line 4, its first line has `number="4"`.
 
 ## Conformance
 
 - A `<line>` must contain between one and eight `<measure>` elements. Validators must reject a line with nine or more.
 - Any `<annotation>` children come before the measures, not between them.
-- `number` must match the line's position in its `<section-ref>`, counting from `1`. Lines must appear in ascending order.
+- In an ending, `number` identifies the original line to replace. In the main section, `number` must match the line's position in its `<section-ref>`, counting from `1`. Lines must appear in ascending order.
 - `id`, when present, must be unique among all `<line>` elements in the document.
 
 ## Rendering

@@ -1,11 +1,11 @@
 ---
 title: <tuning>
-description: "States what absolute pitch the scale degrees stand for. Without it a score says what to play relative to the ensemble, but not at what pitch."
+description: Names the tuning reference for the score’s scale degrees.
 ---
 
-The `<tuning>` element states what absolute pitch the scale degrees in this score stand for.
+The `<tuning>` element names the tuning reference for the score.
 
-A `pitch` value names a degree of the Thai scale, not a frequency. ด is the first degree wherever the ensemble happens to be tuned. Without a `<tuning>`, a document says what to play relative to the ensemble but not at what pitch, which is enough to print a score and not enough to sound one.
+A `pitch` such as ด identifies a scale degree. The same degree can sound at different pitches in different ensembles. If the score omits its tuning, a player needs another reference to choose a sounding pitch. The converter uses C major in that case and issues a warning.
 
 ## Parent
 
@@ -25,10 +25,10 @@ A `pitch` value names a degree of the Thai scale, not a frequency. ด is the fi
 | ----- | ----------- |
 | `pi-phat-mai-khaeng` | ปี่พาทย์ไม้แข็ง at the กรมศิลปากร reference pitch |
 | `khrueang-sai` | เครื่องสาย and มโหรี at the กรมศิลปากร reference pitch |
-| `c-major` | ด sounds as C, the usual choice for teaching material and for scores shared with Western instruments |
-| `bb-major` | ด sounds as B♭, the closest common Western fit for Thai string ensembles |
+| `c-major` | ด sounds as C |
+| `bb-major` | ด sounds as B♭ |
 
-Tuning practice is wider than four values, and pinning the set now would reject scores that are perfectly well described by a name this list has not reached yet. A validator therefore accepts any string and warns on one it does not recognize, which still catches `c-majro` without turning an unusual tuning into an invalid document. [`<nathap>`](/en/reference/elements/nathap/) is open for the same reason; [`<chan>`](/en/reference/elements/chan/) is not, because its five levels are the whole set.
+Other tuning names are valid. A validator should warn about an unfamiliar value so the arranger can check the spelling, for example `c-majro`.
 
 ## Example
 

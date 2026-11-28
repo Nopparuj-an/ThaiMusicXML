@@ -3,9 +3,9 @@ title: <part>
 description: "Declares that a part exists in the ensemble, with its type, name, and whether it stacks with another row. It holds no notes."
 ---
 
-The `<part>` element defines a single instrument in the ensemble.
+A `<part>` declares one row of the score. An instrument can occupy one row or several. Lyrics and chord symbols each have their own part.
 
-`<part>` declares that a row of the score exists and describes its type, name, and whether it stacks with another row. It holds no notes. Most rows are instruments; the [text types](#text-parts) are the exception.
+The declaration gives the row its name and type. Its measures belong in the corresponding `<part-data>`.
 
 ## Parent
 
@@ -73,7 +73,7 @@ The `<part>` element defines a single instrument in the ensemble.
 
 ## Text parts
 
-Two of the four types hold text rather than music: `lyric` and `chord`. Both are ordinary single-row parts. Each takes its own row in the grid, and sits wherever it is listed in [`<ensemble>`](/en/reference/elements/ensemble/), which depends on how the score is laid out rather than on any rule here: above the instruments, below them, or between two of them. A lyric part's `<instrument-name>` is conventionally `เนื้อร้อง` or `ร้อง` and a chord part's `คอร์ด`, and like every other part name it labels the row for an editor rather than printing.
+List lyric and chord parts in [ensemble order](/en/reference/elements/ensemble/) where their rows should appear. Common row names are `เนื้อร้อง` or `ร้อง` for lyrics and `คอร์ด` for chords. When row labels are shown, the renderer uses the short name if supplied and the full name otherwise.
 
 One thing sets both apart. Every other part agrees with the rest of the score on beat count within a measure, and neither of these has to. A vocal line often does not divide the way the melody does, so a lyric measure holds whatever the words need and the item count decides whether the syllables align to beats or sit centered in the cell. A chord measure holds one item per beat it claims and no more, flushed against the end of the measure, so a measure of one chord is a measure that changes chord once. See [`<syllable>`](/en/reference/elements/syllable/#counting) and [`<chord>`](/en/reference/elements/chord/#counting).
 
@@ -83,15 +83,15 @@ Nothing automatically joins either kind of part to the music it belongs with. Pl
 
 Some instruments need more than one row of notation per line. A two-handed instrument is the familiar case, with one row per hand, but rows do not have to be hands: an instrument may be notated as a row per group of strings, or per region of the instrument. Give every such part the same `stack` value and number them with `row`.
 
-The value of `stack` is an arbitrary token. It is not printed and never reaches the page, so pick whatever reads clearly in the file.
+Use a non-empty string for `stack`, such as `khong`. It identifies the instrument’s rows within the file.
 
 What each row actually is goes in that part's [`<instrument-name>`](/en/reference/elements/instrument-name/), which is the only place it can go, since `row` records a position and nothing more. On a two-handed instrument the right hand conventionally takes the top row, but that is a convention rather than a rule, and a file that does not say `มือขวา` somewhere has not recorded which hand is which.
 
-Three rows is the most seen in practice. Nothing caps it.
+A stack has at least two rows. The format sets no upper limit.
 
 ## Notes
 
-- `type` describes the part, not any particular performance. It is declared once here and never repeated in `<part-data>`. The two text types are not instruments at all, which is a stretch of the word `<ensemble>` worth knowing about: reusing `<part>` is what gives a line of words or of chord symbols the whole line and measure grid for free.
+- Declare `type` once on the part. Its `<part-data>` refers back to the declaration by ID.
 - See [`<note>`](/en/reference/elements/note/) for how `type` determines which attribute a note uses.
 - `stack` describes the instrument too. See [`<ensemble>`](/en/reference/elements/ensemble/#rendering) for how it affects rendering, and [`<link>`](/en/reference/elements/link/) for the cross-row curve it enables.
 - A stack's parts sit together in `<ensemble>`, in row order. Their `<part-data>` is unaffected and still references each part on its own by `id`.

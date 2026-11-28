@@ -3,7 +3,7 @@ title: <ending>
 description: "Replaces specific lines on specific passes of a repeated section, so one part can play a variation without restructuring its section."
 ---
 
-The `<ending>` element replaces specific `<line>` elements on specific passes of a repeated section, so a part can play something different on a given pass without restructuring its `<section-ref>`.
+Use `<ending>` to give one part a different ending on selected passes through a section.
 
 ## Parent
 
@@ -36,13 +36,13 @@ The `number` values stay absolute, counting from the start of the section the wa
 
 ### Pass numbers
 
-`pass` counts absolute passes of the section, straight through from its first play to its last, regardless of which layer of [`<repeat>`](/en/reference/elements/repeat/) produced each one. A section nested in two `times="2"` repeats has a total pass count of 4, so `pass="4"` names its last play and `pass="2,4"` puts a different variation at two points across the four.
+Count every occurrence of the section in playback order. If two nested repeats each specify `times="2"`, the section plays four times. With `pass="4"` the ending plays on the last pass. With `pass="2,4"` the same ending plays on the second and fourth passes.
 
 ### Unchanged measures
 
-An `<ending>` line has to restate every measure of the line it replaces, even where a variation on the last few beats is all that changes about it. Writing out the untouched ones in full is unnecessary work and an easy place for a copy to drift from its original, so a notated part may leave any of them empty instead: a bare `<measure number="N"></measure>`, with no children at all, means that measure is unchanged from the line being replaced. Only the measures that actually differ need real content.
+Include every measure of the original line in the replacement line. In a pitched or unpitched part, use an empty `<measure number="N"/>` wherever the original measure should play again. Write out each measure that changes.
 
-This applies to notated parts only. A lyric part's empty measure already has its own meaning - nothing sung, เอื้อน carrying the previous vowel on - and that meaning doesn't change just because the empty measure happens to sit inside an `<ending>`.
+In a lyric part, an empty replacement measure has no lyric items. To mark a place where the singer can continue the previous vowel, write a `<rest/>`.
 
 An unchanged measure carries over everything in the original, markers included: a `<bow>` or `<parenthesis>` marker inside it is inherited along with the notes, the same as if the measure had been retyped verbatim. A resolved pass therefore reads an unchanged measure as the original's own content, not as a gap. See [Rendering](#rendering) for how it prints.
 
@@ -137,7 +137,7 @@ An ending prints below its section, detached from the line it stands in for. An 
 - Every value in `pass` must be an integer from `1` to the section's total pass count, listed in ascending order with no repeats.
 - Each `<line number="N">` in an `<ending>` must match the `number` of a line already present in the enclosing `<section-ref>`.
 - An `<ending>`'s lines must form a consecutive run ending on the section's last line, in ascending order. An ending over the middle of a section is invalid.
-- An `<ending>` line must have the same number of `<measure>` elements as the line it replaces. In a notated part, corresponding measures must also have the same beat count - except that a completely empty measure in a notated part is always allowed regardless of the beat count it stands in for, meaning "unchanged"; see [Unchanged measures](#unchanged-measures). This preserves the [cross-part synchronization rule](/en/reference/elements/section-ref/#conformance): on any given pass, once every part's endings are resolved, all parts referencing the section still agree on line count, measure count, and beat count. Only the notes inside a measure may vary, or the whole measure may be left unchanged.
+- Each replacement line must have as many measures as the original. In a pitched or unpitched part, each replacement measure must also have the original beat count. A completely empty measure inherits the original measure, including its span markers. See [Unchanged measures](#unchanged-measures).
 - A [lyric part](/en/reference/elements/part/#part-types) matches on measure count alone. Its measures hold as many items as the words need, in an ending as anywhere else, so there is no beat count to compare. See [Varying the words](#varying-the-words).
 - Two `<ending>` elements in the same `<section-ref>` must not cover the same line number for the same pass.
 - An `<ending>` must carry at least one `<annotation>`. An ending prints away from the line it replaces, so it needs a caption saying which part it belongs to and when it applies.

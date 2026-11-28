@@ -24,9 +24,9 @@ These can appear in any order and be repeated.
 
 ## Section order
 
-A score's section order is the order in which `<section>` and [`<play>`](/en/reference/elements/play/) elements appear, walking depth first into any [`<repeat>`](/en/reference/elements/repeat/) wrappers. Interleaved `<annotation>`, `<br>`, and `<direction>` elements do not affect it. No attribute carries the order, so reordering these elements in the document reorders the score.
+On the page, sections appear in the order of their `<section>` declarations, including those inside [`<repeat>`](/en/reference/elements/repeat/). During playback, follow the same sequence, playing the contents of each repeat the specified number of times.
 
-`<section>` and `<play>` both put one play of a section into that order. The difference is that `<section>` also declares the section, so it appears exactly once, and `<play>` only plays one already declared, so a section that comes back later in the piece needs no second copy of its music.
+Each declaration plays its section when reached. A [`<play>`](/en/reference/elements/play/) also plays the section it names, even if the declaration occurs later in the file. All occurrences use the same part data.
 
 ## Directions
 
@@ -37,8 +37,6 @@ A direction inside a `<repeat>` is re-read on each pass, so it applies again on 
 ## Annotations and breaks
 
 An [`<annotation>`](/en/reference/elements/annotation/) or [`<br>`](/en/reference/elements/br/) inside a `<repeat>` is printed once, where it sits in the document, and is not repeated per pass.
-
-The two behave differently from `<direction>` because they are different kinds of thing. A direction governs how the music sounds, so it has to apply again every time the music comes round. An annotation is page furniture, and the page is printed once and read straight down however many times the score is played through.
 
 ## Example
 

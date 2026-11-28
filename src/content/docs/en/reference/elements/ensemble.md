@@ -1,9 +1,9 @@
 ---
 title: <ensemble>
-description: "Lists the instruments in the score. Parts render in the order given here, with the rows of a stacked instrument kept together."
+description: "Lists the parts in score order. Parts render in the order given here, with the rows of a stacked instrument kept together."
 ---
 
-The `<ensemble>` element lists the instruments in the score.
+The `<ensemble>` element lists the score’s instrumental, lyric, and chord parts.
 
 ## Parent
 
@@ -20,7 +20,7 @@ One or more [`<part>`](/en/reference/elements/part/) elements. Parts render in t
   <part id="P1">
     <instrument-name>Ranat Ek</instrument-name>
   </part>
-  <part id="P2">
+  <part id="P2" type="unpitched">
     <instrument-name>Ching</instrument-name>
   </part>
 </ensemble>
