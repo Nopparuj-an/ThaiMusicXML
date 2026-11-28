@@ -36,7 +36,7 @@
 
   /* Middle region automatically loses the right sidebar’s width */
   [data-has-sidebar][data-has-toc] .main-pane {
-    --sl-content-margin-inline: 0;
+    --sl-content-margin-inline: auto;
 
     width: min(
       calc(100% - var(--sl-toc-width)),

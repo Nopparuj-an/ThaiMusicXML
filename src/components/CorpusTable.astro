@@ -18,6 +18,7 @@ interface Props {
 }
 
 const { dir } = Astro.props;
+const thai = Astro.currentLocale === "th";
 
 const entries = Object.entries(sources)
   .filter(([path]) => path.includes(`/corpus/${dir}/`))
@@ -37,8 +38,10 @@ const entries = Object.entries(sources)
 <table>
   <thead>
     <tr>
-      <th>File</th>
-      <th>{dir === "valid" ? "What it exercises" : "What it violates"}</th>
+      <th>{thai ? "ชื่อไฟล์" : "File"}</th>
+      <th>{dir === "valid"
+        ? (thai ? "กรณีที่ทดสอบ" : "What it exercises")
+        : (thai ? "กฎที่ไฟล์ละเมิด" : "What it violates")}</th>
     </tr>
   </thead>
   <tbody>
@@ -50,7 +53,7 @@ const entries = Object.entries(sources)
               <code>{name}</code>
             </a>
           </td>
-          <td>{description}</td>
+          <td lang="en">{description}</td>
         </tr>
       ))
     }
