@@ -13,7 +13,7 @@
 
 import { NS, parseDocument } from "../../renderer/src/parse.mjs";
 import { isTextPart } from "../../renderer/src/parts.mjs";
-import { frac, add, subtract, compare, ZERO } from "./fraction.mjs";
+import { frac, add, subtract, compare, mul, ZERO } from "./fraction.mjs";
 
 const els = (node, name) =>
   Array.from(node.getElementsByTagNameNS(NS, name)).filter((el) => el.parentNode === node);
@@ -38,46 +38,33 @@ function withContext(context, fn) {
 
 // The plays a <repeat> or <line-repeat> without times is worth. See <repeat>.
 const DEFAULT_TIMES = 2;
+const MAX_EXPANSION = 100_000;
 
-/**
- * <structure> expanded into the sequence the piece is actually played in:
- * one entry per play of a section, carrying that play's absolute pass number.
- *
- * Repeats are expanded rather than carried as a multiplier, because the
- * multiplier alone cannot say what order the plays fall in. A <repeat times="2">
- * around two sections plays A B A B (see <repeat>), so A's two passes are not
- * adjacent, and a section reached twice through <play> is the same problem
- * again. Expanding gets the order right by construction.
- *
- * `pass` counts plays of that section from the first to the last, absolutely,
- * however they were produced - which is what <ending>'s own `pass` attribute
- * counts. `totalPasses` is that count's ceiling, the same on every entry for
- * a given section.
- */
+function checkExpansion(count) {
+  if (count > MAX_EXPANSION)
+    throw new Error(`playback expansion exceeds ${MAX_EXPANSION} visits`);
+}
+
+/** Expand the form in playback order. Each invocation of a repeat starts at run 1. */
 function playOrder(structureEl) {
   const out = [];
-  const played = new Map();
-  const nextPass = (id) => {
-    const pass = (played.get(id) ?? 0) + 1;
-    played.set(id, pass);
-    return pass;
-  };
-
-  const walk = (node) => {
+  let nextRepeat = 0;
+  let visits = 0;
+  const walk = (node, path = []) => {
+    checkExpansion(++visits);
+    const { pass, totalPasses } = path.at(-1) ?? { pass: 1, totalPasses: 1 };
     for (const child of Array.from(node.childNodes)) {
       if (child.namespaceURI !== NS) continue;
       if (child.localName === "repeat") {
         const times = child.hasAttribute("times") ? Number(child.getAttribute("times")) : DEFAULT_TIMES;
-        for (let t = 0; t < times; t++) walk(child);
+        checkExpansion(times);
+        if (!Number.isSafeInteger(times) || times < 2) throw new Error("invalid or unrepresentable repeat count");
+        const invocation = nextRepeat++;
+        for (let run = 1; run <= times; run++)
+          walk(child, [...path, { invocation, pass: run, totalPasses: times }]);
       } else if (child.localName === "section" || child.localName === "play") {
-        // <section> declares the section and takes its first place in the
-        // order; <play> takes another. Neither is distinguishable here - both
-        // are one play of the same music.
-        const id =
-          child.localName === "section"
-            ? child.getAttribute("id")
-            : child.getAttribute("section");
-        out.push({ kind: "section", id, pass: nextPass(id) });
+        const id = child.getAttribute(child.localName === "section" ? "id" : "section");
+        out.push({ kind: "section", id, pass, totalPasses, repeatPath: path });
       } else if (child.localName === "direction") {
         const chanEl = els(child, "chan")[0];
         const bpmEl = els(child, "bpm")[0];
@@ -86,16 +73,12 @@ function playOrder(structureEl) {
           chan: chanEl ? chanEl.getAttribute("value") : null,
           bpm: bpmEl ? Number(bpmEl.textContent.trim()) : null,
         });
-      } else if (child.localName === "annotation") {
-        out.push({ kind: "annotation" });
-      } else if (child.localName === "br") {
-        out.push({ kind: "br" });
+      } else if (child.localName === "annotation" || child.localName === "br") {
+        out.push({ kind: child.localName });
       }
     }
   };
   walk(structureEl);
-  for (const item of out)
-    if (item.kind === "section") item.totalPasses = played.get(item.id);
   return out;
 }
 
@@ -106,7 +89,7 @@ function playOrder(structureEl) {
  * containment stack is enough to build it. See <line-repeat>'s Conformance.
  */
 function buildRangeForest(ranges) {
-  const sorted = [...ranges].sort((a, b) => a.first - b.first);
+  const sorted = [...ranges].sort((a, b) => a.first - b.first || b.last - a.last);
   const forest = [];
   const stack = [];
   for (const r of sorted) {
@@ -119,94 +102,48 @@ function buildRangeForest(ranges) {
   return forest;
 }
 
-/** One line number in document order for every line a range plays, its own nested ranges included. */
-function expandRange(node) {
-  const seq = [];
-  const childByFirst = new Map(node.children.map((c) => [c.first, c]));
-  let l = node.first;
-  while (l <= node.last) {
-    const child = childByFirst.get(l);
-    if (child) {
-      for (let t = 0; t < (child.times || DEFAULT_TIMES); t++) seq.push(...expandRange(child));
-      l = child.last + 1;
-    } else {
-      seq.push(l);
-      l++;
-    }
-  }
-  return seq;
-}
-
-/**
- * The order lines play in for one pass of a section, line-repeat ranges
- * expanded. Independent of which pass: a line-repeat re-triggers identically
- * on every pass, only the content of a given line number varies by pass (via
- * <ending>). See <line-repeat>.
- */
+/** Written lines in the order they play, with the enclosing line repeat runs. */
 function lineOrder(lineCount, ranges) {
-  const forest = buildRangeForest(ranges);
-  const topByFirst = new Map(forest.map((n) => [n.first, n]));
   const order = [];
-  let l = 1;
-  while (l <= lineCount) {
-    const node = topByFirst.get(l);
-    if (node) {
-      for (let t = 0; t < (node.times || DEFAULT_TIMES); t++) order.push(...expandRange(node));
-      l = node.last + 1;
-    } else {
-      order.push(l);
-      l++;
+  let nextRepeat = 0;
+  const walk = (first, last, children, path) => {
+    const byFirst = new Map(children.map((child) => [child.first, child]));
+    for (let number = first; number <= last;) {
+      const child = byFirst.get(number);
+      if (child) {
+        const invocation = nextRepeat++;
+        const totalPasses = child.times || DEFAULT_TIMES;
+        checkExpansion(totalPasses);
+        for (let pass = 1; pass <= totalPasses; pass++)
+          walk(child.first, child.last, child.children, [...path, { invocation, pass, totalPasses }]);
+        number = child.last + 1;
+      } else {
+        checkExpansion(order.length + 1);
+        order.push({ number, path });
+        number++;
+      }
     }
-  }
+  };
+  walk(1, lineCount, buildRangeForest(ranges), []);
   return order;
 }
 
-/** Which <ending>, if any, replaces line `lineNumber` on pass `pass`. */
-function endingFor(endings, lineNumber, pass) {
-  for (const ending of endings) {
-    if (!ending.pass.includes(pass)) continue;
-    const line = ending.lines.find((l) => l.number === lineNumber);
-    if (line) return line;
+/** Overlay the measures named by variations on the original line. */
+function effectiveLine(sectionMusic, number, pass) {
+  const base = sectionMusic.lines.find((line) => line.number === number);
+  if (!base) throw new Error(`line ${number} is referenced but this part's section has no such line notated`);
+  const changes = new Map();
+  for (const variation of sectionMusic.endings) {
+    if (!variation.pass.includes(pass)) continue;
+    const line = variation.lines.find((line) => line.number === number);
+    for (const measure of line?.measures ?? []) {
+      // In legacy lyric and chord endings, an empty measure keeps its
+      // literal meaning. In a variation it inherits for every part type.
+      if ((measure.beats?.length ?? (variation.sparse ? measure.items.length : 1)) === 0) continue;
+      changes.set(measure.number, measure);
+    }
   }
-  return null;
-}
-
-/**
- * The line a part actually plays at `number` on `pass`: the section-ref's
- * base line, with any <ending> override applied. In a notated part, a
- * completely empty measure in that override (no beats at all) means
- * "unchanged from the line being replaced" - see ending.md's "Unchanged
- * measures" - so it's swapped back for the base line's own measure at that
- * position rather than read as a real zero-length measure. A lyric part's
- * empty measure keeps its own, different meaning (nothing sung, per
- * syllable.md) and is never substituted this way.
- */
-function effectiveLine(sectionMusic, number, pass, isLyric) {
-  const base = sectionMusic.lines.find((l) => l.number === number);
-  const override = endingFor(sectionMusic.endings, number, pass);
-  if (!override || isLyric) {
-    const line = override ?? base;
-    if (!line) throw new Error(`line ${number} is referenced but this part's section has no such line notated`);
-    return line;
-  }
-  return {
-    ...override,
-    measures: override.measures.map((m, i) => {
-      if (m.beats.length !== 0) return m;
-      if (!base) {
-        throw new Error(
-          `line ${number}, measure ${i + 1}: <ending> leaves this measure empty to mean "unchanged", but this part's section has no line ${number} to inherit from`,
-        );
-      }
-      const baseMeasure = base.measures[i];
-      if (!baseMeasure) {
-        throw new Error(
-          `line ${number}, measure ${i + 1}: <ending> leaves this measure empty to mean "unchanged", but line ${number}'s own base has no measure ${i + 1}`,
-        );
-      }
-      return baseMeasure;
-    }),
-  };
+  return { ...base, measures: base.measures.map((measure) => changes.get(measure.number) ?? measure) };
 }
 
 /**
@@ -253,11 +190,8 @@ function flattenBeats(beats) {
  *
  * A note that reaches this measure's own end with nothing - not even a
  * sibling - left to cap it is marked `openEnded`. Its `duration` still stops
- * dead at the barline here, same as always: this function has no idea
- * whether the output will move anything relative to that barline. It's
- * `openEnded` that lets a consumer which *does* know that (`to-musicxml.mjs`,
- * under the downbeat shift) decide the note may claim more of what it now
- * visually occupies, without this module taking a position on it.
+ * at the end of its authored measure before applying the timing projection.
+ * `openEnded` records where the notation left the release unspecified.
  */
 function foldMeasure(beats, siblingAttacks, mutedSlots) {
   const flat = flattenBeats(beats);
@@ -322,24 +256,24 @@ function foldLyricMeasure(items, beatCount) {
  * content for this section; the cursor still advances by the target's own
  * length so later sections stay aligned.
  */
-function resolveLyricSectionPass(lyricSectionMusic, targetSectionMusic, ranges, pass) {
-  const lineCount = targetSectionMusic.lines.length;
+function resolveLyricSectionPass(lyricSectionMusic, targetSectionMusic, ranges, pass, lineCount, timing) {
   const order = lineOrder(lineCount, ranges);
   const syllables = [];
   let cursor = ZERO;
-  for (const number of order) {
-    const targetLine = effectiveLine(targetSectionMusic, number, pass, false);
-    const lyricLine = lyricSectionMusic ? effectiveLine(lyricSectionMusic, number, pass, true) : null;
+  for (const { number } of order) {
+    const targetLine = effectiveLine(targetSectionMusic, number, pass);
+    const lyricLine = lyricSectionMusic ? effectiveLine(lyricSectionMusic, number, pass) : null;
     targetLine.measures.forEach((measure, measureIndex) => {
       withContext(`line ${number} measure ${measure.number}`, () => {
         const beatCount = measure.beats.length;
         const lyricMeasure = lyricLine?.measures[measureIndex];
         if (lyricMeasure) {
           for (const { onset, text } of foldLyricMeasure(lyricMeasure.items, beatCount)) {
-            syllables.push({ onset: add(cursor, onset), text, line: number, measure: measure.number });
+            const position = timing === "written" ? onset : mul(add(onset, frac(timing === "arrival" ? 1 : 0)), frac(4, beatCount));
+            syllables.push({ onset: add(cursor, position), text, line: number, measure: measure.number });
           }
         }
-        cursor = add(cursor, frac(beatCount));
+        cursor = add(cursor, frac(timing === "written" ? beatCount : 4));
       });
     });
   }
@@ -360,12 +294,12 @@ function siblingAttackOnsets(siblingMeasures) {
 
 // Pair markers in written order after resolving the ending, before a
 // line-repeat duplicates any notes. An inherited measure keeps its markers.
-function findMutedSlots(lines) {
+function findMutedSlots(lines, cut) {
   const mutedSlots = new Set();
   let span = null;
   for (const line of lines) {
     for (const measure of line.measures) {
-      const markers = measure.muteMarkers ?? [];
+      const markers = measure.markers.filter(({ kind }) => kind === "parenthesis");
       if (!span && markers.length === 0) continue;
       const slots = measure.beats.flatMap((beat) => beat.slots);
       let offset = 0;
@@ -382,60 +316,97 @@ function findMutedSlots(lines) {
       if (span) for (const slot of slots.slice(offset)) span.add(slot);
     }
   }
+  if (cut && span) for (const slot of span) mutedSlots.add(slot);
   return mutedSlots;
 }
 
-/** Total slot duration of one measure, before folding: the number of beats, each one slot. */
-const measureLength = (beats) => frac(beats.length);
-
-/**
- * The resolved note timeline for one part's play of one section on one pass:
- * line order expanded, ending substitutions applied, rests folded per
- * measure, onsets made cumulative across the pass. Independent of any
- * enclosing <repeat>, since a repeat replays this same resolution unchanged
- * on each of its passes.
- */
-function resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics = [], isLyric = false) {
-  const lineCount = sectionMusic.lines.length;
+function resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics, afterLine, timing) {
+  const lineCount = afterLine ?? sectionMusic.lines.length;
   const order = lineOrder(lineCount, ranges);
-  const lines = new Map(sectionMusic.lines.map((line) =>
-    [line.number, effectiveLine(sectionMusic, line.number, pass, isLyric)],
+  const lines = new Map(sectionMusic.lines.slice(0, lineCount).map((line) =>
+    [line.number, effectiveLine(sectionMusic, line.number, pass)],
   ));
-  const mutedSlots = findMutedSlots(lines.values());
+  const mutedSlots = findMutedSlots(lines.values(), lineCount < sectionMusic.lines.length);
   const notes = [];
   const measureBoundaries = [];
+  const measurePaths = [];
   let cursor = ZERO;
-  for (const number of order) {
-    // effectiveLine's own errors already name the line (and, where relevant,
-    // the measure) they came from - no need to re-wrap those. The measure
-    // loop below needs its own wrap, since foldMeasure/siblingAttackOnsets
-    // know neither.
-    const line = lines.get(number) ?? effectiveLine(sectionMusic, number, pass, isLyric);
-    // A stack's sibling rows are always notated (siblingIdsOf excludes
-    // type="lyric"), so their own ending substitutions get the same
-    // inherit-empty-measures treatment regardless of the calling part's type.
-    const siblingLines = siblingSectionMusics.map((sm) => effectiveLine(sm, number, pass, false));
+  for (const { number, path } of order) {
+    const line = lines.get(number);
+    if (!line) throw new Error(`line ${number} is referenced but this part's section has no such line notated`);
+    const siblingLines = siblingSectionMusics.map((sm) => effectiveLine(sm, number, pass));
     line.measures.forEach((measure, measureIndex) => {
       withContext(`line ${number} measure ${measure.number}`, () => {
-        const siblingAttacks = siblingAttackOnsets(siblingLines.map((sl) => sl?.measures[measureIndex]));
-        for (const note of foldMeasure(measure.beats, siblingAttacks, mutedSlots)) {
-          notes.push({ ...note, onset: add(cursor, note.onset), line: number, measure: measure.number });
+        const siblingAttacks = siblingAttackOnsets(siblingLines.map((sl) => sl.measures[measureIndex]));
+        const folded = foldMeasure(measure.beats, siblingAttacks, mutedSlots);
+        const scale = timing === "written" ? frac(1) : frac(4, measure.beats.length);
+        const pickup = folded[0]?.onset ?? ZERO;
+        const offset = timing === "arrival" ? frac(1)
+          : timing === "comparison" && compare(pickup, ZERO) < 0 ? subtract(ZERO, pickup) : ZERO;
+        for (const note of folded) {
+          const onset = add(cursor, mul(add(note.onset, offset), scale));
+          const duration = mul(note.duration, scale);
+          notes.push({ ...note, onset, duration, line: number, measure: measure.number });
         }
-        cursor = add(cursor, measureLength(measure.beats));
+        cursor = add(cursor, frac(timing === "written" ? measure.beats.length : 4));
         measureBoundaries.push(cursor);
+        measurePaths.push(path);
       });
     });
   }
-  return { notes, length: cursor, measureBoundaries };
+  return { notes, length: cursor, measureBoundaries, measurePaths };
 }
 
 export function resolve(source, { warn = () => {} } = {}) {
   const { root, parsed } = parseDocument(source, { warn });
   const structureEl = els(root, "structure")[0];
   const order = playOrder(structureEl);
-  const rangesBySection = Object.fromEntries(
-    parsed.sections.map((s) => [s.id, s.lineRepeats]),
-  );
+  const sections = new Map(parsed.sections.map((section) => [section.id, section]));
+  const warnedRoutes = new Set();
+
+  function route(sectionId, pass, lineCount) {
+    const section = sections.get(sectionId);
+    const matching = section?.exits.filter((exit) => exit.pass.includes(pass)) ?? [];
+    if (matching.length > 1) throw new Error(`section "${sectionId}" has multiple exits on run ${pass}`);
+    const afterLine = matching[0]?.afterLine ?? lineCount;
+    if (!Number.isSafeInteger(afterLine) || afterLine < 1 || (matching.length && afterLine >= lineCount))
+      throw new Error(`section "${sectionId}" must exit on a line before the end`);
+    const ranges = section?.lineRepeats ?? [];
+    if (ranges.some(({ first, last }) => first <= afterLine && afterLine < last))
+      throw new Error(`section "${sectionId}" exits inside a line repeat on run ${pass}`);
+    const key = JSON.stringify([sectionId, pass]);
+    if (matching.length && !warnedRoutes.has(key)) {
+      for (const part of parsed.parts) {
+        const variations = parsed.music[part.id]?.[sectionId]?.endings ?? [];
+        if (variations.some((variation) =>
+          variation.pass.includes(pass) && variation.lines.some((line) => line.number > afterLine),
+        )) throw new Error(`part "${part.id}" section "${sectionId}" run ${pass}: replacement is after the exit`);
+      }
+      if (ranges.some(({ last }) => last === afterLine))
+        warn(`section "${sectionId}" run ${pass}: the exit cue applies after the line repeat finishes`);
+      warnedRoutes.add(key);
+    }
+    return { afterLine, ranges: ranges.filter(({ last }) => last <= afterLine) };
+  }
+
+  const exitWarnings = new Set();
+  function warnAboutExit(partId, sectionId, pass, music, afterLine) {
+    const key = JSON.stringify([partId, sectionId, pass]);
+    if (afterLine >= music.lines.length || exitWarnings.has(key)) return;
+    exitWarnings.add(key);
+    const allMarkers = (lines) => lines.flatMap((line) => effectiveLine(music, line.number, pass).measures
+      .flatMap((measure) => measure.markers));
+    const open = new Set();
+    for (const marker of allMarkers(music.lines.slice(0, afterLine))) {
+      if (marker.start) open.add(marker.kind);
+      else open.delete(marker.kind);
+    }
+    const skipped = allMarkers(music.lines.slice(afterLine));
+    for (const kind of open) {
+      if (skipped.find((marker) => marker.kind === kind)?.start === false)
+        warn(`part "${partId}" section "${sectionId}" run ${pass}: early exit shortens a ${kind} span`);
+    }
+  }
 
   /** Other notated rows of the same <ensemble> stack - a text row has no beats to strike, so it's excluded, per link.md. */
   function siblingIdsOf(partId) {
@@ -446,57 +417,35 @@ export function resolve(source, { warn = () => {} } = {}) {
       .map((p) => p.id);
   }
 
-  /** Every pass of one part's section occurrence, 1-based. */
-  function resolveSection(partId, sectionId, totalPasses) {
+  const resolutionCache = new Map();
+  function sectionPass(partId, sectionId, pass, timing = "written") {
     const sectionMusic = parsed.music[partId]?.[sectionId];
     if (!sectionMusic) return null;
-    const isLyric = parsed.parts.find((p) => p.id === partId)?.type === "lyric";
-    const ranges = rangesBySection[sectionId] ?? [];
-    const siblingSectionMusics = siblingIdsOf(partId)
-      .map((id) => parsed.music[id]?.[sectionId])
-      .filter(Boolean);
-    const passes = [];
-    for (let pass = 1; pass <= totalPasses; pass++) {
-      passes.push({
-        pass,
-        ...withContext(`part "${partId}" section "${sectionId}" pass ${pass}`, () =>
-          resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics, isLyric),
-        ),
-      });
-    }
+    const key = JSON.stringify([partId, sectionId, pass, timing]);
+    if (resolutionCache.has(key)) return resolutionCache.get(key);
+    const siblings = siblingIdsOf(partId).map((id) => parsed.music[id]?.[sectionId]).filter(Boolean);
+    const { ranges, afterLine } = route(sectionId, pass, sectionMusic.lines.length);
+    warnAboutExit(partId, sectionId, pass, sectionMusic, afterLine);
+    const result = withContext(`part "${partId}" section "${sectionId}" run ${pass}`, () =>
+      resolveSectionPass(sectionMusic, ranges, pass, siblings, afterLine, timing),
+    );
+    resolutionCache.set(key, result);
+    return result;
+  }
+
+  function resolveSection(partId, sectionId, totalPasses) {
+    if (!parsed.music[partId]?.[sectionId]) return null;
+    const passes = Array.from({ length: totalPasses }, (_, i) => ({
+      pass: i + 1, ...sectionPass(partId, sectionId, i + 1),
+    }));
     return { sectionId, totalPasses, passes };
   }
 
-  /**
-   * A section's own shape (line/measure/beat counts, hence length and
-   * measure grid) as resolved from whichever notated part actually
-   * references it - used to advance a part that leaves the section out
-   * entirely (see section-ref.md's "A part may leave out a section
-   * entirely") in lockstep with the rest of the ensemble. section-ref's own
-   * Conformance rule guarantees every part that *does* reference a section
-   * agrees on this shape, so any one of them is an equally valid stand-in;
-   * a lyric or chord part is skipped as a candidate since its measures hold
-   * text items rather than beats and have no comparable shape to borrow. `null`
-   * only when no notated part anywhere references the section either - a
-   * section that exists in `<structure>` but nothing ever plays.
-   */
-  // resolveSection() resolves all of a section's passes at once, and
-  // playOrder() now asks for them one play at a time, so the result is kept
-  // rather than rebuilt per play. Keyed by part and section; a section's
-  // total pass count is fixed for the whole document.
-  const resolutionCache = new Map();
-  function sectionResolution(partId, sectionId, totalPasses) {
-    const key = `${partId}\u0000${sectionId}`;
-    if (!resolutionCache.has(key))
-      resolutionCache.set(key, resolveSection(partId, sectionId, totalPasses));
-    return resolutionCache.get(key);
-  }
-
-  function referenceSectionResolution(sectionId, totalPasses) {
+  function referenceSectionPass(sectionId, pass, timing) {
     const candidate = parsed.parts.find(
       (p) => !isTextPart(p.type) && parsed.music[p.id]?.[sectionId],
     );
-    return candidate ? resolveSection(candidate.id, sectionId, totalPasses) : null;
+    return candidate ? sectionPass(candidate.id, sectionId, pass, timing) : null;
   }
 
   /**
@@ -505,17 +454,18 @@ export function resolve(source, { warn = () => {} } = {}) {
    * valid way to sit out - see section-ref.md) contributes no notes of its
    * own, but the cursor and measure grid still have to advance by that
    * section's real length so this part's later sections stay aligned with
-   * every other part's - `referenceSectionResolution` borrows another part's
+   * every other part's - `referenceSectionPass` borrows another part's
    * resolution of the same section for that shape alone.
    */
-  function unroll(partId) {
+  function unroll(partId, { timing = "written" } = {}) {
     const notes = [];
     const measureBoundaries = [];
     let cursor = ZERO;
+    const measureVisits = [];
     let bpm = null;
     const tempoChanges = [];
     const chanChanges = [];
-    for (const item of order) {
+    for (const [visit, item] of order.entries()) {
       if (item.kind === "direction") {
         if (item.bpm) bpm = item.bpm;
         if (bpm !== null) tempoChanges.push({ onset: cursor, bpm });
@@ -523,21 +473,29 @@ export function resolve(source, { warn = () => {} } = {}) {
         continue;
       }
       if (item.kind !== "section") continue;
-      const resolved =
-        sectionResolution(partId, item.id, item.totalPasses) ??
-        referenceSectionResolution(item.id, item.totalPasses);
+      const own = sectionPass(partId, item.id, item.pass, timing);
+      const resolved = own ?? referenceSectionPass(item.id, item.pass, timing);
       if (!resolved) continue;
-      const thisPass = resolved.passes[item.pass - 1];
-      if (!thisPass) continue;
-      const ownNotes = parsed.music[partId]?.[item.id] != null;
-      const { notes: passNotes, length, measureBoundaries: passBoundaries } = thisPass;
-      if (ownNotes)
+      const { notes: passNotes, length, measureBoundaries: passBoundaries, measurePaths } = resolved;
+      if (own)
         for (const note of passNotes)
-          notes.push({ ...note, onset: add(cursor, note.onset), section: resolved.sectionId });
-      for (const b of passBoundaries) measureBoundaries.push(add(cursor, b));
+          notes.push({ ...note, onset: add(cursor, note.onset), section: item.id });
+      for (const [index, boundary] of passBoundaries.entries()) {
+        checkExpansion(measureBoundaries.length + 1);
+        measureBoundaries.push(add(cursor, boundary));
+        const local = measurePaths[index].map((repeat) => ({ ...repeat, invocation: `line:${visit}:${repeat.invocation}` }));
+        measureVisits.push([...item.repeatPath, ...local]);
+      }
       cursor = add(cursor, length);
     }
-    return { notes, tempoChanges, chanChanges, measureBoundaries };
+    if (timing !== "written") {
+      for (let i = 0; i + 1 < notes.length; i++) {
+        const note = notes[i];
+        const available = subtract(notes[i + 1].onset, note.onset);
+        if (compare(available, note.duration) < 0) note.duration = available;
+      }
+    }
+    return { notes, tempoChanges, chanChanges, measureBoundaries, measureVisits };
   }
 
   /**
@@ -547,27 +505,26 @@ export function resolve(source, { warn = () => {} } = {}) {
    * resolveLyricSectionPass. A section the target leaves out entirely has no
    * beat-grid for a syllable to align against there, so no syllables come
    * from it, but the cursor still has to advance by the section's real
-   * length (via `referenceSectionResolution`, the same fallback `unroll`
+   * length (via `referenceSectionPass`, the same fallback `unroll`
    * uses) so later sections stay aligned with `unroll(targetPartId)`'s own,
    * now-corrected units.
    */
-  function unrollLyrics(lyricPartId, targetPartId) {
+  function unrollLyrics(lyricPartId, targetPartId, { timing = "written" } = {}) {
     const syllables = [];
     let cursor = ZERO;
     for (const item of order) {
       if (item.kind !== "section") continue;
       const targetSectionMusic = parsed.music[targetPartId]?.[item.id];
       if (!targetSectionMusic) {
-        const reference = referenceSectionResolution(item.id, item.totalPasses);
-        const thisPass = reference?.passes[item.pass - 1];
+        const thisPass = referenceSectionPass(item.id, item.pass, timing);
         if (thisPass) cursor = add(cursor, thisPass.length);
         continue;
       }
       const lyricSectionMusic = parsed.music[lyricPartId]?.[item.id] ?? null;
-      const ranges = rangesBySection[item.id] ?? [];
+      const { afterLine, ranges } = route(item.id, item.pass, targetSectionMusic.lines.length);
       const { syllables: passSyllables, length } = withContext(
         `lyric part "${lyricPartId}" (paired to "${targetPartId}") section "${item.id}" pass ${item.pass}`,
-        () => resolveLyricSectionPass(lyricSectionMusic, targetSectionMusic, ranges, item.pass),
+        () => resolveLyricSectionPass(lyricSectionMusic, targetSectionMusic, ranges, item.pass, afterLine, timing),
       );
       for (const s of passSyllables) syllables.push({ ...s, onset: add(cursor, s.onset) });
       cursor = add(cursor, length);
@@ -575,5 +532,44 @@ export function resolve(source, { warn = () => {} } = {}) {
     return syllables;
   }
 
-  return { ...parsed, playOrder: order, resolveSection, unroll, unrollLyrics };
+  function unrollChords({ timing, warn }) {
+    const parts = parsed.parts.filter((part) => part.type === "chord");
+    const symbols = [];
+    let cursor = ZERO;
+    for (const item of order) {
+      if (item.kind !== "section") continue;
+      const reference = parsed.parts.find((part) =>
+        !isTextPart(part.type) && parsed.music[part.id]?.[item.id],
+      );
+      if (!reference) {
+        if (parts.some((part) => parsed.music[part.id]?.[item.id]))
+          warn(`section "${item.id}" has no instrumental beat grid for its chord symbols`);
+        continue;
+      }
+      const music = parsed.music[reference.id][item.id];
+      const { afterLine, ranges } = route(item.id, item.pass, music.lines.length);
+      const chordRows = parts.map((part) => parsed.music[part.id]?.[item.id]).filter(Boolean);
+      for (const { number } of lineOrder(afterLine, ranges)) {
+        const line = effectiveLine(music, number, item.pass);
+        const rows = chordRows.map((row) => effectiveLine(row, number, item.pass));
+        for (const [index, measure] of line.measures.entries()) {
+          const beats = measure.beats.length;
+          for (const row of rows) {
+            const items = row.measures[index].items;
+            if (items.length > beats)
+              throw new Error(`section "${item.id}" line ${number} measure ${measure.number} has more chord items than beats`);
+            for (const [i, chord] of items.entries()) {
+              if (chord.kind !== "chord" || !chord.text) continue;
+              const beat = beats - items.length + i + (timing === "arrival" ? 1 : 0);
+              symbols.push({ onset: add(cursor, frac(4 * beat, beats)), text: chord.text });
+            }
+          }
+          cursor = add(cursor, frac(4));
+        }
+      }
+    }
+    return symbols.sort((a, b) => compare(a.onset, b.onset));
+  }
+
+  return { ...parsed, playOrder: order, resolveSection, unroll, unrollLyrics, unrollChords };
 }

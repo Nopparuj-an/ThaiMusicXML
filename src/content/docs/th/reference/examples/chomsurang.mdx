@@ -11,21 +11,21 @@ import ExampleXml from "@/components/ExampleXml.astro";
 
 ## XML
 
-<ExampleXml file="example-chomsurang.txml" />
+<ExampleXml file="example-chomsurang-v1_1.txml" />
 
 ## หมายเหตุ
 
 ท่อน 2 ต้นฉบับเขียนไว้สองรอบเต็ม "รอบที่ 1" และ "รอบที่ 2" เหมือนกันทุกห้อง
 ยกเว้นห้องสุดท้ายห้องเดียว ตรงกับสิ่งที่
 [`<repeat>`](/th/reference/elements/repeat/) และ
-[`<ending>`](/th/reference/elements/ending/) มีไว้ใช้พอดี: เขียน section
+[`<variation>`](/th/reference/elements/variation/) มีไว้ใช้พอดี: เขียน section
 ครั้งเดียวแล้วครอบด้วย `<repeat times="2">` ส่วนบรรทัดสุดท้ายที่ต่างกันก็เขียน
-ซ้ำแค่บรรทัดเดียวใน `<ending pass="2">`
+ซ้ำแค่บรรทัดเดียวใน `<variation pass="2">`
 
 ครอบคลุม:
 
 - [`<repeat times="2">`](/th/reference/elements/repeat/) ที่ครอบ
-  section พร้อม [`<ending pass="2">`](/th/reference/elements/ending/)
+  section พร้อม [`<variation pass="2">`](/th/reference/elements/variation/)
   แทนที่เฉพาะบรรทัดสุดท้าย
 - ช่วง [`<parenthesis>`](/th/reference/elements/parenthesis/) แบบ
   `dim="true"` กำกับช่วงที่คร่อมด้วยวงเล็บในต้นฉบับให้เป็นคิว (cued)

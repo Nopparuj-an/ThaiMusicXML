@@ -42,7 +42,7 @@ A single-part ซออู้ score holding two short สองชั้น piec
 
 A single-line score for the โหมโรง piece โหมโรงจอมสุรางค์, covering:
 
-- [`<repeat times="2">`](/en/reference/elements/repeat/) wrapping a section, with [`<ending pass="2">`](/en/reference/elements/ending/) substituting just its last line
+- [`<repeat times="2">`](/en/reference/elements/repeat/) wrapping a section, with [`<variation pass="2">`](/en/reference/elements/variation/) substituting just its last line
 - [`<parenthesis>`](/en/reference/elements/parenthesis/) spans with `dim="true"`, marking bracketed passages from the source as cued rather than played
 - [`<group>`](/en/reference/elements/group/) subdividing a beat into two in one measure and into three in another
 - An empty [`<instrument-name>`](/en/reference/elements/instrument-name/) for a line the source does not attribute to any instrument

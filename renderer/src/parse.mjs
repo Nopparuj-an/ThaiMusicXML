@@ -43,6 +43,7 @@ const KNOWN_ATTRIBUTES = new Map([
   ["nathap", ["value"]], ["chan", ["value"]], ["bpm", []],
   ["repeat", ["times"]], ["section", ["id", "name"]],
   ["line-repeat", ["first", "last", "times"]], ["play", ["section"]],
+  ["exit", ["pass", "after-line"]], ["variation", ["pass"]],
   ["ensemble", []], ["part", ["id", "type", "stack", "row"]],
   ["instrument-name", []], ["instrument-short-name", []],
   ["part-data", ["part"]], ["section-ref", ["section"]], ["ending", ["pass"]],
@@ -84,6 +85,11 @@ const els = (node, name) =>
   );
 
 const el = (node, name) => els(node, name)[0] ?? null;
+
+const passes = (node) => (node.getAttribute("pass") ?? "").split(",")
+  .map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+
+export const legacyEndingWarning = "Section passes now count within the nearest repeat. Check legacy <ending> selectors: /en/updates/breaking-changes/";
 
 const required = (node, name, parent) => {
   const found = el(node, name);
@@ -149,16 +155,17 @@ const credit = (node) => aligned(node, "center");
 /** A measure's children become beats of one or more slots each. */
 function notatedMeasure(measure) {
   const beats = [];
-  const muteMarkers = [];
+  const markers = [];
   let offset = 0;
   const measureSlot = (node) => {
     offset++;
     return slot(node);
   };
   const recordMarker = (node) => {
-    if (node.localName === "parenthesis") {
+    const kind = node.localName;
+    if (MARKERS.has(kind)) {
       const start = node.getAttribute("type") === "start";
-      muteMarkers.push({ offset, start, mute: start && booleanAttr(node, "mute") === true });
+      markers.push({ kind, offset, start, mute: kind === "parenthesis" && start && booleanAttr(node, "mute") === true });
     }
   };
   for (const child of elements(measure)) {
@@ -177,7 +184,7 @@ function notatedMeasure(measure) {
       recordMarker(child);
     }
   }
-  return { beats, muteMarkers };
+  return { beats, markers };
 }
 
 /**
@@ -343,6 +350,7 @@ export function parseDocument(source, { warn = () => {} } = {}) {
     warn(versionWarning);
     skipUnknownMarkup(score, warn);
   }
+  if (score.getElementsByTagNameNS(NS, "ending").length) warn(legacyEndingWarning);
 
   const header = required(score, "header", "thai-score");
   const structureEl = required(score, "structure", "thai-score");
@@ -373,6 +381,11 @@ export function parseDocument(source, { warn = () => {} } = {}) {
           kind: "section",
           id: child.getAttribute("id"),
           name: child.getAttribute("name"),
+          exits: els(child, "exit").map((exit) => ({
+            pass: passes(exit),
+            afterLine: Number(exit.getAttribute("after-line")),
+            cue: annotation(el(exit, "annotation")),
+          })),
           // A bracket in the margin right of the grid; see "Repeat brackets".
           lineRepeats: els(child, "line-repeat").map((lr) => ({
             first: Number(lr.getAttribute("first")),
@@ -431,17 +444,15 @@ export function parseDocument(source, { warn = () => {} } = {}) {
         linkSpans,
         // An ending renders below the section, detached from the line(s) it
         // replaces, so it carries its own annotation and its own spans.
-        endings: els(ref, "ending").map((endingEl) => {
+        endings: elements(ref).filter((child) => ["ending", "variation"].includes(child.localName)).map((endingEl) => {
           const endingLineEls = els(endingEl, "line");
           const spans =
             isTextPart(partType)
               ? { bowSpans: [], parenSpans: [], linkSpans: [] }
               : resolveSpans(endingLineEls);
           return {
-            pass: (endingEl.getAttribute("pass") || "")
-              .split(",")
-              .map((n) => Number(n.trim()))
-              .filter((n) => Number.isInteger(n)),
+            pass: passes(endingEl),
+            sparse: endingEl.localName === "variation",
             annotations: els(endingEl, "annotation").map(annotation).filter(Boolean),
             lines: endingLineEls.map((line) => parseLine(line, partType)),
             bowSpans: spans.bowSpans,

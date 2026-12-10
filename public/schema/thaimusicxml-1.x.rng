@@ -30,7 +30,7 @@
       and numbered from 1 up
     - a chord measure's item count against the measure's beat count
     - at most one <text> per align value
-    - ending line runs, pass ranges, and pass ordering
+    - variation addresses, exit lines, and pass selectors
     - line-repeat ranges against the section's line count
     - bow, parenthesis, and link span matching
     - recommended-value warnings for nathap and tuning
@@ -217,6 +217,15 @@
       <attribute name="id"><ref name="identifier"/></attribute>
       <optional><attribute name="name"><text/></attribute></optional>
       <zeroOrMore><ref name="el-line-repeat"/></zeroOrMore>
+      <zeroOrMore><ref name="el-exit"/></zeroOrMore>
+    </element>
+  </define>
+
+  <define name="el-exit">
+    <element name="exit">
+      <attribute name="pass"><ref name="pass-list"/></attribute>
+      <attribute name="after-line"><data type="positiveInteger"/></attribute>
+      <ref name="el-annotation"/>
     </element>
   </define>
 
@@ -295,10 +304,24 @@
       <attribute name="section"><ref name="identifier"/></attribute>
       <zeroOrMore><ref name="el-annotation"/></zeroOrMore>
       <oneOrMore><ref name="el-line"/></oneOrMore>
-      <zeroOrMore><ref name="el-ending"/></zeroOrMore>
+      <zeroOrMore>
+        <choice>
+          <ref name="el-variation"/>
+          <ref name="el-ending"/>
+        </choice>
+      </zeroOrMore>
     </element>
   </define>
 
+  <define name="el-variation">
+    <element name="variation">
+      <attribute name="pass"><ref name="pass-list"/></attribute>
+      <oneOrMore><ref name="el-annotation"/></oneOrMore>
+      <oneOrMore><ref name="el-line"/></oneOrMore>
+    </element>
+  </define>
+
+  <!-- Legacy v1.0 syntax. New documents use variation. -->
   <define name="el-ending">
     <element name="ending">
       <attribute name="pass"><ref name="pass-list"/></attribute>

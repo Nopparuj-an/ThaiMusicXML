@@ -7,7 +7,7 @@ A `<line>` groups one to eight measures on a single line of one part.
 
 ## Parent
 
-[`<section-ref>`](/en/reference/elements/section-ref/) or [`<ending>`](/en/reference/elements/ending/)
+[`<section-ref>`](/en/reference/elements/section-ref/) or [`<variation>`](/en/reference/elements/variation/)
 
 ## Attributes
 

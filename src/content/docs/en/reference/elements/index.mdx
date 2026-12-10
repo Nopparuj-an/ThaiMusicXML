@@ -97,7 +97,10 @@ The tree shows which elements can contain each other. Select an element to see w
             {
               name: "<section>",
               slug: "section",
-              children: [{ name: "<line-repeat>", slug: "line-repeat" }],
+              children: [
+                { name: "<line-repeat>", slug: "line-repeat" },
+                { name: "<exit>", slug: "exit", children: [{ name: "<annotation>", slug: "annotation" }] },
+              ],
             },
             { name: "<play>", slug: "play" },
           ],
@@ -202,9 +205,10 @@ The tree shows which elements can contain each other. Select an element to see w
                     },
                   ],
                 },
+                { name: "<ending>", slug: "ending" },
                 {
-                  name: "<ending>",
-                  slug: "ending",
+                  name: "<variation>",
+                  slug: "variation",
                   children: [
                     {
                       name: "<annotation>",

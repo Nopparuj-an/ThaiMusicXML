@@ -11,6 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { shares, arrivals, columnX, linkSpan, layout, glyph, nudge, textFitSize } from "../src/layout.mjs";
 import { parse } from "../src/parse.mjs";
 import { defaults } from "../src/settings.mjs";
@@ -25,6 +26,20 @@ const near = (actual, expected, note) =>
   );
 
 const flat = (rows) => rows.flat();
+
+test("an exit cue sits to the right of its line and a sparse variation keeps its original cell", () => {
+  const source = readFileSync(new URL("../../public/corpus/valid/variation-and-exit.txml", import.meta.url), "utf8");
+  const elements = layout(parse(source)).pages.flatMap((page) => page.elements);
+  const cue = elements.find((element) => element.role === "exit-cue");
+  assert.equal(cue.text, "เที่ยวสองไปท่อนถัดไป");
+  const notes = elements.filter((element) => element.role === "symbol");
+  assert.ok(cue.x > notes[0].x);
+  assert.ok(cue.y < notes[4].y, "the cue belongs to the first line");
+  const heading = elements.find((element) => element.text === "ขิม เที่ยวสอง เว้นห้องที่ 2");
+  const replacement = notes.filter((note) => note.y > heading.y).slice(0, 4);
+  assert.equal(replacement.length, 4);
+  assert.ok(replacement.every((note) => note.text === "-" && note.x > notes[3].x - 25));
+});
 
 test("a measure of four plain beats divides into four", () => {
   assert.deepEqual(shares([[1, 1, 1, 1]]), [1, 1, 1, 1]);

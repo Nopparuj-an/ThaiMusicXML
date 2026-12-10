@@ -161,7 +161,7 @@ class Track {
     this.events.push({ tick, bytes });
   }
 
-  toBytes() {
+  toBytes(endTick) {
     this.events.sort((a, b) => a.tick - b.tick); // stable: same-tick events keep insertion order
     const body = [];
     let previousTick = 0;
@@ -169,7 +169,7 @@ class Track {
       body.push(...variableLengthQuantity(tick - previousTick), ...bytes);
       previousTick = tick;
     }
-    body.push(0x00, 0xff, 0x2f, 0x00); // end of track
+    body.push(...variableLengthQuantity(Math.max(0, endTick - previousTick)), 0xff, 0x2f, 0x00);
     const length = body.length;
     return [
       0x4d,
@@ -280,7 +280,9 @@ export function toMidi(doc, options = {}) {
     warn(`Standard MIDI has no chord-symbol event; chord part "${part.id}" is not carried into this file`);
   }
 
-  const unrolled = new Map(groups.flatMap((g) => g.members.map((m) => [m.id, doc.unroll(m.id)])));
+  const unrolled = new Map(groups.flatMap((g) => g.members.map((m) =>
+    [m.id, doc.unroll(m.id, { timing: "arrival" })],
+  )));
   const allDenominators = denominatorsOf(unrolled.values());
   const ticksPerSlot = allDenominators.reduce(lcm, 1);
   const division = ticksPerSlot * 2; // ticks per quarter note: two note slots
@@ -371,6 +373,7 @@ export function toMidi(doc, options = {}) {
     (division >>> 8) & 0xff,
     division & 0xff,
   ];
-  const bytes = [...header, ...allTracks.flatMap((t) => t.toBytes())];
+  const endTick = noteTick(reference.measureBoundaries.at(-1) ?? ZERO);
+  const bytes = [...header, ...allTracks.flatMap((t) => t.toBytes(endTick))];
   return typeof Buffer !== "undefined" ? Buffer.from(bytes) : new Uint8Array(bytes);
 }

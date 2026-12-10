@@ -100,12 +100,15 @@ for (const file of files) {
   const raw = await readFile(file, "utf8");
   const { data, body } = frontmatter(raw);
   const slug = toSlug(file);
+  const publicBody = slug === "updates/breaking-changes"
+    ? body.replace(/<!-- breaking-changes-only:start -->[\s\S]*?<!-- breaking-changes-only:end -->/g, "")
+    : body;
   pages.push({
     slug,
     url: urlFor(slug),
     title: cleanTitle(data.title ?? slug),
     description: data.description ?? "",
-    body: stripMdx(await inlineExamples(body)),
+    body: stripMdx(await inlineExamples(publicBody)),
   });
 }
 pages.sort(naturalSort);
@@ -150,7 +153,7 @@ for (const group of groups) {
 
 lines.push(`## Optional
 
-- [Full documentation as a single file](${site}/llms-full.txt): every English page above, in full
+- [Full documentation as a single file](${site}/llms-full.txt): the English reference, tutorials, and updates
 - [Thai documentation](${site}/th/): the same specification in Thai
 - [Sitemap](${site}/sitemap-index.xml): every URL in both languages
 - [GitHub repository](https://github.com/Nopparuj-an/ThaiMusicXML): schema, source, issues, and edit history

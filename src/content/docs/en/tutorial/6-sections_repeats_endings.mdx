@@ -39,7 +39,7 @@ A `<repeat>` around a section plays it more than once. The tutorial file wraps e
 </repeat>
 ```
 
-ท่อน 1 plays twice. The annotation "(กลับต้น)" tells the player to return to the beginning of the section. Repeats nest: wrapping a `<repeat>` inside another multiplies the counts.
+ท่อน 1 plays twice. The annotation "(กลับต้น)" tells the player to return to the beginning of the section. Repeats can nest. The inner repeat starts again at run 1 each time the outer repeat reaches it.
 
 ## Line and measure numbers restart
 
@@ -75,42 +75,36 @@ From ลาวดวงเดือน, ท่อน 3 uses a range:
 
 The first four lines play in this order: 1, 2, 1, 2, 3, 4, 4. Both repeat ranges belong to the same `<section>`.
 
-## Endings
+## Variations and early exits
 
-Sometimes the last line of a section differs on the final repeat. `<ending pass="2">` provides an alternate version of that line, used only on the specified pass:
+On the second run, the khim can play a different ending by writing just the measures that change. Use the original numbers and give the replacement a caption.
 
 ```xml
-<ending pass="2">
+<variation pass="2">
   <annotation>ลงเที่ยว 2</annotation>
   <line number="4">
-    <measure number="1"></measure>
-    <measure number="2"></measure>
-    <measure number="3"></measure>
-    <measure number="4"></measure>
-    <measure number="5"></measure>
-    <measure number="6"></measure>
     <measure number="7"><rest/><note pitch="ด"/><note pitch="ร"/><note pitch="ม"/></measure>
     <measure number="8"><rest/><note pitch="ร"/><rest/><note pitch="ด"/></measure>
   </line>
-</ending>
+</variation>
 ```
 
-On pass 1, play line 4 as originally written. On pass 2, the empty measures in the `<ending>` keep measures 1 through 6 from the original line. Measures 7 and 8 give the alternate closing phrase. The annotation “ลงเที่ยว 2” labels it on the score. See [Unchanged measures](/en/reference/elements/ending/#unchanged-measures).
+Measures 1 through 6 come from the original line. A variation belongs to the part’s [section reference](/en/reference/elements/section-ref/) and can also change a line in the middle.
 
-An `<ending>` is a child of `<section-ref>`, not of `<section>`. Each part can have its own ending for the same section.
+If the entire ensemble leaves early, put an [`<exit>`](/en/reference/elements/exit/) in the section declaration. The arranger’s cue appears beside the last line played.
 
 ## Example file
 
-This tutorial file contains ท่อน 1 (all 4 lines) and ท่อน 2 (5 lines with a line-repeat on line 5). ท่อน 1 has an `<ending pass="2">` on line 4. Both sections are wrapped in `<repeat times="2">`.
+This tutorial file contains ท่อน 1 (all 4 lines) and ท่อน 2 (5 lines with a line-repeat on line 5). ท่อน 1 has an `<variation pass="2">` on line 4. Both sections are wrapped in `<repeat times="2">`.
 
-<ExampleXml file="tutorial6-sections-repeats.txml" />
+<ExampleXml file="tutorial6-sections-repeats-v1_1.txml" />
 
 ---
 
 Next, see [Ensembles and stacked instruments](/en/tutorial/7-ensembles_stacked/) for scores with several parts and instruments notated across multiple rows.
 
 :::note[Elements introduced]
-[`<section>`](/en/reference/elements/section/), [`<repeat>`](/en/reference/elements/repeat/), [`<line-repeat>`](/en/reference/elements/line-repeat/), [`<ending>`](/en/reference/elements/ending/)
+[`<section>`](/en/reference/elements/section/), [`<repeat>`](/en/reference/elements/repeat/), [`<line-repeat>`](/en/reference/elements/line-repeat/), [`<variation>`](/en/reference/elements/variation/)
 :::
 
 [Try it in the Playground](/en/playground/)

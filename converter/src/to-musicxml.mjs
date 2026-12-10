@@ -3,24 +3,16 @@
 
 // ThaiMusicXML -> MusicXML. See reference/conversion in the docs for the
 // mapping policy this implements.
-//
-// This writer currently unrolls play order (every pass of every
-// repeated section becomes its own plain measures) rather than emitting
-// native repeat barlines and volta endings. The docs describe native
-// encoding as the eventual default; this is a staged interim step so a
-// working converter exists sooner, not a change of the documented policy.
 
 import { resolveTuning, resolvePitch } from "./pitch.mjs";
 import { ticksPerSlot, encodeDuration } from "./musicxml-durations.mjs";
-import { compare, add, subtract, frac, isZero, ZERO } from "./fraction.mjs";
+import { compare, add, subtract, frac, ZERO } from "./fraction.mjs";
 import { groupParts } from "./ensemble-groups.mjs";
+import { planMusicXmlRepeats } from "./musicxml-repeats.mjs";
 import { isTextPart } from "../../renderer/src/parts.mjs";
 
 /** The output's own beat: 2/4 time, so a quarter note - two note slots. */
 const BEAT_SLOTS = 2;
-
-/** How far `downbeatShift` moves the music: one note slot, an eighth note. */
-const SHIFT = frac(1);
 
 const escapeXml = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -107,6 +99,8 @@ function describeNote(note, ctx) {
       `<unpitched><display-step>B</display-step><display-octave>4</display-octave></unpitched>`
     : (() => {
         const pitch = resolvePitch(note.pitch, note.octave, ctx.tuning);
+        if (!Number.isInteger(pitch.octave) || pitch.octave < 0 || pitch.octave > 9)
+          throw new Error(`${noteLocation(ctx.memberId, note)}: MusicXML octave ${pitch.octave} is out of range (0–9)`);
         return `<pitch><step>${pitch.step}</step>${pitch.alter ? `<alter>${pitch.alter}</alter>` : ""}<octave>${pitch.octave}</octave></pitch>`;
       })();
   return { head, segments, rest: false };
@@ -236,64 +230,6 @@ function splitRestsAtBeats(items, measureStart) {
     }
   }
   return out;
-}
-
-/**
- * Let a note `resolve.mjs` marked `openEnded` (nothing - not even a sibling -
- * capped it short of its own source measure's end) claim the room the
- * downbeat shift opens up for it, rather than ringing for a bare fraction of
- * a beat and leaving the rest of what it visually now occupies as silence.
- *
- * `resolve.mjs` deliberately takes no position on this - it doesn't know a
- * shift is coming - so it stops the note dead at the barline and leaves the
- * flag for whoever does. Here, that barline has already moved: the shift
- * pushes the note's onset one slot later, and since its resolved `duration`
- * is untouched, its written end moves the same slot later with it - meaning
- * it now starts *inside* the next output measure rather than ending exactly
- * on the one before it (that's what the shift is for: a Thai measure's last
- * counted beat becomes the next measure's own first beat). Extending it to
- * fill that measure, capped by whichever comes first - the next real attack
- * in this same row, or that measure's own end - is applying the documented
- * "extend to the end of its own measure" rule a second time, to the measure
- * the note is now actually written in.
- *
- * Deliberately narrow: this reaches at most one measure past where the note
- * already stopped, never further, matching the shift's own one-slot move -
- * a note that finds nothing there either stays exactly as short as
- * `resolve.mjs` left it, rather than hunting arbitrarily far ahead for the
- * next attack. It also only ever looks at this row's own later events, not
- * a stack sibling's - unlike the sibling capping `resolve.mjs` already does
- * within a single measure, extending a sibling's cap into a *second* row's
- * *next* measure isn't done here; a stacked open-ended note can currently
- * claim room a sibling would have capped it out of, had that sibling's own
- * next attack fallen inside the newly-claimed measure.
- *
- * A no-op when the shift is off: an unshifted note that reached its own
- * measure's end already sits exactly at that measure's own boundary, so the
- * "next measure" this looks at can never hold anything earlier than where
- * the note already stops - see the regression test for why this holds by
- * construction, not by an explicit shift check here.
- */
-function extendOpenEnded(notes, boundaries) {
-  const sorted = [...notes].sort((a, b) => compare(a.onset, b.onset));
-  return sorted.map((note, i) => {
-    if (!note.openEnded) return note;
-    // The measure this note's own natural (shifted, still-uncapped) end
-    // falls into - not the measure its onset falls into, which for a note
-    // whose own resolved duration was already more than the shift's one
-    // slot (it absorbed several rests, say) would find the wrong, too-early
-    // measure and cap the note short of where it already legitimately reached.
-    const naturalEnd = add(note.onset, note.duration);
-    const m = boundaries.findIndex((b) => compare(naturalEnd, b) <= 0);
-    if (m === -1) return note; // shifted past every boundary this grid has - nothing to extend into
-    let cap = boundaries[m];
-    for (let j = i + 1; j < sorted.length; j++) {
-      if (sorted[j].rest) continue;
-      if (compare(sorted[j].onset, cap) < 0) cap = sorted[j].onset;
-      break;
-    }
-    return { ...note, duration: subtract(cap, note.onset) };
-  });
 }
 
 /**
@@ -461,9 +397,9 @@ function attachTarget(notes, onset) {
  * shifted, trimmed units (`offset`), since that's where the notes the
  * `<lyric>` elements actually land on live.
  */
-function resolveLyricTexts(doc, lyricId, memberId, offset, warn) {
-  const syllables = doc.unrollLyrics(lyricId, memberId);
-  const targetNotes = doc.unroll(memberId).notes.filter((n) => !n.rest);
+function resolveLyricTexts(doc, lyricId, memberId, offset, unrolled, timing, warn) {
+  const syllables = doc.unrollLyrics(lyricId, memberId, { timing });
+  const targetNotes = unrolled.get(memberId).notes.filter((n) => !n.rest);
   const texts = new Map();
   for (const { onset, text, line, measure } of syllables) {
     const note = attachTarget(targetNotes, onset);
@@ -480,12 +416,12 @@ function resolveLyricTexts(doc, lyricId, memberId, offset, warn) {
 }
 
 /** Every output group's lyric assignment: which member (staff) index carries the text, and the text keyed by that member's note onsets. */
-function resolveLyricAssignments(doc, groups, prepared, lyricsMap, warn) {
+function resolveLyricAssignments(doc, groups, prepared, lyricsMap, unrolled, timing, warn) {
   const assignments = new Map();
   for (const { lyricId, group, memberId } of resolveLyricPairs(doc, groups, lyricsMap, warn)) {
     const staffIndex = group.members.findIndex((m) => m.id === memberId);
     const offset = prepared.get(group).offset;
-    assignments.set(group, { staffIndex, texts: resolveLyricTexts(doc, lyricId, memberId, offset, warn) });
+    assignments.set(group, { staffIndex, texts: resolveLyricTexts(doc, lyricId, memberId, offset, unrolled, timing, warn) });
   }
   return assignments;
 }
@@ -519,16 +455,8 @@ function leadingEmptyMeasures(groups, unrolled) {
   return Number.isFinite(trim) ? Math.max(trim, 0) : 0;
 }
 
-/**
- * One output part's measure grid and per-staff events, with the two
- * timeline-level settings applied: `trim` measures dropped from the front,
- * and every note moved `shift` later. The grid itself never moves - shifting
- * the music inside a fixed set of barlines is the whole point, since that's
- * what lands a Thai measure's final beat on a Western downbeat - so the
- * shift only shows up in the events, plus one extra measure at the end where
- * the tail needs somewhere to go.
- */
-function prepareGroup(group, unrolled, trim, shift, tail, warn) {
+/** Trim the reference grid and re-cut projected notes at its barlines. */
+function prepareGroup(group, unrolled, trim, tail, warn) {
   const members = group.members.map((m) => unrolled.get(m.id));
   const raw = members[0]?.measureBoundaries ?? [];
   for (const other of members.slice(1)) {
@@ -544,15 +472,9 @@ function prepareGroup(group, unrolled, trim, shift, tail, warn) {
     boundaries.push(add(last, span));
   }
 
-  const offset = subtract(shift, trimmed);
+  const offset = subtract(ZERO, trimmed);
   const measures = members.map(({ notes }) =>
-    recut(
-      extendOpenEnded(
-        notes.map((note) => ({ ...note, onset: add(note.onset, offset) })),
-        boundaries,
-      ),
-      boundaries,
-    ),
+    recut(notes.map((note) => ({ ...note, onset: add(note.onset, offset) })), boundaries),
   );
   return { boundaries, offset, measures };
 }
@@ -566,7 +488,7 @@ function prepareGroup(group, unrolled, trim, shift, tail, warn) {
  * resolved timeline already clips a decay at every other barline, rather than
  * buying a whole extra measure for a tied continuation nobody strikes.
  */
-function needsTailMeasure(groups, unrolled, shift) {
+function needsTailMeasure(groups, unrolled) {
   for (const group of groups)
     for (const member of group.members) {
       const { notes, measureBoundaries } = unrolled.get(member.id);
@@ -574,57 +496,44 @@ function needsTailMeasure(groups, unrolled, shift) {
       if (!end) continue;
       for (const note of notes) {
         if (note.rest) continue;
-        if (compare(add(note.onset, shift), end) >= 0) return true;
+        if (compare(note.onset, end) >= 0) return true;
       }
     }
   return false;
 }
 
-/**
- * A measure whose beat count does not divide a 2/4 bar exactly.
- *
- * Every measure lasts two <bpm> beats whatever its beat count, so a measure
- * of b beats has to fill the same 2/4 bar as any other. Where b is a power of
- * two the slots land on real note values and nothing is needed; where it is
- * not - five beats, say - the bar can only be written as one tuplet across
- * the whole measure, nested around any <group> tuplets already inside it,
- * which the current exporter does not write. It uses one eighth per slot
- * instead, changing the length of the bar. See "MusicXML: rhythm".
- *
- * Warned once per measure that hits it, since a reader has to fix the bar by
- * hand and needs to know which one.
- */
-function warnUnevenMeasure(measureSpan, number, groupId, warn) {
-  const beats = measureSpan.n / measureSpan.d;
-  if (!Number.isInteger(beats) || (beats & (beats - 1)) === 0) return;
-  warn(
-    `measure ${number} of part "${groupId}" has ${beats} beats, which no 2/4 bar divides evenly; ` +
-      `writing one eighth per slot changes the bar length because the exporter does not write measure-wide tuplets`,
-  );
-}
-
-function convertPart(group, prepared, tuning, slotTicks, divisions, warn, lyricAssignment) {
+function convertPart(group, prepared, tuning, slotTicks, divisions, warn, lyricAssignment, tempoChanges, chordSymbols) {
   const { boundaries, measures } = prepared;
   const staves = group.members.length;
   const isUnpitched = group.members[0].type === "unpitched";
 
-  let xml = "";
+  const attributes = `<attributes><divisions>${divisions}</divisions>` +
+    (isUnpitched ? "" : "<key><fifths>0</fifths></key>") +
+    "<time><beats>2</beats><beat-type>4</beat-type></time>" +
+    (staves > 1 ? `<staves>${staves}</staves>` : "") +
+    (isUnpitched ? "<clef><sign>percussion</sign><line>2</line></clef>" : "<clef><sign>G</sign><line>2</line></clef>") +
+    "</attributes>";
+  const bars = [];
+  let tempoIndex = 0;
+  let bpm = null;
+  let chordIndex = 0;
   for (let m = 0; m < boundaries.length; m++) {
     const measureStart = m === 0 ? ZERO : boundaries[m - 1];
-    const measureSpan = subtract(boundaries[m], measureStart);
+    const end = boundaries[m];
+    const measureSpan = subtract(end, measureStart);
     const measureTicks = Math.round((measureSpan.n * slotTicks) / measureSpan.d);
-    warnUnevenMeasure(measureSpan, m + 1, group.id, warn);
-
-    xml += `<measure number="${m + 1}">`;
-    if (m === 0) {
-      xml += `<attributes><divisions>${divisions}</divisions>`;
-      if (!isUnpitched) xml += `<key><fifths>0</fifths></key>`;
-      xml += `<time><beats>2</beats><beat-type>4</beat-type></time>`;
-      if (staves > 1) xml += `<staves>${staves}</staves>`;
-      xml += isUnpitched
-        ? `<clef><sign>percussion</sign><line>2</line></clef>`
-        : `<clef><sign>G</sign><line>2</line></clef>`;
-      xml += `</attributes>`;
+    while (tempoIndex < tempoChanges.length && compare(tempoChanges[tempoIndex].onset, measureStart) <= 0)
+      bpm = tempoChanges[tempoIndex++].bpm;
+    if (bpm !== null && (!Number.isSafeInteger(bpm) || bpm <= 0))
+      throw new Error(`MusicXML export cannot represent tempo ${bpm}`);
+    let xml = bpm === null ? "" : `<sound tempo="${bpm}"/>`;
+    while (chordIndex < chordSymbols.length && compare(chordSymbols[chordIndex].onset, end) < 0) {
+      const chord = chordSymbols[chordIndex++];
+      const offset = subtract(chord.onset, measureStart);
+      if (compare(offset, ZERO) >= 0) {
+        const ticks = Math.round(offset.n * slotTicks / offset.d);
+        xml += `<direction placement="above"><direction-type><words>${escapeXml(chord.text)}</words></direction-type><offset>${ticks}</offset></direction>`;
+      }
     }
     measures.forEach((memberMeasures, staffIndex) => {
       if (staffIndex > 0) xml += `<backup><duration>${measureTicks}</duration></backup>`;
@@ -643,9 +552,9 @@ function convertPart(group, prepared, tuning, slotTicks, divisions, warn, lyricA
       );
       for (const item of items) xml += renderSegment(item, staves > 1 ? staffIndex + 1 : null);
     });
-    xml += `</measure>`;
+    bars.push(xml);
   }
-  return xml;
+  return { attributes, bars };
 }
 
 /**
@@ -684,11 +593,7 @@ export function toMusicXml(doc, options = {}) {
   const warn = dedupeWarn(options.warn ?? (() => {}));
   const tuning = resolveTuning(options.tuning ?? doc.tuning, warn);
   const lyricsEnabled = options.lyrics ?? true;
-  const shift = (options.downbeatShift ?? true) ? SHIFT : ZERO;
-
-  for (const part of doc.parts.filter((p) => p.type === "chord")) {
-    warn(`<chord> holds text rather than a root and kind, so chord part "${part.id}" is not exported as <harmony>`);
-  }
+  const timing = (options.downbeatShift ?? true) ? "arrival" : "comparison";
 
   const groups = groupParts(
     doc.parts.filter((p) => !isTextPart(p.type)),
@@ -699,34 +604,52 @@ export function toMusicXml(doc, options = {}) {
   // the tail test, each part's own re-cut) walks the same timelines, and
   // doc.unroll() re-resolves the whole piece on every call.
   const unrolled = new Map();
-  for (const g of groups) for (const m of g.members) unrolled.set(m.id, doc.unroll(m.id));
+  for (const g of groups) for (const m of g.members) unrolled.set(m.id, doc.unroll(m.id, { timing }));
 
+  if (groups.length === 0) throw new Error("MusicXML export needs at least one notated part");
+  const reference = unrolled.values().next().value;
+  const chordSymbols = doc.unrollChords({ timing, warn });
   const trim = options.trimLeadingEmptyMeasures ? leadingEmptyMeasures(groups, unrolled) : 0;
-  const tail = !isZero(shift) && needsTailMeasure(groups, unrolled, shift);
-  const prepared = new Map(groups.map((g) => [g, prepareGroup(g, unrolled, trim, shift, tail, warn)]));
-
+  const tail = timing === "arrival" && (
+    needsTailMeasure(groups, unrolled) ||
+    chordSymbols.some(({ onset }) => compare(onset, reference.measureBoundaries.at(-1) ?? ZERO) >= 0)
+  );
+  const prepared = new Map(groups.map((g) => [g, prepareGroup(g, unrolled, trim, tail, warn)]));
+  const offset = prepared.get(groups[0]).offset;
+  const chordDirections = chordSymbols.map((chord) => ({ ...chord, onset: add(chord.onset, offset) }));
+  const tempoChanges = reference.tempoChanges.map((change) => ({ ...change, onset: add(change.onset, offset) }));
   const lyricAssignments = lyricsEnabled
-    ? resolveLyricAssignments(doc, groups, prepared, options.lyricsMap, warn)
+    ? resolveLyricAssignments(doc, groups, prepared, options.lyricsMap, unrolled, timing, warn)
     : new Map();
 
-  // Sized from the re-cut events, not the resolved notes: merging rests and
-  // splitting events at barlines both produce durations, and so denominators,
-  // that no single resolved note had.
   const allDenominators = groups.flatMap((g) => prepared.get(g).measures.flatMap(denominatorsOf));
-  const slotTicks = ticksPerSlot(allDenominators);
+  const slotTicks = ticksPerSlot([...allDenominators, ...chordDirections.map(({ onset }) => onset.d)]);
   const divisions = slotTicks * 2;
+  if (!Number.isSafeInteger(divisions) || divisions <= 0) throw new Error("MusicXML export requires unrepresentable divisions");
+
+  const formatted = groups.map((g, i) => convertPart(g, prepared.get(g), tuning, slotTicks, divisions,
+    warn, lyricAssignments.get(g), tempoChanges, i === 0 ? chordDirections : []));
+  if (formatted[0].bars.length === 0 || formatted.some(({ bars }) => bars.length !== formatted[0].bars.length))
+    throw new Error("MusicXML export needs a common, nonempty measure grid");
+  const paths = reference.measureVisits.slice(trim);
+  const plan = planMusicXmlRepeats(formatted.map(({ bars }) => bars), paths);
+  const emitted = new Set(plan.filter(({ expanded }) => expanded).map(({ index }) => index));
+  if (paths.some((path, i) => path.some(({ pass }) => pass > 1) && emitted.has(i)))
+    warn("MusicXML writes out repeat passages where native repeat marks cannot preserve the performed form");
 
   const partIds = musicXmlPartIds(groups);
   const partList = groups
     .map((g) => `<score-part id="${partIds.get(g)}"><part-name>${escapeXml(g.name)}</part-name></score-part>`)
     .join("");
 
-  const parts = groups
-    .map(
-      (g) =>
-        `<part id="${partIds.get(g)}">${convertPart(g, prepared.get(g), tuning, slotTicks, divisions, warn, lyricAssignments.get(g))}</part>`,
-    )
-    .join("");
+  const barline = (location, content) => content ? `<barline location="${location}">${content}</barline>` : "";
+  const parts = groups.map((group, i) => {
+    const { attributes, bars } = formatted[i];
+    const measures = plan.map(({ index, left, right }, m) =>
+      `<measure number="${m + 1}">${m === 0 ? attributes : ""}${barline("left", left)}${bars[index]}${barline("right", right)}</measure>`,
+    ).join("");
+    return `<part id="${partIds.get(group)}">${measures}</part>`;
+  }).join("");
 
   const work = doc.title ? `<work><work-title>${escapeXml(doc.title)}</work-title></work>` : "";
   const creators = [

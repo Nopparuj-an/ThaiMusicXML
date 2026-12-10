@@ -63,10 +63,11 @@ test("line-repeat ranges expand nested, in document order", () => {
   ]);
 });
 
-test("nested <repeat> multiplies a section's total pass count", () => {
+test("nested <repeat> restarts local run counting", () => {
   const doc = resolve(corpus("repeats-and-endings.txml"));
-  const [item] = doc.playOrder.filter((i) => i.kind === "section");
-  assert.equal(item.totalPasses, 4);
+  const items = doc.playOrder.filter((i) => i.kind === "section");
+  assert.deepEqual(items.map((i) => i.pass), [1, 2, 1, 2]);
+  assert.ok(items.every((i) => i.totalPasses === 2));
 });
 
 test("a <repeat> around two sections plays them A B A B, not A A B B", () => {
@@ -88,14 +89,14 @@ test("a <repeat> around two sections plays them A B A B, not A A B B", () => {
   assert.deepEqual(
     sections.map((i) => `${i.id}:${i.pass}`),
     ["s1:1", "s2:1", "s1:2", "s2:2"],
-    "the pair repeats together, each section's passes counted absolutely",
+    "the pair repeats together, both sections use the enclosing repeat's runs",
   );
   assert.deepEqual(pitches(doc.unroll("P1").notes), ["ด", "ร", "ด", "ร"]);
 });
 
 test("<play> plays a section again without a second copy of its music", () => {
   // ABA form: s1 is declared once, played once where it is declared and once
-  // more through <play>, so it has two passes and the notes appear twice.
+  // more through <play>, and both written occurrences use run 1.
   const doc = resolve(`<?xml version="1.0" encoding="UTF-8"?>
 <thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.0">
   <header><title>ทดสอบ</title></header>
@@ -108,26 +109,53 @@ test("<play> plays a section again without a second copy of its music", () => {
 </thai-score>`);
 
   const sections = doc.playOrder.filter((i) => i.kind === "section");
-  assert.deepEqual(sections.map((i) => `${i.id}:${i.pass}`), ["s1:1", "s2:1", "s1:2"]);
-  assert.equal(sections[0].totalPasses, 2, "both plays of s1 count toward its total");
+  assert.deepEqual(sections.map((i) => `${i.id}:${i.pass}`), ["s1:1", "s2:1", "s1:1"]);
+  assert.equal(sections[0].totalPasses, 1, "the return has a separate run count");
   assert.deepEqual(pitches(doc.unroll("P1").notes), ["ด", "ร", "ด"]);
 });
 
-test("<ending> substitutes its line only on the passes it names", () => {
+test("a variation applies on the same local run each time the inner repeat re-enters", () => {
   const doc = resolve(corpus("repeats-and-endings.txml"));
-  const { passes } = doc.resolveSection("P1", "s1", 4);
-  assert.equal(passes.length, 4);
+  const { notes } = doc.unroll("P1");
+  const closings = [4, 12, 20, 28].map((i) => pitches(notes.slice(i, i + 4)));
+  assert.deepEqual(closings, [
+    ["ล", "ซ", "ม", "ร"], ["ล", "ม", "ร", "ด"],
+    ["ล", "ซ", "ม", "ร"], ["ล", "ม", "ร", "ด"],
+  ]);
+});
 
-  // Passes 1 and 3 play the base line 2: ล ซ ม ร.
-  assert.deepEqual(pitches(passes[0].notes).slice(4), ["ล", "ซ", "ม", "ร"]);
-  assert.deepEqual(pitches(passes[2].notes).slice(4), ["ล", "ซ", "ม", "ร"]);
-  // Passes 2 and 4 play the ending's line 2: ล ม ร ด.
-  assert.deepEqual(pitches(passes[1].notes).slice(4), ["ล", "ม", "ร", "ด"]);
-  assert.deepEqual(pitches(passes[3].notes).slice(4), ["ล", "ม", "ร", "ด"]);
+test("a sparse variation inherits its neighbours and an exit advances every part together", () => {
+  const doc = resolve(corpus("variation-and-exit.txml"));
+  const { notes, measureBoundaries } = doc.unroll("P1", { timing: "arrival" });
+  const spare = doc.unroll("P2", { timing: "arrival" });
+  assert.deepEqual(measureBoundaries, spare.measureBoundaries);
+  assert.equal(measureBoundaries.length, 9);
+  assert.deepEqual(pitches(notes.filter((note) => !note.rest)),
+    ["ด", "ร", "ม", "ซ", "ล", "ท", "ด", "ร", "ดํ", "ด", "ร", "ม", "ซ", "ล", "ท"]);
+  assert.equal(num(spare.notes[0].onset), 21);
+});
 
-  // The part with no <ending> plays the same line 2 on every pass.
-  const p2 = doc.resolveSection("P2", "s1", 4);
-  for (const pass of p2.passes) assert.deepEqual(pitches(pass.notes).slice(4), ["ล", "ซ", "ม", "ร"]);
+test("a repeated return uses its own run-2 variation", () => {
+  const source = corpus("variation-and-exit.txml").replace(
+    '<play section="A"/>', '<repeat><play section="A"/></repeat>',
+  );
+  const doc = resolve(source);
+  const runs = doc.playOrder.filter((item) => item.id === "A").map((item) => item.pass);
+  assert.deepEqual(runs, [1, 2, 1, 2]);
+  assert.equal(doc.unroll("P1").measureBoundaries.length, 11);
+});
+
+test("an exit closes a mute span whose written stop is in the skipped tail", () => {
+  const source = corpus("variation-and-exit.txml")
+    .replace('<measure number="1"><note pitch="ด"/>', '<measure number="1"><parenthesis type="start" mute="true"/><note pitch="ด"/>')
+    .replace('<measure number="1"><note pitch="ล"/><rest/><note pitch="ท"/><rest/>',
+      '<measure number="1"><parenthesis type="stop"/><note pitch="ล"/><rest/><note pitch="ท"/><rest/>');
+  const warnings = [];
+  const doc = resolve(source, { warn: (warning) => warnings.push(warning) });
+  const { passes } = doc.resolveSection("P1", "A", 2);
+  assert.deepEqual(pitches(passes[0].notes.filter((note) => !note.rest && !note.muted)), ["ล", "ท"]);
+  assert.deepEqual(pitches(passes[1].notes.filter((note) => !note.rest && !note.muted)), []);
+  assert.match(warnings.join("\n"), /run 2: early exit shortens a parenthesis span/);
 });
 
 test("an empty measure in a notated part's <ending> inherits the base line's own measure", () => {

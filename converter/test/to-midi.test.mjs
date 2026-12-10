@@ -139,10 +139,10 @@ test("a rest produces no note event, and a rest-extended note's off lands at its
   const events = tracks[1].filter((e) => e.on || e.off);
   assert.equal(events.length, 4); // two notes, no events for the two rests
   const [on1, off1, on2] = events;
-  assert.equal(on1.tick, 0);
+  assert.equal(on1.tick, division / 2);
   const slotTicks = division / 2;
-  assert.equal(off1.tick, 3 * slotTicks); // ด extends through both absorbed rests
-  assert.equal(on2.tick, 3 * slotTicks);
+  assert.equal(off1.tick, 4 * slotTicks); // ด extends through both absorbed rests
+  assert.equal(on2.tick, 4 * slotTicks);
 });
 
 const tempoMicroseconds = (track) =>
@@ -150,7 +150,7 @@ const tempoMicroseconds = (track) =>
     .filter((e) => e.meta === 0x51)
     .map((e) => (e.data[0] << 16) | (e.data[1] << 8) | e.data[2]);
 
-test("a grouped first beat starts at tick zero with tempo and patch in place", () => {
+test("a grouped first beat uses positive ticks measured from the measure start", () => {
   const doc = resolve(score(
     `<part-data part="P1"><section-ref section="s1"><line number="1"><measure number="1">
       <group><note pitch="ด"/><note pitch="ร"/><note pitch="ม"/></group>
@@ -163,7 +163,7 @@ test("a grouped first beat starts at tick zero with tempo and patch in place", (
   assert.equal(division, 6);
   assert.equal(meta.find((e) => e.meta === 0x51).tick, 0);
   assert.equal(part[1].programChange, true);
-  assert.deepEqual(part.filter((e) => e.on).map((e) => e.tick), [0, 1, 2, 11]);
+  assert.deepEqual(part.filter((e) => e.on).map((e) => e.tick), [1, 2, 3, 12]);
 });
 
 test("mute follows each resolved ending and applies on every play of a repeated line", () => {
@@ -213,11 +213,7 @@ test("<bpm> becomes a set-tempo meta event with the right microseconds-per-quart
   assert.deepEqual(tempoMicroseconds(tracks[0]), [500000]); // 60,000,000 / 120
 });
 
-test("a measure with a different beat count scales the tempo, so every measure lasts two bpm beats", () => {
-  // One <bpm> beat is half a measure, not a fixed count of slots. The
-  // five-beat measure below fills the same wall-clock time as the four-beat
-  // one before it, so its slots run faster and MIDI expresses that as a tempo
-  // change at the measure boundary - then back again for the third measure.
+test("different beat counts preserve the same bar duration and tempo", () => {
   const doc = resolve(
     score(
       `<part-data part="P1"><section-ref section="s1">
@@ -230,12 +226,10 @@ test("a measure with a different beat count scales the tempo, so every measure l
       { structure: `<direction><bpm>120</bpm></direction><section id="s1"/>` },
     ),
   );
-  const { tracks } = readMidi(toMidi(doc));
-  assert.deepEqual(tempoMicroseconds(tracks[0]), [
-    500000, // 240,000,000 / (120 * 4)
-    400000, // 240,000,000 / (120 * 5), the five-beat measure
-    500000, // back to four beats
-  ]);
+  const { division, tracks } = readMidi(toMidi(doc));
+  assert.deepEqual(tempoMicroseconds(tracks[0]), [500000]);
+  const attacks = tracks[1].filter((e) => e.on);
+  assert.deepEqual([attacks[3].tick, attacks[8].tick, attacks[12].tick], [2, 4, 6].map((q) => q * division));
 });
 
 test("a known instrument name resolves to its General MIDI program", () => {

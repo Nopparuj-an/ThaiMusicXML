@@ -23,7 +23,7 @@ In order:
 
 - [`<annotation>`](/en/reference/elements/annotation/) - zero or more, before the lines
 - [`<line>`](/en/reference/elements/line/) - one or more
-- [`<ending>`](/en/reference/elements/ending/) - zero or more, per-pass variations for a repeated section
+- [`<variation>`](/en/reference/elements/variation/) - zero or more, per-pass variations for a repeated section
 
 ## Numbering
 
@@ -43,7 +43,7 @@ A [chord part](/en/reference/elements/chord/) also leaves the beat count to the 
 
 Within a measure, how a part fills its beats is its own business. A measure's beat count is the number of its `<note>`, `<rest>`, and `<group>` children, so one part may play four notes where another plays a note, two rests, and a `<group>` of three. All four still add up to four beats. See [`<measure>`](/en/reference/elements/measure/#beats).
 
-If the section repeats, the rule applies per resolved pass. Resolve every part's [`<ending>`](/en/reference/elements/ending/) overrides first, then compare counts across parts.
+If the section repeats, the rule applies per resolved pass. Resolve every part's [`<variation>`](/en/reference/elements/variation/) overrides first, then compare counts across parts.
 
 A part may leave out a section entirely. If an instrument is silent for the whole of ท่อน 2, its `<part-data>` simply has no `<section-ref>` for that section, and the rule above applies only to the parts that do reference it.
 

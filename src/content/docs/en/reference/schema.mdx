@@ -19,7 +19,7 @@ The generated XSD accepts some attribute combinations that RELAX NG rejects. For
 
 ## Schema versions
 
-`thaimusicxml-1.x.rng` is a rolling file. It always holds the latest 1.x grammar, so a tool that points at it picks up each release from this repository with no change on its side. 1.x releases only add to the grammar. A document that is valid under an earlier 1.x stays valid under a later one, and `npm run check:corpus` verifies that against the corpus.
+`thaimusicxml-1.x.rng` is a rolling file. It always holds the latest 1.x grammar, so a tool that points at it picks up each release from this repository with no change on its side. The v1.1 grammar still recognizes v1.0 markup. The run-counting rule changed in v1.1, so a file can pass the grammar and still need changes to its endings. See [Breaking Changes](/en/updates/breaking-changes/).
 
 A release is frozen once a newer one ships, and the frozen file never changes. <a href="/schema/thaimusicxml-1.0.rng"><code>/schema/thaimusicxml-1.0.rng</code></a> (and its <a href="/schema/thaimusicxml-1.0.xsd">XSD</a>) is the v1.0 schema exactly as it was released. Point at a frozen file if you need a grammar that stays put.
 
@@ -29,7 +29,7 @@ The corpus lives under `/corpus/`, split into files that must be accepted and fi
 
 A grammar describes one document at a time, element by element. That reaches further than it might sound: the schema catches an unknown `pitch` spelling, a `chan` value of `0.50` where only `0.5` is exact, a `<bow type="stop">` carrying a `direction` it has no business carrying, a ninth `<measure>` in a `<line>`, a `<group>` with one child, and a `<part>` with `stack` but no `row`.
 
-What it cannot reach is anything that depends on the rest of the document. Whether a `<measure>` may hold `<syllable>` children turns on the `type` of a `<part>` declared elsewhere in the file. Whether two parts agree on beat count is a comparison between two branches. Whether an `<ending>` names a pass that exists depends on how often the structure plays that section, counting repeat iterations and explicit `<play>` references.
+What it cannot reach is anything that depends on the rest of the document. Whether a `<measure>` may hold `<syllable>` children turns on the `type` of a `<part>` declared elsewhere in the file. Whether two parts agree on beat count is a comparison between two branches. Whether an `<variation>` names a pass that exists depends on how often the structure plays that section, counting repeat iterations and explicit `<play>` references.
 
 So conformance has two layers, and passing the schema is the first of them, not the whole of it. The [Conformance reference](/en/reference/conformance/) states every rule; `scripts/check-corpus.mjs` in the repository implements the ones the grammar cannot express, and runs both layers over the corpus.
 

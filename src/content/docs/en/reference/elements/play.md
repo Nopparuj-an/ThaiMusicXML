@@ -41,21 +41,19 @@ A `<repeat>` covers the case where the same run plays twice in a row. `<play>` c
 
 ### Pass numbers
 
-Count passes from the first time the section plays, including each return through `<play>`. Here, ท่อน 1 plays twice. An [`<ending>`](/en/reference/elements/ending/) with `pass="2"` applies when the music returns to ท่อน 1.
-
-Plays inside a `<repeat>` count the same way. `<play>` inside a `times="2"` repeat contributes two of them.
+The declaration and each `<play>` take their run numbers from their own nearest repeat. In the example both occurrences of section 1 are outside a repeat, so both use run 1. If the return sits inside a repeat of its own, it uses that repeat’s run number and can play the section’s variations.
 
 ## Notes
 
 - `<play>` does not declare a section, so a section still has exactly one `<section>` element and exactly one place its `name` and [`<line-repeat>`](/en/reference/elements/line-repeat/) children are written.
 - A `<repeat>` whose only content is `<play>` elements is fine. It has something to play.
-- A `<play>` may precede the section declaration it references. In that case, the first pass occurs at the `<play>`, and the declaration determines where the section appears on the page.
+- A `<play>` may precede the section declaration it references. The declaration still determines where the section appears on the page.
 
 ## Conformance
 
 - `section` is required and must reference a `<section>` declared in `<structure>`.
 - `<play>` has no children.
-- Each `<play>` adds one play of its section to the total pass count, multiplied by the `times` of every `<repeat>` enclosing it. See [`<repeat>`](/en/reference/elements/repeat/#total-pass-count).
+- Each `<play>` uses the run number of its nearest repeat, or run 1 outside a repeat. See [`<repeat>`](/en/reference/elements/repeat/#total-pass-count).
 
 ## Rendering
 

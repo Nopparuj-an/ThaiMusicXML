@@ -22,7 +22,7 @@ A `<bow type="start" direction="in"/>` and the next `<bow type="stop"/>` the par
 
 Matching is by document order within a resolved pass. A marker in one measure can be closed by one in a later measure or line, so a span may cross `<measure>`, `<group>`, and `<line>` boundaries. It may not cross a section boundary.
 
-In a section that plays once, and in any section without [`<ending>`](/en/reference/elements/ending/) elements, that is plain document order. Where an ending substitutes a line, resolve the pass first and match within the lines that pass actually plays. See [Spans across an overridden line](/en/reference/elements/ending/#spans-across-an-overridden-line).
+In a section that plays once, and in any section without [`<variation>`](/en/reference/elements/variation/) elements, that is plain document order. Where an ending substitutes a line, resolve the pass first and match within the lines that pass actually plays. See [Spans across an overridden line](/en/reference/elements/variation/#spans-across-an-overridden-line).
 
 A [`<line-repeat>`](/en/reference/elements/line-repeat/) does not enter into it. The lines are read once, in the order they are written, however many times playback runs through them. A span may open inside a repeated range and close after it, and a range that repeats does not re-open a span that closed within it.
 

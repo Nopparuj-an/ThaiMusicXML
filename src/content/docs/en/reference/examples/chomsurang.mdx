@@ -11,21 +11,21 @@ import ExampleXml from "@/components/ExampleXml.astro";
 
 ## XML
 
-<ExampleXml file="example-chomsurang.txml" />
+<ExampleXml file="example-chomsurang-v1_1.txml" />
 
 ## Notes
 
 ท่อน 2 is written out twice in the source, "รอบที่ 1" and "รอบที่ 2",
 identical measure for measure except the very last one. That is exactly what
 [`<repeat>`](/en/reference/elements/repeat/) and
-[`<ending>`](/en/reference/elements/ending/) are for: the section is
+[`<variation>`](/en/reference/elements/variation/) are for: the section is
 written once and wrapped in `<repeat times="2">`, and only the differing
-final line is repeated, inside an `<ending pass="2">`.
+final line is repeated, inside an `<variation pass="2">`.
 
 Covers:
 
 - [`<repeat times="2">`](/en/reference/elements/repeat/) wrapping a
-  section, with [`<ending pass="2">`](/en/reference/elements/ending/)
+  section, with [`<variation pass="2">`](/en/reference/elements/variation/)
   substituting just its last line
 - [`<parenthesis>`](/en/reference/elements/parenthesis/) spans with
   `dim="true"`, marking four bracketed passages from the source as cued

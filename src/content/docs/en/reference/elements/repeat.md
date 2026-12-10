@@ -48,9 +48,9 @@ The sections play in the order 1 1 2 1 1 2. Section 1 plays four times and secti
 
 ### Total pass count
 
-Count each occurrence of a section, including every [`<play>`](/en/reference/elements/play/) that names it. An occurrence outside a repeat contributes one pass. Inside repeats, multiply their `times` values to find how many passes that occurrence contributes. Add the counts for all occurrences.
+Each written `<section>` or [`<play>`](/en/reference/elements/play/) uses the run number of the nearest repeat. A position outside a repeat uses run 1. Entering an inner repeat starts its count again at 1.
 
-Count each section’s plays from its first occurrence onward, including plays inside nested repeats. In this example, [`<ending>`](/en/reference/elements/ending/) with `pass="4"` applies on the final play of section 1. With `pass="2,4"`, it applies on the second and fourth plays.
+In the nested example, section 1 plays runs 1 and 2 before section 2, then runs 1 and 2 again. A [variation](/en/reference/elements/variation/) on run 2 applies both times. Section 2 uses the outer repeat’s runs 1 and 2.
 
 ## Section order
 

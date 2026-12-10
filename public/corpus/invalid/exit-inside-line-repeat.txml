@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- INVALID: an exit on a line inside a repeat has no unambiguous visit. -->
+<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.1">
+  <header><title>เที่ยวสองออกหลังบรรทัดแรก</title></header>
+  <structure>
+    <repeat>
+      <section id="A">
+        <line-repeat first="1" last="2"/>
+        <exit pass="2" after-line="1"><annotation>เที่ยวสองไปท่อนถัดไป</annotation></exit>
+      </section>
+    </repeat>
+    <section id="B"/>
+    <play section="A"/>
+  </structure>
+  <ensemble>
+    <part id="P1"><instrument-name>ขิม</instrument-name></part>
+    <part id="P2"><instrument-name>ระนาดเอก</instrument-name><instrument-short-name>ระนาด</instrument-short-name></part>
+  </ensemble>
+  <part-data part="P1">
+    <section-ref section="A">
+      <line number="1">
+        <measure number="1"><note pitch="ด"/><rest/><note pitch="ร"/><rest/></measure>
+        <measure number="2"><note pitch="ม"/><rest/><note pitch="ซ"/><rest/></measure>
+      </line>
+      <line number="2"><measure number="1"><note pitch="ล"/><rest/><note pitch="ท"/><rest/></measure></line>
+      <variation pass="2">
+        <annotation>ขิม เที่ยวสอง เว้นห้องที่ 2</annotation>
+        <line number="1"><measure number="2"><rest/><rest/><rest/><rest/></measure></line>
+      </variation>
+    </section-ref>
+    <section-ref section="B">
+      <line number="1"><measure number="1"><note pitch="ดํ"/><rest/><rest/><rest/></measure></line>
+    </section-ref>
+  </part-data>
+  <part-data part="P2">
+    <section-ref section="B">
+      <line number="1"><measure number="1"><note pitch="ล"/><rest/><rest/><rest/></measure></line>
+    </section-ref>
+  </part-data>
+</thai-score>

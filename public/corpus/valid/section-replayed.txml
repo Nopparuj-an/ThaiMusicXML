@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ABA form through <play>: ท่อน 1 is declared once and played twice, the
-     second time after ท่อน 2, without a second copy of its music. That gives
-     it two passes, so it can carry an <ending> for the return. -->
+<!-- ABA form. The declaration and the standalone return both play run 1. -->
 <thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.0">
   <header>
     <title>แขกบรเทศ</title>
@@ -22,12 +20,6 @@
       <line number="1">
         <measure number="1"><note pitch="ด"/><note pitch="ร"/><note pitch="ม"/><note pitch="ซ"/></measure>
       </line>
-      <ending pass="2">
-        <annotation>เที่ยวกลับ ห้องสุดท้ายเปลี่ยนเป็น</annotation>
-        <line number="1">
-          <measure number="1"><note pitch="ด"/><note pitch="ร"/><note pitch="ด"/><note pitch="ด"/></measure>
-        </line>
-      </ending>
     </section-ref>
     <section-ref section="s2">
       <line number="1">

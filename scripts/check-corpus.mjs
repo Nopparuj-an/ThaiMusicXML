@@ -20,7 +20,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { DOMParser } from "@xmldom/xmldom";
-import { NS, getVersionWarning } from "../renderer/src/parse.mjs";
+import { NS, getVersionWarning, legacyEndingWarning } from "../renderer/src/parse.mjs";
 
 const SCHEMA = "public/schema/thaimusicxml-1.x.rng";
 // Every frozen release (thaimusicxml-1.0.rng, ...). The rolling 1.x grammar must
@@ -133,6 +133,7 @@ function buildContext(score, structure, ensemble) {
     dataByPart,
     stacks: buildStacks(parts),
     passCount: buildPassCount(structure),
+    exits: new Map(),
   };
 }
 
@@ -158,24 +159,34 @@ function integer(value) {
   return /^[+-]?[0-9]+$/.test(trimmed) ? BigInt(trimmed) : null;
 }
 
-// A section's total pass count: the product of the times values enclosing
-// each of its occurrences, summed over the occurrences. A section played once
-// where it is declared and again through a later <play> has two passes, and a
-// <play> inside a times="2" repeat contributes two more.
+// Every occurrence can play runs 1 through its nearest repeat's count.
 function buildPassCount(structure) {
   const passCount = new Map();
-  const add = (id, n) => passCount.set(id, (passCount.get(id) ?? 0n) + n);
-  (function walk(node, factor) {
+  const walk = (node, count) => {
     for (const el of els(node)) {
-      if (el.localName === "section") add(el.getAttribute("id"), factor);
-      else if (el.localName === "play") add(el.getAttribute("section"), factor);
-      else if (el.localName === "repeat") {
-        const t = el.hasAttribute("times") ? integer(el.getAttribute("times")) : DEFAULT_TIMES;
-        walk(el, factor * (t !== null && t > 0n ? t : 1n));
+      if (el.localName === "repeat") {
+        const times = el.hasAttribute("times") ? integer(el.getAttribute("times")) : DEFAULT_TIMES;
+        walk(el, times !== null && times > 0n ? times : 1n);
+      } else if (el.localName === "section" || el.localName === "play") {
+        const id = el.getAttribute(el.localName === "section" ? "id" : "section");
+        if (count > (passCount.get(id) ?? 0n)) passCount.set(id, count);
       }
     }
-  })(structure, 1n);
+  };
+  walk(structure, 1n);
   return passCount;
+}
+
+function checkPassList(node, total, err) {
+  const name = node.localName;
+  const raw = node.getAttribute("pass");
+  const passes = raw.split(",").map(integer);
+  if (passes.some((pass, i) => i > 0 && pass !== null && pass <= passes[i - 1]))
+    err(`<${name}> pass list "${raw}" is not ascending with no repeats`);
+  for (const pass of passes)
+    if (pass === null || pass < 1n || pass > total)
+      err(`<${name}> pass ${pass} is outside the 1 to ${total} runs available to this section`);
+  return passes.filter((pass) => pass !== null && pass >= 1n && pass <= total);
 }
 
 // ------------------------------------------------------------------ the rules
@@ -371,14 +382,14 @@ function checkPartDataShape(ctx, err, warn) {
 
       for (const line of descendants(sr, "line")) {
         kids(line, "measure").forEach((measure, j) => {
-          if (num(measure, "number") !== j + 1)
+          if (line.parentNode.localName !== "variation" && num(measure, "number") !== j + 1)
             err(`measure number ${measure.getAttribute("number")} does not match its position ${j + 1}`);
 
           for (const child of els(measure))
             if (!allowed.includes(child.localName))
               err(`<${child.localName}> is not valid in a measure of a ${type} part`);
 
-          const inherits = line.parentNode.localName === "ending" && els(measure).length === 0;
+          const inherits = ["ending", "variation"].includes(line.parentNode.localName) && els(measure).length === 0;
           if (!text && !inherits && beats(measure).length === 0)
             err("a measure in a pitched or unpitched part holds no beats");
         });
@@ -403,119 +414,116 @@ function checkPartDataShape(ctx, err, warn) {
   }
 }
 
-// Endings, and the bow/parenthesis/link spans that have to nest and close
-// cleanly within each pass an ending resolves to - both walk the same per-section-ref
-// pass/line/ending values, so they share one rule rather than recomputing them
-// twice.
-function checkEndingsAndSpans(ctx, err) {
+function checkExits(ctx, err, warn) {
+  const lineCounts = new Map();
+  for (const pd of ctx.partDatas)
+    for (const sr of kids(pd, "section-ref"))
+      lineCounts.set(sr.getAttribute("section"), kids(sr, "line").length);
+
+  for (const section of ctx.sections) {
+    const id = section.getAttribute("id");
+    const lineCount = lineCounts.get(id) ?? 0;
+    const exits = new Map();
+    for (const exit of kids(section, "exit")) {
+      const afterLine = num(exit, "after-line");
+      if (afterLine < 1 || afterLine >= lineCount)
+        err(`section "${id}": exit must name a line before the last line`);
+      if (!kid(exit, "annotation")?.textContent.trim()) err(`section "${id}": exit needs a printed cue`);
+      const repeats = kids(section, "line-repeat");
+      if (repeats.some((r) => num(r, "first") <= afterLine && afterLine < num(r, "last")))
+        err(`section "${id}": exit after line ${afterLine} is inside a line repeat`);
+      else if (repeats.some((r) => num(r, "last") === afterLine))
+        warn(`section "${id}": cue after line ${afterLine} applies after the line repeat finishes`);
+      for (const pass of checkPassList(exit, ctx.passCount.get(id) ?? 1n, err)) {
+        if (exits.has(pass)) err(`section "${id}" has multiple exits on run ${pass}`);
+        exits.set(pass, afterLine);
+      }
+    }
+    ctx.exits.set(id, exits);
+  }
+}
+
+function checkEndingsAndSpans(ctx, err, warn) {
   for (const pd of ctx.partDatas)
     for (const sr of kids(pd, "section-ref")) {
-      const part = ctx.partById.get(pd.getAttribute("part"));
-      const text = isText(typeOf(part));
-      const sectionId = sr.getAttribute("section");
-      const total = ctx.passCount.get(sectionId) ?? 1n;
+      const text = isText(typeOf(ctx.partById.get(pd.getAttribute("part"))));
+      const id = sr.getAttribute("section");
+      const total = ctx.passCount.get(id) ?? 1n;
       const lines = kids(sr, "line");
-      const byNumber = new Map(lines.map((l) => [num(l, "number"), l]));
-      const endings = kids(sr, "ending");
-      const overridesByPass = new Map();
+      const byNumber = new Map(lines.map((line) => [num(line, "number"), line]));
+      const exits = ctx.exits.get(id) ?? new Map();
+      const overridesByPass = new Map(Array.from(exits.keys(), (pass) => [pass, new Map()]));
 
-      for (const ending of endings) {
-        if (total <= 1n)
-          err(`<ending> in section "${sectionId}", whose total pass count is ${total}`);
-
-        const raw = (ending.getAttribute("pass") || "").split(",");
-        const passes = raw.map(integer);
-        for (const p of passes)
-          if (p === null || p < 1n || p > total)
-            err(`ending pass ${p} is outside the 1 to ${total} passes of section "${sectionId}"`);
-        for (let i = 1; i < passes.length; i++)
-          if (passes[i] !== null && passes[i - 1] !== null && passes[i] <= passes[i - 1])
-            err(`ending pass list "${ending.getAttribute("pass")}" is not ascending with no repeats`);
-
-        const replacementLines = kids(ending, "line");
-        const numbers = replacementLines.map((l) => num(l, "number"));
-        for (const n of numbers)
-          if (!byNumber.has(n))
-            err(`<ending> replaces line ${n}, which the section-ref does not have`);
-
-        // An ending replaces the end of a section: a consecutive ascending run
-        // through to the last line.
-        const ascending = numbers.every((n, i) => i === 0 || n === numbers[i - 1] + 1);
-        const lastLine = lines.length ? num(lines[lines.length - 1], "number") : 0;
-        if (!ascending || numbers[numbers.length - 1] !== lastLine)
-          err(`<ending> lines ${numbers.join(", ")} are not a consecutive run ending on line ${lastLine}`);
-
-        for (const line of replacementLines) {
-          const original = byNumber.get(num(line, "number"));
-          if (!original) continue;
-          const a = kids(line, "measure");
-          const b = kids(original, "measure");
-          if (a.length !== b.length) {
-            err(`<ending> line ${line.getAttribute("number")} has ${a.length} measure(s) where the line it replaces has ${b.length}`);
+      for (const variation of els(sr).filter((node) => ["ending", "variation"].includes(node.localName))) {
+        const legacy = variation.localName === "ending";
+        const passes = checkPassList(variation, total, err);
+        if (legacy && total <= 1n) err(`<ending> in section "${id}", which has only one run`);
+        const replacements = kids(variation, "line");
+        const numbers = replacements.map((line) => num(line, "number"));
+        if (numbers.some((n, i) => i > 0 && (legacy ? n !== numbers[i - 1] + 1 : n <= numbers[i - 1])))
+          err(`<${variation.localName}> lines must have ascending original numbers without repeats`);
+        if (legacy && numbers.at(-1) !== lines.length)
+          err("<ending> must end on the last line");
+        for (const line of replacements) {
+          const number = num(line, "number");
+          const original = byNumber.get(number);
+          if (!original) {
+            err(`<${variation.localName}> refers to missing line ${number}`);
             continue;
           }
-          // A text part's measures hold items rather than beats, in an
-          // ending as anywhere else, so both are exempt from the beat-count
-          // comparison here the same way they are exempt from the cross-part
-          // one. The ending line still has to match on measure count, which
-          // the check above already made, and a chord part's own item
-          // ceiling is checked in checkChordCounts.
-          if (text) continue;
-          a.forEach((measure, i) => {
-            // A completely empty measure in a notated part's ending means
-            // "unchanged from the line being replaced" - see ending.md's
-            // "Unchanged measures" - not a real zero-beat measure to compare.
-            if (els(measure).length === 0) return;
-            if (beats(measure).length !== beats(b[i]).length)
-              err(`<ending> line ${line.getAttribute("number")} measure ${i + 1} has ${beats(measure).length} beat(s) where the line it replaces has ${beats(b[i]).length}`);
-          });
-        }
-
-        for (const pass of passes) {
-          if (pass === null || pass < 1n || pass > total) continue;
-          if (!overridesByPass.has(pass)) overridesByPass.set(pass, new Map());
-          const override = overridesByPass.get(pass);
-          for (const line of replacementLines) {
-            const number = num(line, "number");
-            if (override.has(number))
-              err(`two <ending> elements cover line ${number} on pass ${pass}`);
-            override.set(number, line);
+          const baseMeasures = kids(original, "measure");
+          const measures = kids(line, "measure");
+          if (legacy && measures.length !== baseMeasures.length) err(`<ending> line ${number} has the wrong measure count`);
+          let previous = 0;
+          for (const measure of measures) {
+            const index = num(measure, "number");
+            if (index <= previous || index > baseMeasures.length)
+              err(`<${variation.localName}> line ${number} has out-of-order or missing measure ${index}`);
+            previous = index;
+            const base = baseMeasures[index - 1];
+            if (!text && base && els(measure).length && beats(measure).length !== beats(base).length)
+              err(`<${variation.localName}> line ${number} measure ${index} has the wrong beat count`);
+            for (const pass of passes) {
+              if (number > (exits.get(pass) ?? Infinity))
+                err(`section "${id}" run ${pass}: replacement at line ${number} is after the exit`);
+              if (!overridesByPass.has(pass)) overridesByPass.set(pass, new Map());
+              const overrides = overridesByPass.get(pass);
+              const key = `${number}:${index}`;
+              if (overrides.has(key)) err(`two variations cover line ${number} measure ${index} on run ${pass}`);
+              if (els(measure).length || (legacy && text)) overrides.set(key, measure);
+              else if (!overrides.has(key)) overrides.set(key, base);
+            }
           }
         }
       }
 
-      // Check each explicitly modified pass and one representative base
-      // pass, if any. Every other base pass has the same markers.
       let basePass = 1n;
       while (overridesByPass.has(basePass)) basePass++;
       if (basePass <= total) overridesByPass.set(basePass, new Map());
       for (const [pass, override] of overridesByPass) {
-        // Empty notated replacement measures inherit markers with notes.
-        const resolvedMeasures = lines.flatMap((line) => {
-          const baseMeasures = kids(line, "measure");
-          const overrideLine = override.get(num(line, "number"));
-          if (!overrideLine) return baseMeasures;
-          return kids(overrideLine, "measure").map((measure, i) =>
-            !text && els(measure).length === 0 ? (baseMeasures[i] ?? measure) : measure,
-          );
-        });
-
+        const afterLine = exits.get(pass) ?? lines.length;
+        const effectiveMeasures = (line) => kids(line, "measure")
+          .map((measure) => override.get(`${num(line, "number")}:${num(measure, "number")}`) ?? measure);
+        const played = lines.slice(0, afterLine).flatMap(effectiveMeasures);
+        const skipped = lines.slice(afterLine).flatMap(effectiveMeasures);
         for (const kind of ["bow", "parenthesis", "link"]) {
           let open = false;
-          for (const measure of resolvedMeasures)
+          for (const measure of played)
             for (const marker of inOrder(measure, kind)) {
               if (marker.getAttribute("type") === "start") {
-                if (open)
-                  err(`a ${kind} span opens on pass ${pass} while another is still open; spans cannot nest or overlap`);
+                if (open) err(`a ${kind} span opens on run ${pass} while another is still open`);
                 open = true;
               } else {
-                if (!open)
-                  err(`a ${kind} stop on pass ${pass} closes no open span`);
+                if (!open) err(`a ${kind} stop on run ${pass} closes no open span`);
                 open = false;
               }
             }
-          if (open)
-            err(`a ${kind} span is left open at the end of pass ${pass} of section "${sectionId}"`);
+          if (open) {
+            const next = skipped.flatMap((measure) => inOrder(measure, kind))[0];
+            if (next?.getAttribute("type") === "stop")
+              warn(`section "${id}" run ${pass}: early exit shortens a ${kind} span`);
+            else err(`a ${kind} span is left open at the end of run ${pass} of section "${id}"`);
+          }
         }
       }
     }
@@ -604,7 +612,8 @@ function checkChordCounts(ctx, err) {
       const check = (line, where) => {
         const row = grid[num(line, "number") - 1];
         if (!row) return;
-        kids(line, "measure").forEach((measure, i) => {
+        kids(line, "measure").forEach((measure) => {
+          const i = num(measure, "number") - 1;
           const beatCount = row[i];
           const items = els(measure).length;
           if (beatCount !== undefined && items > beatCount)
@@ -613,7 +622,7 @@ function checkChordCounts(ctx, err) {
       };
 
       for (const line of kids(sr, "line")) check(line, `line ${line.getAttribute("number")}`);
-      for (const ending of kids(sr, "ending"))
+      for (const ending of els(sr).filter((node) => ["ending", "variation"].includes(node.localName)))
         for (const line of kids(ending, "line"))
           check(line, `<ending> line ${line.getAttribute("number")}`);
     }
@@ -632,6 +641,7 @@ const RULES = [
   checkLineRepeats,
   checkAlignedText,
   checkPartDataShape,
+  checkExits,
   checkEndingsAndSpans,
   checkCrossPartAgreement,
   checkChordCounts,
@@ -657,6 +667,7 @@ function checkRules(doc) {
   if (!structure || !ensemble) return { errors, warnings };
 
   const ctx = buildContext(score, structure, ensemble);
+  if (descendants(score, "ending").length) warn(legacyEndingWarning);
   for (const rule of RULES) rule(ctx, err, warn);
 
   return { errors, warnings };

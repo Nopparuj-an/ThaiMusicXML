@@ -154,7 +154,7 @@ One in `<structure>` before the first section joins the [title band](#the-title-
 
 One in `<structure>` between two sections renders as its own aligned row in the gap between those section blocks, using the same left, center, and right positions.
 
-An annotation inside a [`<section-ref>`](/en/reference/elements/section-ref/) appears above that part’s first row in the section. Score-wide annotations come first, followed by part annotations in ensemble order. An annotation inside an [`<ending>`](/en/reference/elements/ending/) heads the replacement lines below the main grid.
+An annotation inside a [`<section-ref>`](/en/reference/elements/section-ref/) appears above that part’s first row in the section. Score-wide annotations come first, followed by part annotations in ensemble order. An annotation inside an [`<variation>`](/en/reference/elements/variation/) heads the replacement lines below the main grid.
 
 One inside a [`<line>`](/en/reference/elements/line/) belongs to that line of that part, and renders above that part's row for it, inside the grid rather than in the break between sections. It prints every time the line does: on the line it sits in, not once for the section the way a `<section-ref>`'s does. Where a line carries one and it is also the section's first line, the section's annotations print above it.
 
@@ -230,9 +230,11 @@ Leaving it to the arranger is the only workable answer here. กลับต้�
 
 ## Variant endings
 
-An [ending](/en/reference/elements/ending/) has its own grid below the section. Print its [annotation](/en/reference/elements/annotation/) as a heading, then lay out the replacement lines using the same cell sizes and rules as the main grid. In an instrumental part, an empty replacement measure prints as a blank cell. The musician plays the corresponding measure from the original line. See [unchanged measures](/en/reference/elements/ending/#unchanged-measures).
+Place the arranger’s annotation above the replacement rows below the section. A replacement row keeps the same measure positions as the original line. Inherited cells stay blank, and written rests print as usual. Parts sharing the same run selector and source lines can share a block. Keep distinct instructions legible when variations differ across parts.
 
-The arranger can name the instrument and the pass in the heading. For example, `ขิม รอบสุดท้ายเปลี่ยนเป็น` tells the khim player to use the notes below on the final pass. The renderer prints the heading as written. Playback uses the `pass` attribute.
+## Early-exit cues
+
+Print the exit annotation to the right of the line where the players leave. The same printed cue is visible on every run, so the arranger’s wording should identify when it applies.
 
 ## Bow spans across a line break
 

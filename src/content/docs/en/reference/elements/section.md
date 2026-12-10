@@ -19,7 +19,7 @@ A `<section>` declares a section and plays it at this point in the score. Give i
 
 ## Children
 
-Zero or more [`<line-repeat>`](/en/reference/elements/line-repeat/) elements, each repeating a range of lines inside the section. A section with no `<line-repeat>` children plays its lines straight through.
+Zero or more [`<line-repeat>`](/en/reference/elements/line-repeat/) elements, each repeating a range of lines inside the section. After any line repeats, a section can list [`<exit>`](/en/reference/elements/exit/) cues.
 
 ## Example
 
@@ -39,7 +39,7 @@ Zero or more [`<line-repeat>`](/en/reference/elements/line-repeat/) elements, ea
 - A section's order in the score is its position among the other `<section>` elements in `<structure>`. There is no separate ordering attribute. See [`<structure>`](/en/reference/elements/structure/#section-order).
 - To play a section more than once in a row, wrap it in a [`<repeat>`](/en/reference/elements/repeat/) in `<structure>`. Repetition is a property of where the section sits in the score, not of the section itself, which is why it is not an attribute here.
 - To play it again later, after something else, add a [`<play>`](/en/reference/elements/play/) where it comes back. A section is declared by exactly one `<section>` however many times it plays.
-- When a section's total pass count is greater than `1`, a part can vary individual passes with [`<ending>`](/en/reference/elements/ending/).
+- Use [`<variation>`](/en/reference/elements/variation/) in a part when it changes what it plays, or [`<exit>`](/en/reference/elements/exit/) here when the whole ensemble leaves the section early.
 
 ## Rendering
 

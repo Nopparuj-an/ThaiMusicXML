@@ -21,7 +21,7 @@ A `<link type="start"/>` and the next `<link type="stop"/>` the part reaches bra
 
 It is a rendering hint, with no effect on playback or timing. The notes already describe the rhythm; what the curve adds is certainty about how they group.
 
-Matching is by document order within a resolved pass, the same as a `<bow>`. A marker in one measure can be closed by one in a later measure or line, so a span may cross `<measure>`, `<group>`, and `<line>` boundaries. It may not cross a section boundary. See [`<bow>`](/en/reference/elements/bow/#semantics) for how [`<ending>`](/en/reference/elements/ending/) and [`<line-repeat>`](/en/reference/elements/line-repeat/) bear on that; the rules are the same element for element.
+Matching is by document order within a resolved pass, the same as a `<bow>`. A marker in one measure can be closed by one in a later measure or line, so a span may cross `<measure>`, `<group>`, and `<line>` boundaries. It may not cross a section boundary. See [`<bow>`](/en/reference/elements/bow/#semantics) for how [`<variation>`](/en/reference/elements/variation/) and [`<line-repeat>`](/en/reference/elements/line-repeat/) bear on that; the rules are the same element for element.
 
 For an instrument written on several rows, place both markers in one row. The gesture includes the notes between the markers in that row and the written notes in the corresponding beats of the other rows.
 

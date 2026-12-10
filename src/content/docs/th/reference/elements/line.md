@@ -7,7 +7,7 @@ description: บรรทัดดนตรีภายในท่อนขอ�
 
 ## องค์ประกอบแม่
 
-[`<section-ref>`](/th/reference/elements/section-ref/) หรือ [`<ending>`](/th/reference/elements/ending/)
+[`<section-ref>`](/th/reference/elements/section-ref/) หรือ [`<variation>`](/th/reference/elements/variation/)
 
 ## แอตทริบิวต์
 

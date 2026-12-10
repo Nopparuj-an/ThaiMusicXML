@@ -24,7 +24,7 @@
 // that can be compared against a stored copy.
 
 import { defaults } from "./settings.mjs";
-import { wrapText } from "./text.mjs";
+import { textWidth, wrapText } from "./text.mjs";
 import { createPager } from "./pager.mjs";
 import { createGridRenderer } from "./grid.mjs";
 import { createSpanRenderer } from "./spans.mjs";
@@ -32,6 +32,33 @@ import { comparePos } from "./pos.mjs";
 import { isTextPart } from "./parts.mjs";
 
 export { shares, arrivals, columnX, linkSpan, nudge, textFitSize, glyph } from "./geometry.mjs";
+
+function padVariation(variation, baseLines, partType) {
+  if (!variation.sparse) return variation;
+  const position = (pos) => ({
+    ...pos,
+    measureIndex: variation.lines[pos.lineIndex].measures[pos.measureIndex].number - 1,
+  });
+  const spans = (list) => list
+    .filter(({ first, last }) => first && last)
+    .map((span) => ({ ...span, first: position(span.first), last: position(span.last) }));
+  return {
+    ...variation,
+    lines: variation.lines.map((line) => {
+      const base = baseLines.find((original) => original.number === line.number);
+      const changes = new Map(line.measures.map((measure) => [measure.number, measure]));
+      return {
+        ...line,
+        measures: (base?.measures ?? line.measures).map(({ number }) =>
+          changes.get(number) ?? (isTextPart(partType) ? { number, items: [] } : { number, beats: [] }),
+        ),
+      };
+    }),
+    bowSpans: spans(variation.bowSpans),
+    parenSpans: spans(variation.parenSpans),
+    linkSpans: spans(variation.linkSpans),
+  };
+}
 
 /**
  * Lay a parsed score out on a page.
@@ -43,7 +70,10 @@ export function layout(score, options = {}) {
   const s = { ...defaults, ...options };
 
   const left = s.page.marginSide;
-  const right = s.page.width - s.page.marginSide;
+  const availableWidth = s.page.width - 2 * left;
+  const cueWidth = score.sections?.some((section) => section.exits?.length)
+    ? Math.max(0, Math.min(72, availableWidth / 4)) : 0;
+  const right = s.page.width - s.page.marginSide - cueWidth;
   const cellWidth = (right - left) / s.measuresPerRow;
 
   // A part is drawn only where it actually has music, so a part that omits a
@@ -89,7 +119,7 @@ export function layout(score, options = {}) {
   // second header, the way a composer's name would if it were set that way
   // instead of in the credits band. It takes no part in the vertical flow the
   // rest of the band uses, so it does not push the credits down.
-  const centre = (left + right) / 2;
+  const centre = s.page.width / 2;
   pager.push({
     kind: "text",
     x: centre,
@@ -416,35 +446,58 @@ export function layout(score, options = {}) {
       }
     }
 
-    // An ending renders below its section, detached from the line(s) it
-    // replaces: its own annotation as a heading, then its replacement lines
-    // as their own grid. Each part writes its own <ending> (its own
-    // annotation, its own replacement lines), but an ending is one event for
-    // the ensemble, not one per part - pairing them up by position in
-    // document order (endingIndex) and drawing one combined heading and one
-    // combined grid, the same way the section's regular lines already treat
-    // every part's line at a given lineIndex as one grid line. Left one loop
-    // per part, this used to print the heading annotation once per part
-    // (identical text duplicated down the page) and rule each part's
-    // replacement as its own separate little section instead of one shared
-    // grid.
-    //
-    // `ownAnnotations: false` is passed explicitly rather than relying on
-    // `lineIndex === 0`, since `lineIndex` here is the ending's own real line
-    // index - needed so notePos/rowGeom keys line up with the lineIndex
-    // resolveSpans() recorded for this ending's spans - and that is
-    // genuinely 0 for an ending's first line. Conflating the two used to mean
-    // a span opening and closing entirely inside one ending's own lines
-    // silently failed to draw at all, since rowGeom was only ever keyed under
-    // the pinned constant.
-    const endingCount = Math.max(0, ...parts.map((p) => score.music[p.id][section.id].endings.length));
-    for (let endingIndex = 0; endingIndex < endingCount; endingIndex++) {
-      const entries = parts
-        .map((p) => ({ part: p, ending: score.music[p.id][section.id].endings[endingIndex] }))
-        .filter((e) => e.ending && e.ending.lines.length > 0);
-      if (entries.length === 0) continue;
+    const cuesByLine = new Map();
+    for (const exit of section.exits ?? []) {
+      const box = lineBoxes[exit.afterLine - 1];
+      if (!box || !exit.cue) continue;
+      const lines = cuesByLine.get(box) ?? [];
+      for (const value of [exit.cue.left, exit.cue.center, exit.cue.right]) {
+        if (value) lines.push(value);
+      }
+      cuesByLine.set(box, lines);
+    }
+    for (const [box, lines] of cuesByLine) {
+      const inset = 6;
+      let cueLeft = box.gridRight + inset;
+      const lineIndex = lineBoxes.indexOf(box);
+      const size = Math.min(s.repeatLabelSize, (box.gridBottom - box.gridTop) / (lines.length + 0.5));
+      for (const repeat of section.lineRepeats ?? []) {
+        if (lineIndex < repeat.first - 1 || lineIndex >= repeat.last) continue;
+        const covered = lineBoxes.slice(repeat.first - 1, repeat.last);
+        const label = repeat.times === 2 ? "ซ้ำ" : `${repeat.times} ครั้ง`;
+        const bracketRight = Math.max(...covered.map((line) => line.gridRight)) +
+          s.repeatBracketGap * s.pitchSize + 2 + textWidth(label, s.repeatLabelSize);
+        cueLeft = Math.max(cueLeft, bracketRight + inset);
+      }
+      const room = Math.max(1, s.page.width - s.page.marginSide - cueLeft);
+      lines.forEach((text, i) => {
+        pager.pushTo(box.page, {
+          kind: "text", x: cueLeft, y: box.gridTop + size * (i + 1), text,
+          size: Math.min(size, size * room / Math.max(1, textWidth(text, size))),
+          anchor: "start", role: "exit-cue",
+        });
+      });
+    }
 
-      pager.pending = endingIndex === 0 ? gap.section : gap.line;
+    // Combine variation rows only when their runs and original lines match.
+    // Keep each variation's own line indices for marker positioning.
+    const panels = new Map();
+    for (const part of parts) {
+      const music = score.music[part.id][section.id];
+      for (const ending of music.endings) {
+        const key = JSON.stringify([ending.pass, ending.lines.map((line) => line.number)]);
+        if (!panels.has(key)) panels.set(key, []);
+        const groups = panels.get(key);
+        let entries = groups.find((group) => !group.some((entry) => entry.part.id === part.id));
+        if (!entries) groups.push(entries = []);
+        entries.push({ part, ending: padVariation(ending, music.lines, part.type) });
+      }
+    }
+    let endingIndex = 0;
+    for (const entries of Array.from(panels.values()).flat()) {
+      if (entries[0].ending.lines.length === 0) continue;
+
+      pager.pending = endingIndex++ === 0 ? gap.section : gap.line;
 
       // Parts sharing an ending often write the exact same annotation (a
       // heading like "ลง" repeated in every part's own <ending>, since each

@@ -52,9 +52,9 @@ Measure numbers are local to the containing `<line>`. They start at `1` for each
 
 ## Conformance
 
-- `number` must match the measure's position in its `<line>`, counting from `1`. Measures must appear in ascending order.
+- In a regular line, `number` matches the measure’s position, starting at 1. A variation uses the original measure numbers and may omit unchanged measures. Write measures in ascending order.
 - Corresponding measures across all parts referencing the same section must have the same beat count. Lyric and chord parts are excluded from this. See [`<section-ref>`](/en/reference/elements/section-ref/#conformance).
 - A measure's children must match its part's `type`: `<note>`, `<rest>`, and `<group>` in a pitched or unpitched part, `<syllable>` and `<rest>` in a lyric part, `<chord>` and `<rest>` in a chord part.
 - A chord measure must not hold more items than the measure has beats.
-- Outside an `<ending>`, a measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. In an ending, a completely empty measure keeps the corresponding measure from the original line. A lyric measure may be empty, meaning nothing is sung there, and a chord measure may be empty, meaning the chord already sounding carries on.
+- Outside an `<variation>`, a measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. In a variation, an omitted or empty measure inherits the original. A lyric measure may be empty, meaning nothing is sung there, and a chord measure may be empty, meaning the chord already sounding carries on.
 - `id`, when present, must be unique among all `<measure>` elements in the document.

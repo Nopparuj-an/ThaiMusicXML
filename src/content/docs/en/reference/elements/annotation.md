@@ -13,7 +13,8 @@ In the score structure, including inside a repeat, a comment applies to the whol
 - [`<repeat>`](/en/reference/elements/repeat/)
 - [`<section-ref>`](/en/reference/elements/section-ref/)
 - [`<line>`](/en/reference/elements/line/)
-- [`<ending>`](/en/reference/elements/ending/)
+- [`<variation>`](/en/reference/elements/variation/)
+- [`<exit>`](/en/reference/elements/exit/)
 
 ## Content
 

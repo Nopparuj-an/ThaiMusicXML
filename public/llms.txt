@@ -43,8 +43,9 @@ page; swap `/en/` for `/th/` for the Thai translation.
 - [<chord>](https://thaimusicxml.anan.ovh/en/reference/elements/chord/): One chord symbol, written the way it should print, in a part whose type is chord. Symbols flush right against the end of the measure.
 - [<composer>](https://thaimusicxml.anan.ovh/en/reference/elements/composer/): Identifies the composer or attribution of the piece. The text prints exactly as typed, centered, or split into up to three aligned runs.
 - [<direction>](https://thaimusicxml.anan.ovh/en/reference/elements/direction/): Carries performance directions for the score: the หน้าทับ cycle, the ชั้น layer, and the tempo in beats per minute.
-- [<ending>](https://thaimusicxml.anan.ovh/en/reference/elements/ending/): Replaces specific lines on specific passes of a repeated section, so one part can play a variation without restructuring its section.
+- [<ending>](https://thaimusicxml.anan.ovh/en/reference/elements/ending/): Legacy syntax for a replacement on selected runs.
 - [<ensemble>](https://thaimusicxml.anan.ovh/en/reference/elements/ensemble/): Lists the parts in score order. Parts render in the order given here, with the rows of a stacked instrument kept together.
+- [<exit>](https://thaimusicxml.anan.ovh/en/reference/elements/exit/): Ends a section run after a specified line and prints an arranger-written cue.
 - [<group>](https://thaimusicxml.anan.ovh/en/reference/elements/group/): Subdivides a single beat into two or more equal parts, for measures that pack more notes into a beat than usual.
 - [<header>](https://thaimusicxml.anan.ovh/en/reference/elements/header/): Score metadata: what the piece is called, who is behind it, what tuning it is written against, and the terms it is published under.
 - [<instrument-name>](https://thaimusicxml.anan.ovh/en/reference/elements/instrument-name/): Names an instrument, in English or Thai. On one row of a stacked instrument it names the hand too, as in ฆ้องวงใหญ่ มือขวา.
@@ -71,6 +72,7 @@ page; swap `/en/` for `/th/` for the Thai translation.
 - [<thai-score>](https://thaimusicxml.anan.ovh/en/reference/elements/thai-score/): The root element of every ThaiMusicXML document, carrying the namespace and the schema version the file follows.
 - [<title>](https://thaimusicxml.anan.ovh/en/reference/elements/title/): The title of the musical piece. Exactly one is required in every score header.
 - [<tuning>](https://thaimusicxml.anan.ovh/en/reference/elements/tuning/): Names the tuning reference for the score’s scale degrees.
+- [<variation>](https://thaimusicxml.anan.ovh/en/reference/elements/variation/): Replaces selected measures of one part on specified runs of a section.
 
 ## Examples
 
@@ -89,7 +91,7 @@ page; swap `/en/` for `/th/` for the Thai translation.
 
 ## Updates
 
-- [Breaking Changes](https://thaimusicxml.anan.ovh/en/updates/breaking-changes/): Incompatible changes between ThaiMusicXML versions, and what a document or processor has to do about each one.
+- [Breaking Changes](https://thaimusicxml.anan.ovh/en/updates/breaking-changes/): Changes in how a release reads or plays existing ThaiMusicXML scores.
 - [Overview](https://thaimusicxml.anan.ovh/en/updates/erratum/): Corrections published against the ThaiMusicXML v1.0 specification after its release.
 - [Overview](https://thaimusicxml.anan.ovh/en/updates/roadmap/): What ThaiMusicXML v1.x covers, what is deliberately out of scope, and what is planned for later versions.
 
@@ -99,7 +101,7 @@ page; swap `/en/` for `/th/` for the Thai translation.
 
 ## Optional
 
-- [Full documentation as a single file](https://thaimusicxml.anan.ovh/llms-full.txt): every English page above, in full
+- [Full documentation as a single file](https://thaimusicxml.anan.ovh/llms-full.txt): the English reference, tutorials, and updates
 - [Thai documentation](https://thaimusicxml.anan.ovh/th/): the same specification in Thai
 - [Sitemap](https://thaimusicxml.anan.ovh/sitemap-index.xml): every URL in both languages
 - [GitHub repository](https://github.com/Nopparuj-an/ThaiMusicXML): schema, source, issues, and edit history

@@ -75,42 +75,36 @@ import ExampleXml from "@/components/ExampleXml.astro";
 
 ลำดับการเล่นสี่บรรทัดแรกคือ 1, 2, 1, 2, 3, 4, 4 ช่วงซ้ำทั้งสองอยู่ใน `<section>` เดียวกัน
 
-## เที่ยวจบ
+## โน้ตที่เปลี่ยนในบางเที่ยวและการออกจากท่อน
 
-บางครั้งบรรทัดสุดท้ายของท่อนในรอบสุดท้ายก็ไม่เหมือนรอบก่อนหน้า `<ending pass="2">` ให้บรรทัดอีกแบบหนึ่งที่ใช้เฉพาะรอบที่ระบุไว้:
+ถ้าขิมลงจบต่างจากเดิมในเที่ยวสอง ให้เขียนเฉพาะห้องที่เปลี่ยน ใช้เลขห้องเดิมแล้วใส่ข้อความบอกผู้เล่น
 
 ```xml
-<ending pass="2">
+<variation pass="2">
   <annotation>ลงเที่ยว 2</annotation>
   <line number="4">
-    <measure number="1"></measure>
-    <measure number="2"></measure>
-    <measure number="3"></measure>
-    <measure number="4"></measure>
-    <measure number="5"></measure>
-    <measure number="6"></measure>
     <measure number="7"><rest/><note pitch="ด"/><note pitch="ร"/><note pitch="ม"/></measure>
     <measure number="8"><rest/><note pitch="ร"/><rest/><note pitch="ด"/></measure>
   </line>
-</ending>
+</variation>
 ```
 
-เที่ยวแรกเล่นบรรทัด 4 ตามที่เขียนไว้เดิม พอถึงเที่ยวที่สอง ห้องว่างใน `<ending>` หมายถึงให้เล่นห้อง 1 ถึง 6 ตามบรรทัดเดิม ส่วนห้อง 7 และ 8 ใช้ประโยคจบที่เขียนใหม่ ข้อความ «ลงเที่ยว 2» กำกับเที่ยวจบไว้บนหน้าโน้ต
+ห้อง 1 ถึง 6 เล่นตามบรรทัดเดิม `<variation>` อยู่ใน[ข้อมูลท่อนของพาร์ต](/th/reference/elements/section-ref/) จะใช้เปลี่ยนบรรทัดกลางท่อนก็ได้
 
-`<ending>` เป็นลูกของ `<section-ref>` ไม่ใช่ของ `<section>` แต่ละพาร์ตจึงมีเที่ยวจบของตัวเองสำหรับท่อนเดียวกันได้
+ถ้าทั้งวงต้องออกจากท่อนก่อนจบ ให้ใส่ [`<exit>`](/th/reference/elements/exit/) ไว้ในประกาศท่อน คำบอกทางจะพิมพ์ด้านขวาของบรรทัดสุดท้ายที่เล่น
 
 ## ไฟล์ตัวอย่าง
 
-ไฟล์นี้มีท่อน 1 ครบทั้งสี่บรรทัด และท่อน 2 ห้าบรรทัดพร้อมการซ้ำบรรทัดที่ 5 ท่อน 1 มี `<ending pass="2">` อยู่ที่บรรทัด 4 และทั้งสองท่อนถูกคลุมไว้ด้วย `<repeat times="2">`
+ไฟล์นี้มีท่อน 1 ครบทั้งสี่บรรทัด และท่อน 2 ห้าบรรทัดพร้อมการซ้ำบรรทัดที่ 5 ท่อน 1 มี `<variation pass="2">` อยู่ที่บรรทัด 4 และทั้งสองท่อนถูกคลุมไว้ด้วย `<repeat times="2">`
 
-<ExampleXml file="tutorial6-sections-repeats.txml" />
+<ExampleXml file="tutorial6-sections-repeats-v1_1.txml" />
 
 ---
 
 ขั้นต่อไป ดู [วงดนตรีและเครื่องดนตรีที่ซ้อนแถว](/th/tutorial/7-ensembles_stacked/) สำหรับโน้ตเพลงที่มีหลายพาร์ต และเครื่องดนตรีที่เขียนโน้ตข้ามหลายแถว
 
 :::note[องค์ประกอบที่แนะนำ]
-[`<section>`](/th/reference/elements/section/), [`<repeat>`](/th/reference/elements/repeat/), [`<line-repeat>`](/th/reference/elements/line-repeat/), [`<ending>`](/th/reference/elements/ending/)
+[`<section>`](/th/reference/elements/section/), [`<repeat>`](/th/reference/elements/repeat/), [`<line-repeat>`](/th/reference/elements/line-repeat/), [`<variation>`](/th/reference/elements/variation/)
 :::
 
 [ลองเล่นใน Playground](/th/playground/)

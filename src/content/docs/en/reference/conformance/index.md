@@ -182,19 +182,19 @@ Every valid `pitch` has the same Unicode code points in NFC and NFD. A validator
 
 ### `pass`
 
-List the pass numbers in ascending order, separated by commas without spaces. Use digits 0–9, start each number with 1–9, and include each pass only once. For example, `2,4` selects passes 2 and 4. Both must exist in the section. See [ending conformance](/en/reference/elements/ending/#conformance).
+List the pass numbers in ascending order, separated by commas without spaces. Use digits 0–9, start each number with 1–9, and include each pass only once. For example, `2,4` selects passes 2 and 4. Both must exist in the section. See [ending conformance](/en/reference/elements/variation/#conformance).
 
 :::note[Examples]
 
 ```xml
 <!-- ✓ valid -->
-<ending pass="2,4">...</ending>
+<variation pass="2,4">...</variation>
 
 <!-- ✗ rejected: not ascending -->
-<ending pass="4,2">...</ending>
+<variation pass="4,2">...</variation>
 
 <!-- ✗ rejected: repeats -->
-<ending pass="2,2">...</ending>
+<variation pass="2,2">...</variation>
 ```
 
 :::
@@ -408,7 +408,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A `type="chord"` part has the same exemption and one limit on top of it: its measures must hold no more items than the corresponding measure has beats in the notated parts, since every item claims a beat. It is likewise excluded from the comparison other parts are held to.
 - A `<line>` must hold one to eight `<measure>` elements.
 - `number` on a base line or measure must match its position, counting from `1`. A line in an ending takes the number of the line it replaces.
-- Outside an `<ending>`, a measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. A lyric measure may be empty, and so may a chord measure.
+- Outside an `<variation>`, a measure in a pitched or unpitched part must hold at least one `<note>`, `<rest>`, or `<group>`. A lyric measure may be empty, and so may a chord measure.
 - A `<group>` must hold at least two `<note>` or `<rest>` children, and must not contain another `<group>`.
 - A beat arrives on its last slot, so a `<group>`'s final child falls on the beat and the earlier ones space backwards from it within the beat's own span. A group can never reach outside its beat, and so never outside its measure. See [`<group>`](/en/reference/elements/group/#why-a-group-cannot-leave-its-measure).
 
@@ -482,89 +482,9 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 
 ### Repetition
 
-- `times` on `<repeat>` and `<line-repeat>` must be an integer of `2` or greater, and defaults to `2`. It counts total plays, not extra plays on top of the first. An element that played its content once would repeat nothing, so `times="1"` is rejected rather than treated as a no-op.
-- A `<repeat>` must contain at least one `<section>` or `<play>`, directly or nested.
-- `<line-repeat>` requires both `first` and `last`, with `first` no greater than `last`, and `last` no greater than the section's line count.
-- Two `<line-repeat>` ranges in one section must be properly nested or wholly disjoint.
-- `<ending>` is valid only when the section's total pass count exceeds `1`. Every `pass` value must fall within that count, every `<line number="N">` must replace an existing line, and the replacement must match the original's measure count. In a notated part it must match the beat counts too - except that a measure left completely empty means "unchanged from the line being replaced", regardless of that measure's own beat count. See [`<ending>`'s "Unchanged measures"](/en/reference/elements/ending/#unchanged-measures).
-- A lyric part's `<ending>` matches on measure count alone, the same exemption it has everywhere else. See [Varying the words](/en/reference/elements/ending/#varying-the-words).
-- A chord part's `<ending>` matches on measure count, and each replacement measure is held to the same item ceiling as any other chord measure. An empty measure there means the chord carries on, not that the replaced measure's content returns.
-- An `<ending>`'s lines must form a consecutive run ending on the section's last line. An ending over the middle of a section is invalid, since the section would carry on normally afterwards and so would not be ending on the variation.
-- Two endings in one `<section-ref>` must not replace the same line on the same pass.
-- Every `<ending>` must carry at least one `<annotation>` captioning the variation.
-
-:::danger[Rejected]
-
-```xml
-<!-- ✗ rejected: times="0" -->
-<repeat times="0">
-  <section id="s1" name="ท่อน 1"/>
-</repeat>
-
-<!-- ✗ rejected: times="1" repeats nothing. Omit the <repeat> to play once. -->
-<repeat times="1">
-  <section id="s1" name="ท่อน 1"/>
-</repeat>
-
-<!-- ✗ rejected: a <repeat> with nothing to play -->
-<repeat times="2">
-  <annotation>สามชั้น</annotation>
-</repeat>
-
-<!-- ✗ rejected: last (5) exceeds the section's 4 lines -->
-<section id="s1" name="ท่อน 1">
-  <line-repeat first="2" last="5"/>
-</section>
-
-<!-- ✗ rejected: overlapping without nesting or being disjoint -->
-<section id="s1" name="ท่อน 1">
-  <line-repeat first="1" last="3"/>
-  <line-repeat first="2" last="4"/>
-</section>
-
-<!-- ✗ rejected: <ending> on a section with only one pass -->
-<part-data part="P1">
-  <section-ref section="s1">
-    <line number="1">...</line>
-    <ending pass="1">
-      <annotation>...</annotation>
-      <line number="1">...</line>
-    </ending>
-  </section-ref>
-</part-data>
-
-<!-- ✗ rejected: an ending over the middle of a 4-line section, not ending on line 4 -->
-<ending pass="2">
-  <annotation>...</annotation>
-  <line number="2">...</line>
-</ending>
-
-<!-- ✗ rejected: no <annotation> captioning the variation -->
-<ending pass="2">
-  <line number="4">...</line>
-</ending>
-```
-
-:::
-
-:::tip[Valid]
-
-```xml
-<!-- valid: properly nested line-repeats -->
-<section id="s1" name="ท่อน 1">
-  <line-repeat first="1" last="4"/>
-  <line-repeat first="2" last="3"/>
-</section>
-
-<!-- valid: an ending over the last two lines of a four-line section -->
-<ending pass="2">
-  <annotation>เที่ยวที่ 2 เปลี่ยนสองบรรทัดสุดท้าย</annotation>
-  <line number="3">...</line>
-  <line number="4">...</line>
-</ending>
-```
-
-:::
+- `times` on `<repeat>` and `<line-repeat>` counts total plays. It defaults to `2` and must be at least `2`. A structural repeat must contain a section or play, directly or through another repeat.
+- A line repeat covers a valid line range. Two ranges must be properly nested or disjoint.
+- Use local [run numbers](/en/reference/elements/repeat/#total-pass-count) for [variations](/en/reference/elements/variation/#conformance) and [early exits](/en/reference/elements/exit/#conformance). A variation can replace individual measures while keeping their original duration. An early exit changes the duration of a run for the whole ensemble.
 
 ### Notes and pitch
 
@@ -624,7 +544,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 
 ### Span markers
 
-- `<bow>`, `<parenthesis>`, and `<link>` markers pair in document order within a resolved pass. The three kinds are matched independently of one another, so a span of one kind may open inside a span of another. Resolve the section's `<ending>` substitutions for a pass, then match within the lines that pass actually plays. See [Spans across an overridden line](/en/reference/elements/ending/#spans-across-an-overridden-line).
+- `<bow>`, `<parenthesis>`, and `<link>` markers pair in document order within a resolved pass. The three kinds are matched independently of one another, so a span of one kind may open inside a span of another. Resolve the section's `<variation>` substitutions for a pass, then match within the lines that pass actually plays. See [Spans across an overridden line](/en/reference/elements/variation/#spans-across-an-overridden-line).
 - Both markers must be in the same part. A start in one row of a stack cannot pair with a stop in another row.
 - A `<line-repeat>` does not affect matching. The lines are read once, in the order they are written, however many times playback runs through them.
 - On each pass, close an open span before starting another of the same kind. Bow, parenthesis, and link markers are paired independently.

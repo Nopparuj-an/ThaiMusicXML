@@ -42,7 +42,7 @@ description: โน้ตเพลง ThaiMusicXML ฉบับสมบูร�
 
 โน้ตทำนองเดียวสำหรับเพลงโหมโรง โหมโรงจอมสุรางค์ ครอบคลุม:
 
-- [`<repeat times="2">`](/th/reference/elements/repeat/) ที่ครอบ section พร้อม [`<ending pass="2">`](/th/reference/elements/ending/) แทนที่เฉพาะบรรทัดสุดท้าย
+- [`<repeat times="2">`](/th/reference/elements/repeat/) ที่ครอบ section พร้อม [`<variation pass="2">`](/th/reference/elements/variation/) แทนที่เฉพาะบรรทัดสุดท้าย
 - ช่วง [`<parenthesis>`](/th/reference/elements/parenthesis/) แบบ `dim="true"` กำกับช่วงที่คร่อมด้วยวงเล็บในต้นฉบับให้เป็นคิว ไม่ใช่ตัวที่เล่นจริง
 - [`<group>`](/th/reference/elements/group/) ที่แบ่งจังหวะเป็นสองส่วนในห้องหนึ่ง และแบ่งเป็นสามส่วนในอีกห้องหนึ่ง
 - [`<instrument-name>`](/th/reference/elements/instrument-name/) ที่เว้นว่างไว้ สำหรับแนวที่ต้นฉบับไม่ได้ระบุเครื่องดนตรี

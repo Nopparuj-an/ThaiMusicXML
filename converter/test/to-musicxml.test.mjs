@@ -129,11 +129,10 @@ test("a kept rest inside a group's tuplet bracket still carries a <time-modifica
   const tupletRest = rests.find((n) => n.getElementsByTagName("time-modification").length);
   assert.ok(tupletRest, "the group's own rest member should carry a <time-modification>");
 
-  // The measure is 2 slots (one quarter note) long; every duration in it,
-  // rests included, must sum to exactly one quarter note's worth of ticks.
+  // Two source beats still fill the same two-quarter bar.
   const divisions = Number(xml.getElementsByTagName("divisions")[0].textContent);
   const durations = Array.from(xml.getElementsByTagName("duration")).map((d) => Number(d.textContent));
-  assert.equal(durations.reduce((a, b) => a + b, 0), divisions);
+  assert.equal(durations.reduce((a, b) => a + b, 0), 2 * divisions);
 });
 
 test("a run of real silence prints as one rest, broken only where the beat is", () => {
@@ -204,13 +203,9 @@ test("the downbeat shift moves every note a slot later, so a Thai last beat land
   // is for; the eighth the music moved off leaves a rest at the very front.
   assert.deepEqual(stepsOf(measures[0]), ["rest", "C", "D", "E"]);
   assert.deepEqual(stepsOf(measures[1]), ["G", "A", "B", "C"]);
-  // The last beat needs one more measure to land in; ร was the last thing
-  // written in its own row with nothing after it anywhere, so it claims the
-  // whole measure it now opens rather than ringing for a bare eighth with
-  // silence padded in behind it (see extendOpenEnded in to-musicxml.mjs).
   assert.equal(measures.length, 3);
-  assert.deepEqual(stepsOf(measures[2]), ["D"]);
-  assert.equal(measures[2].getElementsByTagName("duration")[0].textContent, "4");
+  assert.deepEqual(stepsOf(measures[2]), ["D", "rest", "rest"]);
+  assert.equal(measures[2].getElementsByTagName("duration")[0].textContent, "1");
 });
 
 test("the shift adds no trailing measure when nothing would land past the last barline", () => {
@@ -251,14 +246,7 @@ test("a note the shift pushes across a barline is split and tied, not moved whol
   assert.equal(first(measures[1]).getElementsByTagName("step")[0].textContent, "D");
 });
 
-test("an open-ended note under the shift claims a whole measure of real silence past its own barline, not just the shift's one slot", () => {
-  // ด is the last thing written in its row for measure 1, with nothing to
-  // cap it - openEnded. Measure 2 is real silence throughout (nothing in
-  // this row ever sounds there); ร doesn't attack until measure 3. Before
-  // extendOpenEnded, the shift alone only ever moves a note one slot -
-  // ด would print as a bare eighth on measure 2's downbeat, followed by
-  // rests it had every reason to keep ringing through. It should instead
-  // fill measure 2 entirely, since nothing else claims that room.
+test("Western placement preserves the inferred duration before a silent bar", () => {
   const doc = resolve(
     score(
       `<part-data part="P1"><section-ref section="s1">
@@ -276,9 +264,9 @@ test("an open-ended note under the shift claims a whole measure of real silence 
   const notesOf = (measure) => Array.from(measure.getElementsByTagName("note"));
   assert.deepEqual(
     notesOf(measures[1]).map((n) => n.getElementsByTagName("rest").length ? "rest" : n.getElementsByTagName("step")[0].textContent),
-    ["C"], // ด, filling all four slots as a single half note - not split, no tie needed
+    ["C", "rest", "rest"],
   );
-  assert.equal(notesOf(measures[1])[0].getElementsByTagName("duration")[0].textContent, "4");
+  assert.equal(notesOf(measures[1])[0].getElementsByTagName("duration")[0].textContent, "1");
   assert.equal(notesOf(measures[1])[0].getElementsByTagName("tie").length, 0);
 });
 
@@ -395,7 +383,7 @@ test("a part that stops playing before the piece's actual end still ties its las
   assert.equal(m2First.getElementsByTagName("tie")[0]?.getAttribute("type"), "stop");
 });
 
-test("a repeated section is unrolled into its own plain measures", () => {
+test("equal printed runs use a native repeat and unequal runs expand", () => {
   const doc = resolve(
     score(
       `<part-data part="P1"><section-ref section="s1">
@@ -405,8 +393,31 @@ test("a repeated section is unrolled into its own plain measures", () => {
     ),
   );
   const xml = parseXml(toMusicXml(doc, unshifted()));
-  assert.equal(xml.getElementsByTagName("measure").length, 3);
-  assert.equal(xml.getElementsByTagName("note").length, 12);
+  assert.equal(xml.getElementsByTagName("measure").length, 1);
+  assert.equal(xml.getElementsByTagName("repeat")[1].getAttribute("times"), "3");
+  const western = parseXml(toMusicXml(doc));
+  assert.equal(western.getElementsByTagName("measure").length, 4);
+  assert.equal(western.getElementsByTagName("repeat").length, 0);
+});
+
+test("a second-run early exit becomes a first ending when the shared bars match", () => {
+  const doc = resolve(score(
+    `<part-data part="P1"><section-ref section="s1">
+      <line number="1"><measure number="1"><note pitch="ด"/><note pitch="ร"/></measure></line>
+      <line number="2"><measure number="1"><note pitch="ม"/><note pitch="ฟ"/></measure></line>
+    </section-ref></part-data>`,
+    { structure: `<repeat><section id="s1">
+      <exit pass="2" after-line="1"><annotation>เที่ยวสองจบที่บรรทัดแรก</annotation></exit>
+    </section></repeat>` },
+  ));
+  const xml = parseXml(toMusicXml(doc, unshifted()));
+  const bars = Array.from(xml.getElementsByTagName("measure"));
+  assert.equal(bars.length, 2);
+  assert.equal(bars[0].getElementsByTagName("repeat")[0].getAttribute("direction"), "forward");
+  assert.deepEqual(Array.from(bars[1].getElementsByTagName("ending"), (el) =>
+    [el.getAttribute("number"), el.getAttribute("type")],
+  ), [["1", "start"], ["1", "stop"]]);
+  assert.equal(bars[1].getElementsByTagName("repeat")[0].getAttribute("direction"), "backward");
 });
 
 test("stacked rows merge into one part with one staff per row", () => {
@@ -476,7 +487,7 @@ test("a <group> in a stack's second row alone still sizes the piece's divisions"
   assert.equal(xml.getElementsByTagName("time-modification").length, 3);
 });
 
-test("a chord part contributes no part and no <harmony>, and says why", () => {
+test("a raw chord symbol prints at the melody’s closing-boundary attack", () => {
   const doc = resolve(
     score(
       `<part-data part="P1"><section-ref section="s1">
@@ -490,11 +501,13 @@ test("a chord part contributes no part and no <harmony>, and says why", () => {
       },
     ),
   );
-  const warnings = [];
-  const xml = parseXml(toMusicXml(doc, unshifted({ warn: (w) => warnings.push(w) })));
+  const xml = parseXml(toMusicXml(doc));
   assert.equal(xml.getElementsByTagName("part").length, 1);
   assert.equal(xml.getElementsByTagName("harmony").length, 0);
-  assert.ok(warnings.some((w) => w.includes('chord part "P2"')));
+  const bar = xml.getElementsByTagName("measure")[1];
+  assert.equal(bar.getElementsByTagName("words")[0].textContent, "Am");
+  assert.equal(bar.getElementsByTagName("offset")[0].textContent, "0");
+  assert.equal(bar.getElementsByTagName("step")[0].textContent, "G");
 });
 
 test("a lyric part pairs to the first notated part by default and prints one syllable per matching beat", () => {
@@ -585,11 +598,7 @@ test("--no-lyrics disables lyric export entirely", () => {
   assert.equal(xml.getElementsByTagName("lyric").length, 0);
 });
 
-test("a measure whose beat count no 2/4 bar divides evenly warns, naming the measure", () => {
-  // Every measure lasts two bpm beats whatever its beat count, so a five-beat
-  // measure has to fill the same 2/4 bar as its four-beat neighbours. That
-  // needs a measure-wide tuplet, which the exporter does not write - so it warns
-  // rather than emitting a bar that silently plays a quarter too long.
+test("five and two source beats fill the same 2/4 bar as four source beats", () => {
   const doc = resolve(
     score(
       `<part-data part="P1"><section-ref section="s1">
@@ -601,12 +610,12 @@ test("a measure whose beat count no 2/4 bar divides evenly warns, naming the mea
       </section-ref></part-data>`,
     ),
   );
-  const warnings = [];
-  parseXml(toMusicXml(doc, unshifted({ warn: (w) => warnings.push(w) })));
-
-  const uneven = warnings.filter((w) => w.includes("no 2/4 bar divides evenly"));
-  assert.equal(uneven.length, 1, "only the five-beat measure warns");
-  assert.match(uneven[0], /measure 2 .* has 5 beats/, "the warning names the measure that needs fixing");
+  const xml = parseXml(toMusicXml(doc, unshifted()));
+  const divisions = Number(xml.getElementsByTagName("divisions")[0].textContent);
+  for (const bar of Array.from(xml.getElementsByTagName("measure"))) {
+    const durations = Array.from(bar.getElementsByTagName("duration"), (duration) => Number(duration.textContent));
+    assert.equal(durations.reduce((sum, duration) => sum + duration, 0), 2 * divisions);
+  }
 });
 
 test("a second lyric part is dropped with a warning unless --lyrics-map names it", () => {

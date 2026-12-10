@@ -1,9 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Nested repeats and a variant ending. The section sits inside a times="2"
-     within another times="2", so its total pass count is 4 and pass numbers
-     run 1 to 4 absolutely, regardless of which layer produced each play.
-     The ending replaces the section's last line on passes 2 and 4. -->
-<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.0">
+<?xml version="1.1" encoding="UTF-8"?>
+<!-- The inner repeat restarts at run 1 on each outer run. The variation
+     replaces the last line on both visits to the inner repeat's second run. -->
+<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.1">
   <header>
     <title>Endings</title>
   </header>
@@ -34,14 +32,14 @@
           <note pitch="ล"/><note pitch="ซ"/><note pitch="ม"/><note pitch="ร"/>
         </measure>
       </line>
-      <ending pass="2,4">
+      <variation pass="2">
         <annotation>ขิม รอบสุดท้ายเปลี่ยนเป็น</annotation>
         <line number="2">
           <measure number="1">
             <note pitch="ล"/><note pitch="ม"/><note pitch="ร"/><note pitch="ด"/>
           </measure>
         </line>
-      </ending>
+      </variation>
     </section-ref>
   </part-data>
   <part-data part="P2">

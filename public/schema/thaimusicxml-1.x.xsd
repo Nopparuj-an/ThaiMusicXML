@@ -30,7 +30,7 @@
       and numbered from 1 up
     - a chord measure's item count against the measure's beat count
     - at most one <text> per align value
-    - ending line runs, pass ranges, and pass ordering
+    - variation addresses, exit lines, and pass selectors
     - line-repeat ranges against the section's line count
     - bow, parenthesis, and link span matching
     - recommended-value warnings for nathap and tuning
@@ -176,9 +176,19 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" maxOccurs="unbounded" ref="ns1:line-repeat"/>
+        <xs:element minOccurs="0" maxOccurs="unbounded" ref="ns1:exit"/>
       </xs:sequence>
       <xs:attribute name="id" use="required" type="ns1:identifier"/>
       <xs:attribute name="name"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="exit">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="ns1:annotation"/>
+      </xs:sequence>
+      <xs:attribute name="pass" use="required" type="ns1:pass-list"/>
+      <xs:attribute name="after-line" use="required" type="xs:positiveInteger"/>
     </xs:complexType>
   </xs:element>
   <xs:element name="line-repeat">
@@ -241,11 +251,24 @@
       <xs:sequence>
         <xs:element minOccurs="0" maxOccurs="unbounded" ref="ns1:annotation"/>
         <xs:element maxOccurs="unbounded" ref="ns1:line"/>
-        <xs:element minOccurs="0" maxOccurs="unbounded" ref="ns1:ending"/>
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+          <xs:element ref="ns1:variation"/>
+          <xs:element ref="ns1:ending"/>
+        </xs:choice>
       </xs:sequence>
       <xs:attribute name="section" use="required" type="ns1:identifier"/>
     </xs:complexType>
   </xs:element>
+  <xs:element name="variation">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element maxOccurs="unbounded" ref="ns1:annotation"/>
+        <xs:element maxOccurs="unbounded" ref="ns1:line"/>
+      </xs:sequence>
+      <xs:attribute name="pass" use="required" type="ns1:pass-list"/>
+    </xs:complexType>
+  </xs:element>
+  <!-- Legacy v1.0 syntax. New documents use variation. -->
   <xs:element name="ending">
     <xs:complexType>
       <xs:sequence>
