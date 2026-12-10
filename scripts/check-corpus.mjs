@@ -151,7 +151,12 @@ function buildStacks(parts) {
 
 // The plays a <repeat> or <line-repeat> without times is worth. A repeat that
 // played its content once would not be a repeat, so a bare one means twice.
-const DEFAULT_TIMES = 2;
+const DEFAULT_TIMES = 2n;
+
+function integer(value) {
+  const trimmed = value.trim();
+  return /^[+-]?[0-9]+$/.test(trimmed) ? BigInt(trimmed) : null;
+}
 
 // A section's total pass count: the product of the times values enclosing
 // each of its occurrences, summed over the occurrences. A section played once
@@ -159,17 +164,17 @@ const DEFAULT_TIMES = 2;
 // <play> inside a times="2" repeat contributes two more.
 function buildPassCount(structure) {
   const passCount = new Map();
-  const add = (id, n) => passCount.set(id, (passCount.get(id) ?? 0) + n);
+  const add = (id, n) => passCount.set(id, (passCount.get(id) ?? 0n) + n);
   (function walk(node, factor) {
     for (const el of els(node)) {
       if (el.localName === "section") add(el.getAttribute("id"), factor);
       else if (el.localName === "play") add(el.getAttribute("section"), factor);
       else if (el.localName === "repeat") {
-        const t = el.hasAttribute("times") ? num(el, "times") : DEFAULT_TIMES;
-        walk(el, factor * (Number.isFinite(t) && t > 0 ? t : 1));
+        const t = el.hasAttribute("times") ? integer(el.getAttribute("times")) : DEFAULT_TIMES;
+        walk(el, factor * (t !== null && t > 0n ? t : 1n));
       }
     }
-  })(structure, 1);
+  })(structure, 1n);
   return passCount;
 }
 
@@ -408,26 +413,27 @@ function checkEndingsAndSpans(ctx, err) {
       const part = ctx.partById.get(pd.getAttribute("part"));
       const text = isText(typeOf(part));
       const sectionId = sr.getAttribute("section");
-      const total = ctx.passCount.get(sectionId) ?? 1;
+      const total = ctx.passCount.get(sectionId) ?? 1n;
       const lines = kids(sr, "line");
       const byNumber = new Map(lines.map((l) => [num(l, "number"), l]));
       const endings = kids(sr, "ending");
-      const claimed = new Set(); // "pass:line"
+      const overridesByPass = new Map();
 
       for (const ending of endings) {
-        if (total <= 1)
+        if (total <= 1n)
           err(`<ending> in section "${sectionId}", whose total pass count is ${total}`);
 
         const raw = (ending.getAttribute("pass") || "").split(",");
-        const passes = raw.map((s) => Number.parseInt(s, 10));
+        const passes = raw.map(integer);
         for (const p of passes)
-          if (!(p >= 1 && p <= total))
+          if (p === null || p < 1n || p > total)
             err(`ending pass ${p} is outside the 1 to ${total} passes of section "${sectionId}"`);
         for (let i = 1; i < passes.length; i++)
-          if (passes[i] <= passes[i - 1])
+          if (passes[i] !== null && passes[i - 1] !== null && passes[i] <= passes[i - 1])
             err(`ending pass list "${ending.getAttribute("pass")}" is not ascending with no repeats`);
 
-        const numbers = kids(ending, "line").map((l) => num(l, "number"));
+        const replacementLines = kids(ending, "line");
+        const numbers = replacementLines.map((l) => num(l, "number"));
         for (const n of numbers)
           if (!byNumber.has(n))
             err(`<ending> replaces line ${n}, which the section-ref does not have`);
@@ -439,7 +445,7 @@ function checkEndingsAndSpans(ctx, err) {
         if (!ascending || numbers[numbers.length - 1] !== lastLine)
           err(`<ending> lines ${numbers.join(", ")} are not a consecutive run ending on line ${lastLine}`);
 
-        for (const line of kids(ending, "line")) {
+        for (const line of replacementLines) {
           const original = byNumber.get(num(line, "number"));
           if (!original) continue;
           const a = kids(line, "measure");
@@ -465,29 +471,26 @@ function checkEndingsAndSpans(ctx, err) {
           });
         }
 
-        for (const p of passes)
-          for (const n of numbers) {
-            const key = `${p}:${n}`;
-            if (claimed.has(key))
-              err(`two <ending> elements cover line ${n} on pass ${p}`);
-            claimed.add(key);
+        for (const pass of passes) {
+          if (pass === null || pass < 1n || pass > total) continue;
+          if (!overridesByPass.has(pass)) overridesByPass.set(pass, new Map());
+          const override = overridesByPass.get(pass);
+          for (const line of replacementLines) {
+            const number = num(line, "number");
+            if (override.has(number))
+              err(`two <ending> elements cover line ${number} on pass ${pass}`);
+            override.set(number, line);
           }
+        }
       }
 
-      // Spans, matched within each resolved pass. An empty measure in a
-      // notated part's ending inherits the base line's own measure - markers
-      // included - so span matching walks the merged (not the literal)
-      // content, same as ending.md's "Unchanged measures" and "Spans across
-      // an overridden line" both require.
-      for (let pass = 1; pass <= total; pass++) {
-        const override = new Map();
-        for (const ending of endings) {
-          const passes = (ending.getAttribute("pass") || "")
-            .split(",")
-            .map((s) => Number.parseInt(s, 10));
-          if (!passes.includes(pass)) continue;
-          for (const l of kids(ending, "line")) override.set(num(l, "number"), l);
-        }
+      // Check each explicitly modified pass and one representative base
+      // pass, if any. Every other base pass has the same markers.
+      let basePass = 1n;
+      while (overridesByPass.has(basePass)) basePass++;
+      if (basePass <= total) overridesByPass.set(basePass, new Map());
+      for (const [pass, override] of overridesByPass) {
+        // Empty notated replacement measures inherit markers with notes.
         const resolvedMeasures = lines.flatMap((line) => {
           const baseMeasures = kids(line, "measure");
           const overrideLine = override.get(num(line, "number"));
