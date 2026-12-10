@@ -24,6 +24,15 @@ jobs:
           # Full history: sitemap lastmod and "Last updated" read each page's
           # last commit. A shallow clone dates every page to the build commit.
           fetch-depth: 0
+
+      # CI and deployment check out the same push independently. Generate
+      # both XSD copies from this checkout's RNG before packaging the site.
+      - name: Generate XSD for the Pages artifact
+        run: |
+          sudo apt-get update && sudo apt-get install -y trang
+          trang -O xsd public/schema/thaimusicxml-1.x.rng public/schema/thaimusicxml-1.x.xsd
+          cp public/schema/thaimusicxml-1.x.xsd src/playground/thaimusicxml-1.x.xsd
+
       - name: Install, build, and upload your site
         uses: withastro/action@v6
         # with:
