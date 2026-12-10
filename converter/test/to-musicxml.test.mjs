@@ -62,6 +62,35 @@ test("a simple score produces well-formed MusicXML with matching pitch and durat
   assert.ok(durations.every((d) => d === String(Number(divisions) / 2)), "each is one eighth note");
 });
 
+test("MusicXML assigns unique XML IDs without changing ordinary source IDs", () => {
+  const parts = [
+    { id: "A&amp;B", pitch: "ด" },
+    { id: "1", pitch: "ร" },
+    { id: "stack-test", pitch: "ม" },
+    { id: "P1", pitch: "ฟ", stack: ' stack="test" row="1"' },
+    { id: "P2", pitch: "ซ", stack: ' stack="test" row="2"' },
+    { id: "ขิม", pitch: "ล" },
+  ];
+  const ensemble = parts.map(({ id, stack = "" }) =>
+    `<part id="${id}"${stack}><instrument-name>Test</instrument-name></part>`,
+  ).join("");
+  const data = parts.map(({ id, pitch }) => `<part-data part="${id}">
+    <section-ref section="s1"><line number="1"><measure number="1">
+      <note pitch="${pitch}"/>
+    </measure></line></section-ref>
+  </part-data>`).join("");
+  const xml = parseXml(toMusicXml(resolve(score(data, { ensemble })), unshifted()));
+  const partIds = (name) => Array.from(xml.getElementsByTagName(name), (part) => part.getAttribute("id"));
+  const ids = partIds("part");
+  assert.equal(new Set(ids).size, 5);
+  assert.deepEqual(partIds("score-part"), ids);
+  assert.ok(ids.every((id) => /^[\p{L}_][\p{L}\p{M}\p{N}_.-]*$/u.test(id)));
+  assert.equal(ids[2], "stack-test");
+  assert.equal(ids[4], "ขิม");
+  const steps = Array.from(xml.getElementsByTagName("step"), (step) => step.textContent);
+  assert.deepEqual(steps, ["C", "D", "E", "F", "G", "A"]);
+});
+
 test("a rest-extended note ties across the tuplet/plain boundary it needs to", () => {
   const doc = resolve(
     score(

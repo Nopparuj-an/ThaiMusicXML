@@ -25,6 +25,30 @@ const SHIFT = frac(1);
 const escapeXml = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// An XML ID is an NCName. ThaiMusicXML IDs can also include characters
+// outside that alphabet or start with a digit.
+const xmlNameStart =
+  "A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF" +
+  "\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}";
+const xmlId = new RegExp(`^[${xmlNameStart}][\u0300-\u036F${xmlNameStart}0-9.\u00B7\u203F-\u2040-]*$`, "u");
+
+function musicXmlPartIds(groups) {
+  const reserved = new Set(groups.map(({ id }) => id).filter((id) => xmlId.test(id)));
+  const used = new Set();
+  let next = 1;
+  return new Map(groups.map((group) => {
+    let id = group.id;
+    if (!reserved.has(id) || used.has(id)) {
+      do {
+        id = `P${next++}`;
+      } while (reserved.has(id));
+      reserved.add(id);
+    }
+    used.add(id);
+    return [group, id];
+  }));
+}
+
 /** One of <text> children's three positions, or plain content: whichever is present, preferring center. */
 const creditText = (aligned) => (aligned ? (aligned.center ?? aligned.left ?? aligned.right) : null);
 
@@ -460,8 +484,8 @@ function resolveLyricAssignments(doc, groups, prepared, lyricsMap, warn) {
   const assignments = new Map();
   for (const { lyricId, group, memberId } of resolveLyricPairs(doc, groups, lyricsMap, warn)) {
     const staffIndex = group.members.findIndex((m) => m.id === memberId);
-    const offset = prepared.get(group.id).offset;
-    assignments.set(group.id, { staffIndex, texts: resolveLyricTexts(doc, lyricId, memberId, offset, warn) });
+    const offset = prepared.get(group).offset;
+    assignments.set(group, { staffIndex, texts: resolveLyricTexts(doc, lyricId, memberId, offset, warn) });
   }
   return assignments;
 }
@@ -679,9 +703,7 @@ export function toMusicXml(doc, options = {}) {
 
   const trim = options.trimLeadingEmptyMeasures ? leadingEmptyMeasures(groups, unrolled) : 0;
   const tail = !isZero(shift) && needsTailMeasure(groups, unrolled, shift);
-  const prepared = new Map(
-    groups.map((g) => [g.id, prepareGroup(g, unrolled, trim, shift, tail, warn)]),
-  );
+  const prepared = new Map(groups.map((g) => [g, prepareGroup(g, unrolled, trim, shift, tail, warn)]));
 
   const lyricAssignments = lyricsEnabled
     ? resolveLyricAssignments(doc, groups, prepared, options.lyricsMap, warn)
@@ -690,18 +712,19 @@ export function toMusicXml(doc, options = {}) {
   // Sized from the re-cut events, not the resolved notes: merging rests and
   // splitting events at barlines both produce durations, and so denominators,
   // that no single resolved note had.
-  const allDenominators = groups.flatMap((g) => prepared.get(g.id).measures.flatMap(denominatorsOf));
+  const allDenominators = groups.flatMap((g) => prepared.get(g).measures.flatMap(denominatorsOf));
   const slotTicks = ticksPerSlot(allDenominators);
   const divisions = slotTicks * 2;
 
+  const partIds = musicXmlPartIds(groups);
   const partList = groups
-    .map((g) => `<score-part id="${g.id}"><part-name>${escapeXml(g.name)}</part-name></score-part>`)
+    .map((g) => `<score-part id="${partIds.get(g)}"><part-name>${escapeXml(g.name)}</part-name></score-part>`)
     .join("");
 
   const parts = groups
     .map(
       (g) =>
-        `<part id="${g.id}">${convertPart(g, prepared.get(g.id), tuning, slotTicks, divisions, warn, lyricAssignments.get(g.id))}</part>`,
+        `<part id="${partIds.get(g)}">${convertPart(g, prepared.get(g), tuning, slotTicks, divisions, warn, lyricAssignments.get(g))}</part>`,
     )
     .join("");
 
