@@ -907,6 +907,7 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
   import { toMusicXml } from "../../../converter/src/to-musicxml.mjs";
   import { toMidi } from "../../../converter/src/to-midi.mjs";
   import { groupParts } from "../../../converter/src/ensemble-groups.mjs";
+  import { isTextPart } from "../../../renderer/src/parts.mjs";
   import { TUNING_REFERENCES } from "../../../converter/src/pitch.mjs";
   import {
     GM_INSTRUMENT_FAMILIES,
@@ -1933,7 +1934,7 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
     const lyricParts = doc.parts.filter((p: any) => p.type === "lyric");
     if (lyricParts.length === 0) return;
     const groups = groupParts(
-      doc.parts.filter((p: any) => p.type !== "lyric"),
+      doc.parts.filter((p: any) => !isTextPart(p.type)),
       splitStacks,
     );
 
@@ -1998,7 +1999,7 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
     const doc = lastResolvedDoc;
     const splitStacks = Boolean(CONVERTER_REGISTRY.overrides.splitStacks);
     const groups = groupParts(
-      doc.parts.filter((p: any) => p.type !== "lyric"),
+      doc.parts.filter((p: any) => !isTextPart(p.type)),
       splitStacks,
     );
 
@@ -2573,9 +2574,9 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
     for (const button of [exportSvgButton, exportPngButton, exportPdfButton])
       button.disabled = !enabled;
   };
-  const setConverterExportEnabled = (enabled: boolean) => {
-    for (const button of [exportMusicXmlButton, exportMidiButton])
-      button.disabled = !enabled;
+  const setConverterExportEnabled = (musicXml: boolean, midi = musicXml) => {
+    exportMusicXmlButton.disabled = !musicXml;
+    exportMidiButton.disabled = !midi;
   };
   setRendererExportEnabled(false);
   setConverterExportEnabled(false);
@@ -2931,7 +2932,7 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
       const lyricsEnabled = Boolean(CONVERTER_REGISTRY.overrides.lyrics);
 
       const notatedGroups = groupParts(
-        doc.parts.filter((p: any) => p.type !== "lyric"),
+        doc.parts.filter((p: any) => !isTextPart(p.type)),
         splitStacks,
       );
       const pitchedGroups = notatedGroups.filter(
@@ -2957,20 +2958,25 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
         lyricsMap,
         warn: (m: string) => mxmlWarnings.push(m),
       });
-      const midi = toMidi(doc, {
-        tuning,
-        splitStacks,
-        instrumentMap,
-        percussionMap,
-        warn: (m: string) => midiWarnings.push(m),
-      });
+      let midi: Uint8Array | null = null;
+      try {
+        midi = toMidi(doc, {
+          tuning,
+          splitStacks,
+          instrumentMap,
+          percussionMap,
+          warn: (m: string) => midiWarnings.push(m),
+        });
+      } catch (err) {
+        midiWarnings.push(err instanceof Error ? err.message : String(err));
+      }
 
       lastMusicXml = xml;
       lastMidiBytes = midi;
       lastResolvedDoc = doc;
       converterError = null;
       if (currentView === "musicxml") statusEl.textContent = "";
-      setConverterExportEnabled(true);
+      setConverterExportEnabled(true, midi !== null);
       renderWarnings([
         { label: t({ en: "Document", th: "เอกสาร" }), warnings: docWarnings },
         { label: "MusicXML", warnings: mxmlWarnings },

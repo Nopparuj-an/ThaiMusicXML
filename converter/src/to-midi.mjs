@@ -16,7 +16,7 @@
 // both are byte-addressable and work with writeFileSync/Blob respectively.
 
 import { resolvePitch, resolveTuning } from "./pitch.mjs";
-import { lcm, subtract, compare, ZERO } from "./fraction.mjs";
+import { add, lcm, subtract, compare, ZERO } from "./fraction.mjs";
 import { groupParts } from "./ensemble-groups.mjs";
 import { isTextPart } from "../../renderer/src/parts.mjs";
 
@@ -108,20 +108,20 @@ function tempoEvents({ tempoChanges = [], measureBoundaries = [] }) {
  * note elsewhere is a type mismatch that addNoteEvents converts to a rest
  * rather than a percussion hit, so it needs no note number here.
  */
-function resolvePercussionNotes(groups, doc, overrides) {
+function resolvePercussionNotes(groups, unrolled, overrides) {
   const codes = [];
   for (const group of groups) {
     if (group.members[0].type !== "unpitched") continue;
     for (const member of group.members) {
-      for (const note of doc.unroll(member.id).notes) {
+      for (const note of unrolled.get(member.id).notes) {
         if (!note.rest && note.sound != null && !codes.includes(note.sound)) codes.push(note.sound);
       }
     }
   }
-  const map = {};
+  const map = Object.create(null);
   let cycle = 0;
   for (const code of codes) {
-    if (code in overrides) {
+    if (Object.hasOwn(overrides, code)) {
       map[code] = overrides[code];
       continue;
     }
@@ -141,6 +141,8 @@ function denominatorsOf(unrolled) {
 const ticksFor = (fraction, ticksPerSlot) => Math.round((fraction.n * ticksPerSlot) / fraction.d);
 
 function variableLengthQuantity(value) {
+  if (!Number.isInteger(value) || value < 0 || value > 0x0fffffff)
+    throw new Error(`MIDI variable-length value ${value} is out of range`);
   const bytes = [value & 0x7f];
   value = Math.floor(value / 128);
   while (value > 0) {
@@ -228,11 +230,11 @@ function dedupeWarn(warn) {
  * on an instrument nobody declared unpitched - so it converts as a rest
  * (no note event at all) rather than sounding on the wrong kind of channel.
  */
-function addNoteEvents(track, group, channel, doc, tuning, ticksPerSlot, percussionNotes, warn) {
+function addNoteEvents(track, group, channel, unrolled, tuning, noteTick, percussionNotes, warn) {
   const isUnpitched = group.members[0].type === "unpitched";
   for (const member of group.members) {
-    for (const note of doc.unroll(member.id).notes) {
-      if (note.rest) continue;
+    for (const note of unrolled.get(member.id).notes) {
+      if (note.rest || note.muted) continue;
       const usesSound = note.sound != null;
       if (usesSound !== isUnpitched) {
         const value = usesSound ? `sound "${note.sound}"` : `pitch "${note.pitch}${note.octave ?? ""}"`;
@@ -242,8 +244,10 @@ function addNoteEvents(track, group, channel, doc, tuning, ticksPerSlot, percuss
         continue;
       }
       const midi = usesSound ? percussionNotes[note.sound] : resolvePitch(note.pitch, note.octave, tuning).midi;
-      const onsetTicks = ticksFor(note.onset, ticksPerSlot);
-      const offTicks = onsetTicks + ticksFor(note.duration, ticksPerSlot);
+      if (!Number.isInteger(midi) || midi < 0 || midi > 127)
+        throw new Error(`${noteLocation(member.id, note)}: MIDI key ${midi} is out of range (0–127)`);
+      const onsetTicks = noteTick(note.onset);
+      const offTicks = noteTick(add(note.onset, note.duration));
       track.add(onsetTicks, [0x90 | channel, midi, 100]);
       track.add(offTicks, [0x80 | channel, midi, 64]);
     }
@@ -276,12 +280,26 @@ export function toMidi(doc, options = {}) {
     warn(`Standard MIDI has no chord-symbol event; chord part "${part.id}" is not carried into this file`);
   }
 
-  const unrolledByGroup = groups.map((g) => g.members.map((m) => doc.unroll(m.id)));
-  const allDenominators = unrolledByGroup.flatMap(denominatorsOf);
+  const unrolled = new Map(groups.flatMap((g) => g.members.map((m) => [m.id, doc.unroll(m.id)])));
+  const allDenominators = denominatorsOf(unrolled.values());
   const ticksPerSlot = allDenominators.reduce(lcm, 1);
   const division = ticksPerSlot * 2; // ticks per quarter note: two note slots
+  if (!Number.isInteger(division) || division < 1 || division > 0x7fff)
+    throw new Error(`MIDI export requires ${division} ticks per quarter note, exceeding the limit of 32767`);
 
-  const percussionNotes = resolvePercussionNotes(groups, doc, percussionMap);
+  // A subdivided first beat can start before the resolver's slot zero.
+  // Offset the MIDI timeline to fit the pickup, preserving its spacing.
+  let pickupTicks = 0;
+  for (const { notes } of unrolled.values()) {
+    for (const note of notes) {
+      if (!note.rest && !note.muted)
+        pickupTicks = Math.max(pickupTicks, -ticksFor(note.onset, ticksPerSlot));
+    }
+  }
+  const noteTick = (onset) => ticksFor(onset, ticksPerSlot) + pickupTicks;
+  const directionTick = (onset) => compare(onset, ZERO) === 0 ? 0 : noteTick(onset);
+
+  const percussionNotes = resolvePercussionNotes(groups, unrolled, percussionMap);
 
   const metaTrack = new Track();
   if (doc.title) metaTrack.add(0, textMetaEvent(0x03, doc.title));
@@ -292,10 +310,12 @@ export function toMidi(doc, options = {}) {
   // HANDOFF.md for the one edge case (a part that skips a section) this
   // doesn't perfectly account for.
   const reference = groups[0]
-    ? doc.unroll(groups[0].members[0].id)
+    ? unrolled.get(groups[0].members[0].id)
     : { tempoChanges: [], measureBoundaries: [] };
   for (const { onset, microsecondsPerQuarter } of tempoEvents(reference)) {
-    metaTrack.add(ticksFor(onset, ticksPerSlot), [
+    if (!Number.isInteger(microsecondsPerQuarter) || microsecondsPerQuarter < 1 || microsecondsPerQuarter > 0xffffff)
+      throw new Error(`MIDI tempo ${microsecondsPerQuarter} microseconds per quarter note is out of range`);
+    metaTrack.add(directionTick(onset), [
       0xff,
       0x51,
       0x03,
@@ -305,7 +325,7 @@ export function toMidi(doc, options = {}) {
     ]);
   }
   for (const { onset, chan } of reference.chanChanges) {
-    metaTrack.add(ticksFor(onset, ticksPerSlot), textMetaEvent(0x06, `chan ${chan}`));
+    metaTrack.add(directionTick(onset), textMetaEvent(0x06, `chan ${chan}`));
   }
 
   const channels = [];
@@ -326,9 +346,11 @@ export function toMidi(doc, options = {}) {
     track.add(0, textMetaEvent(0x03, group.name));
     if (channel !== PERCUSSION_CHANNEL) {
       const program = resolveProgram(group.members[0].name, instrumentMap, warn);
+      if (!Number.isInteger(program) || program < 1 || program > 128)
+        throw new Error(`instrument "${group.name}": MIDI program ${program} is out of range (1–128)`);
       track.add(0, [0xc0 | channel, program - 1]);
     }
-    addNoteEvents(track, group, channel, doc, tuning, ticksPerSlot, percussionNotes, warn);
+    addNoteEvents(track, group, channel, unrolled, tuning, noteTick, percussionNotes, warn);
     return track;
   });
 

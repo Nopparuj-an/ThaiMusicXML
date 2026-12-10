@@ -259,13 +259,15 @@ function flattenBeats(beats) {
  * under the downbeat shift) decide the note may claim more of what it now
  * visually occupies, without this module taking a position on it.
  */
-function foldMeasure(beats, siblingAttacks = []) {
+function foldMeasure(beats, siblingAttacks, mutedSlots) {
   const flat = flattenBeats(beats);
   const kept = [];
   let sounding = false;
   flat.forEach(({ onset, slot }, flatIndex) => {
     if (slot.kind === "note") {
-      kept.push({ onset, flatIndex, pitch: slot.pitch, sound: slot.sound, octave: slot.octave });
+      const note = { onset, flatIndex, pitch: slot.pitch, sound: slot.sound, octave: slot.octave };
+      if (mutedSlots.has(slot)) note.muted = true;
+      kept.push(note);
       sounding = true;
     } else if (!sounding) {
       kept.push({ onset, flatIndex, rest: true });
@@ -356,6 +358,33 @@ function siblingAttackOnsets(siblingMeasures) {
   return onsets;
 }
 
+// Pair markers in written order after resolving the ending, before a
+// line-repeat duplicates any notes. An inherited measure keeps its markers.
+function findMutedSlots(lines) {
+  const mutedSlots = new Set();
+  let span = null;
+  for (const line of lines) {
+    for (const measure of line.measures) {
+      const markers = measure.muteMarkers ?? [];
+      if (!span && markers.length === 0) continue;
+      const slots = measure.beats.flatMap((beat) => beat.slots);
+      let offset = 0;
+      for (const marker of markers) {
+        if (span) {
+          for (const slot of slots.slice(offset, marker.offset)) span.add(slot);
+          if (!marker.start) {
+            for (const slot of span) mutedSlots.add(slot);
+          }
+        }
+        span = marker.start && marker.mute ? new Set() : null;
+        offset = marker.offset;
+      }
+      if (span) for (const slot of slots.slice(offset)) span.add(slot);
+    }
+  }
+  return mutedSlots;
+}
+
 /** Total slot duration of one measure, before folding: the number of beats, each one slot. */
 const measureLength = (beats) => frac(beats.length);
 
@@ -369,6 +398,10 @@ const measureLength = (beats) => frac(beats.length);
 function resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics = [], isLyric = false) {
   const lineCount = sectionMusic.lines.length;
   const order = lineOrder(lineCount, ranges);
+  const lines = new Map(sectionMusic.lines.map((line) =>
+    [line.number, effectiveLine(sectionMusic, line.number, pass, isLyric)],
+  ));
+  const mutedSlots = findMutedSlots(lines.values());
   const notes = [];
   const measureBoundaries = [];
   let cursor = ZERO;
@@ -377,7 +410,7 @@ function resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics = [
     // the measure) they came from - no need to re-wrap those. The measure
     // loop below needs its own wrap, since foldMeasure/siblingAttackOnsets
     // know neither.
-    const line = effectiveLine(sectionMusic, number, pass, isLyric);
+    const line = lines.get(number) ?? effectiveLine(sectionMusic, number, pass, isLyric);
     // A stack's sibling rows are always notated (siblingIdsOf excludes
     // type="lyric"), so their own ending substitutions get the same
     // inherit-empty-measures treatment regardless of the calling part's type.
@@ -385,7 +418,7 @@ function resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics = [
     line.measures.forEach((measure, measureIndex) => {
       withContext(`line ${number} measure ${measure.number}`, () => {
         const siblingAttacks = siblingAttackOnsets(siblingLines.map((sl) => sl?.measures[measureIndex]));
-        for (const note of foldMeasure(measure.beats, siblingAttacks)) {
+        for (const note of foldMeasure(measure.beats, siblingAttacks, mutedSlots)) {
           notes.push({ ...note, onset: add(cursor, note.onset), line: number, measure: measure.number });
         }
         cursor = add(cursor, measureLength(measure.beats));

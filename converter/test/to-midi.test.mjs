@@ -150,6 +150,54 @@ const tempoMicroseconds = (track) =>
     .filter((e) => e.meta === 0x51)
     .map((e) => (e.data[0] << 16) | (e.data[1] << 8) | e.data[2]);
 
+test("a grouped first beat starts at tick zero with tempo and patch in place", () => {
+  const doc = resolve(score(
+    `<part-data part="P1"><section-ref section="s1"><line number="1"><measure number="1">
+      <group><note pitch="ด"/><note pitch="ร"/><note pitch="ม"/></group>
+      <rest/><rest/><note pitch="ฟ"/>
+    </measure></line></section-ref></part-data>`,
+    { structure: '<direction><bpm>60</bpm></direction><section id="s1"/>' },
+  ));
+  const { division, tracks } = readMidi(toMidi(doc));
+  const [meta, part] = tracks;
+  assert.equal(division, 6);
+  assert.equal(meta.find((e) => e.meta === 0x51).tick, 0);
+  assert.equal(part[1].programChange, true);
+  assert.deepEqual(part.filter((e) => e.on).map((e) => e.tick), [0, 1, 2, 11]);
+});
+
+test("mute follows each resolved ending and applies on every play of a repeated line", () => {
+  const doc = resolve(score(
+    `<part-data part="P1"><section-ref section="s1">
+      <line number="1"><measure number="1">
+        <note pitch="ด"/><parenthesis type="start" mute="1"/><note pitch="ร"/>
+      </measure></line>
+      <line number="2"><measure number="1">
+        <note pitch="ม"/><parenthesis type="stop"/><note pitch="ฟ"/>
+      </measure></line>
+      <ending pass="2"><annotation>Test</annotation>
+        <line number="2"><measure number="1">
+          <note pitch="ซ"/><note pitch="ล"/><parenthesis type="stop"/>
+        </measure></line>
+      </ending>
+    </section-ref></part-data>`,
+    { structure: '<repeat><section id="s1"><line-repeat first="2" last="2"/></section></repeat>' },
+  ));
+  const { tracks } = readMidi(toMidi(doc));
+  assert.deepEqual(tracks[1].filter((e) => e.on).map((e) => e.note), [60, 65, 65, 60]);
+});
+
+test("MIDI rejects resolutions and keys it cannot encode", () => {
+  const withMeasure = (notes) => resolve(score(
+    `<part-data part="P1"><section-ref section="s1"><line number="1"><measure number="1">
+      ${notes}
+    </measure></line></section-ref></part-data>`,
+  ));
+  const groups = [7, 11, 13, 17].map((count) => `<group>${'<note pitch="ด"/>'.repeat(count)}</group>`).join("");
+  assert.throws(() => toMidi(withMeasure(groups)), /ticks per quarter note.*32767/);
+  assert.throws(() => toMidi(withMeasure('<note pitch="ด" octave="7"/>')), /MIDI key 144.*out of range/);
+});
+
 test("<bpm> becomes a set-tempo meta event with the right microseconds-per-quarter", () => {
   const doc = resolve(
     score(
