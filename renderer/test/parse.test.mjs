@@ -91,6 +91,30 @@ test("reports a missing required top-level element", () => {
   });
 });
 
+test("a foreign element named parsererror does not prevent reading the score", () => {
+  const doc = score(line(1, '<note pitch="ด"/>')).replace(
+    "</thai-score>",
+    '<parsererror xmlns="urn:editor">an editor diagnostic</parsererror></thai-score>',
+  );
+  assert.equal(parse(doc).title, "ทดสอบ");
+});
+
+test("part and section identifiers can also be object property names", () => {
+  const doc = score(line(1, '<note pitch="ด"/>'))
+    .replaceAll('"P1"', '"__proto__"')
+    .replaceAll('"s1"', '"constructor"');
+  const { music } = parse(doc);
+  assert.ok(Object.hasOwn(music, "__proto__"));
+  assert.equal(music.__proto__.constructor.lines[0].measures[0].beats[0].slots[0].pitch, "ด");
+});
+
+test("parenthesis Boolean attributes accept the XML Schema digit spellings", () => {
+  const doc = score(line(1, '<parenthesis type="start" dim=" 1 " mute="0"/><note pitch="ด"/><parenthesis type="stop"/>'));
+  const [span] = parse(doc).music.P1.s1.parenSpans;
+  assert.equal(span.dim, true);
+  assert.equal(span.mute, false);
+});
+
 // The shape of a measure.
 
 test("a bare note or rest is a beat of one slot, and a group is a beat of as many slots as it has children", () => {

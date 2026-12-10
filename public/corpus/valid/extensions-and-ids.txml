@@ -29,5 +29,6 @@
   </part-data>
   <nts:editor xmlns:nts="https://example.com/nts/1" xmlns="https://example.com/nts/1" version="1">
     <cursor note="n1"/>
+    <note id="n1"/>
   </nts:editor>
 </thai-score>

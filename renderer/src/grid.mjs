@@ -301,8 +301,8 @@ export function createGridRenderer({ pager, settings: s, score, instrumentOf, ga
           // measure has beats renders one item per beat... Any other number
           // renders as a single group centered in the cell."
           //
-          // Chords: "A measure's items take the last beats of the measure,
-          // one each" - flush right, with no centered form to fall back to.
+          // Chords take the last beats. With no notated row to provide a
+          // grid, space the written symbols within the cell.
           //
           // A <rest> prints as blank space in either row, never the notated
           // rows' hyphen.
@@ -313,7 +313,7 @@ export function createGridRenderer({ pager, settings: s, score, instrumentOf, ga
           // A document with more chord items than beats is invalid, and is
           // clamped here rather than read off the end of the arrivals.
           const column = (i) => beatArrivals[Math.min(beatCount - 1, Math.max(0, i))];
-          const at = row.chord
+          const at = row.chord && beatCount > 0
             ? (i) => x(column(beatCount - n + i))
             : n === beatCount
               ? (i) => x(beatArrivals[i])

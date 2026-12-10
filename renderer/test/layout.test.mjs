@@ -1007,6 +1007,18 @@ test("chord symbols flush right: a lone symbol lands on the measure's last beat"
   near(chords[2].x, notes[7].x, "and finish on beat 4");
 });
 
+test("a chord-only score places symbols at finite positions within the cell", () => {
+  const doc = chordDoc('<measure number="1"><chord>Am</chord><rest/><chord>G</chord></measure>')
+    .replace('<part id="P1"/>', "")
+    .replace(/<part-data part="P1">[\s\S]*?<\/part-data>/, "");
+  const [page] = layout(parse(doc)).pages;
+  const chords = byRole(page, "chord");
+  assert.deepEqual(chords.map((chord) => chord.text), ["Am", "G"]);
+  const left = defaults.page.marginSide;
+  const width = (defaults.page.width - 2 * left) / defaults.measuresPerRow;
+  assert.ok(chords[0].x > left && chords[0].x < chords[1].x && chords[1].x < left + width);
+});
+
 test("a trailing rest moves a chord symbol earlier, and an empty chord measure prints nothing", () => {
   const { pages } = layout(
     parse(chordDoc('        <measure number="1"><rest/><chord>Am</chord><rest/><chord>G</chord></measure>\n        <measure number="2"/>')),

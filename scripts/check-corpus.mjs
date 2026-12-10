@@ -44,7 +44,7 @@ const THAI_OCTAVE_MODIFIER = /[ํฺ]/;
 // ---------------------------------------------------------------- DOM helpers
 
 const els = (node) =>
-  Array.from(node.childNodes ?? []).filter((n) => n.nodeType === 1);
+  Array.from(node.childNodes ?? []).filter((n) => n.nodeType === 1 && n.namespaceURI === NS);
 const kids = (node, name) => els(node).filter((n) => n.localName === name);
 const kid = (node, name) => kids(node, name)[0];
 const num = (el, name) => Number.parseInt(el.getAttribute(name), 10);

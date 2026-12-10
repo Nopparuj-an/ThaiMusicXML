@@ -60,7 +60,7 @@ export function layout(score, options = {}) {
 
   // Which levels the score actually has. A level with one member is skipped, so
   // the breaks step outward from whichever level survives innermost.
-  const instrumentOf = (p) => p.stack ?? `solo:${p.id}`;
+  const instrumentOf = (p) => p.stack ? `stack:${p.stack}` : `solo:${p.id}`;
   const instrumentCount = new Set(score.parts.map(instrumentOf)).size;
   const anyMultiRow = score.parts.some(
     (p) => p.stack && score.parts.filter((q) => q.stack === p.stack).length > 1,

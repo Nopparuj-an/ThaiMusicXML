@@ -108,6 +108,12 @@ function slot(node) {
 
 const sounds = (node) => node.localName === "note" || node.localName === "rest";
 
+function booleanAttr(node, name) {
+  if (!node.hasAttribute(name)) return null;
+  const value = node.getAttribute(name).trim();
+  return value === "true" || value === "1";
+}
+
 // The zero-duration markers. All three open and close spans the same way, so
 // the walk in resolveSpans() tests membership rather than naming each one.
 const MARKERS = new Set(["bow", "parenthesis", "link"]);
@@ -141,19 +147,37 @@ const annotation = (node) => aligned(node, "left");
 const credit = (node) => aligned(node, "center");
 
 /** A measure's children become beats of one or more slots each. */
-function beats(measure) {
-  const out = [];
+function notatedMeasure(measure) {
+  const beats = [];
+  const muteMarkers = [];
+  let offset = 0;
+  const measureSlot = (node) => {
+    offset++;
+    return slot(node);
+  };
+  const recordMarker = (node) => {
+    if (node.localName === "parenthesis") {
+      const start = node.getAttribute("type") === "start";
+      muteMarkers.push({ offset, start, mute: start && booleanAttr(node, "mute") === true });
+    }
+  };
   for (const child of elements(measure)) {
     if (child.localName === "group") {
       // <bow>, <parenthesis>, and <link> have zero duration, so they take no
       // slot and do not count toward the group's division of its beat.
-      const slots = elements(child).filter(sounds).map(slot);
-      out.push({ slots, group: true });
-    } else if (child.localName === "note" || child.localName === "rest") {
-      out.push({ slots: [slot(child)], group: false });
+      const slots = [];
+      for (const member of elements(child)) {
+        if (sounds(member)) slots.push(measureSlot(member));
+        else recordMarker(member);
+      }
+      beats.push({ slots, group: true });
+    } else if (sounds(child)) {
+      beats.push({ slots: [measureSlot(child)], group: false });
+    } else {
+      recordMarker(child);
     }
   }
-  return out;
+  return { beats, muteMarkers };
 }
 
 /**
@@ -185,7 +209,7 @@ function parseLine(line, partType) {
     measures: els(line, "measure").map((m) =>
       isTextPart(partType)
         ? { number: Number(m.getAttribute("number")), items: textItems(m) }
-        : { number: Number(m.getAttribute("number")), beats: beats(m) },
+        : { number: Number(m.getAttribute("number")), ...notatedMeasure(m) },
     ),
   };
 }
@@ -231,8 +255,8 @@ function resolveSpans(lineEls) {
     } else if (node.localName === "parenthesis") {
       if (type === "start") {
         openParen = {
-          dim: node.hasAttribute("dim") ? node.getAttribute("dim") === "true" : null,
-          mute: node.hasAttribute("mute") ? node.getAttribute("mute") === "true" : null,
+          dim: booleanAttr(node, "dim"),
+          mute: booleanAttr(node, "mute"),
           first: null,
         };
       } else if (openParen) {
@@ -283,15 +307,13 @@ function resolveSpans(lineEls) {
  * A browser's native DOMParser never throws on malformed XML (unlike
  * Node's xmldom, which throws directly from parseFromString) - it silently
  * returns a document whose root is a <parsererror> element instead, in a
- * shape that differs per browser (Chrome nests it under a <div>, Firefox
- * puts it at the document root directly), so searching for `<parsererror>`
- * by tag name anywhere in the tree is the one check that works across all
- * of them. Without this, the code below assumes a real <thai-score> root
- * and fails a few calls later on some unrelated null, with no indication
- * the actual problem was upstream, in the XML itself.
+ * shape that differs per browser. Check the browser's error namespace.
+ * A score can also contain a foreign extension named <parsererror>.
  */
 function parserErrorMessage(doc) {
-  const errorEl = doc.getElementsByTagName("parsererror")[0];
+  const errorEl = doc.getElementsByTagNameNS(
+    "http://www.mozilla.org/newlayout/xml/parsererror.xml", "parsererror",
+  )[0];
   if (!errorEl) return null;
   return errorEl.textContent.trim().replace(/\s+/g, " ");
 }
@@ -304,7 +326,7 @@ export function parse(source, options) {
 export function parseDocument(source, { warn = () => {} } = {}) {
   const doc = new DOMParser().parseFromString(source, "text/xml");
   const parseError = parserErrorMessage(doc);
-  if (parseError) throw new Error(`the XML is not well-formed: ${parseError}`);
+  if (parseError !== null) throw new Error(`the XML is not well-formed: ${parseError}`);
   if (!doc.documentElement) throw new Error("the XML is not well-formed: no root element");
   const score = doc.documentElement;
   if (score.localName !== "thai-score")
@@ -385,11 +407,11 @@ export function parseDocument(source, { warn = () => {} } = {}) {
   const sections = structure.filter((item) => item.kind === "section");
 
   // part id -> section id -> { annotations, lines, bow/paren/linkSpans, endings }
-  const music = {};
+  const music = Object.create(null);
   for (const pd of els(score, "part-data")) {
     const partId = pd.getAttribute("part");
     const partType = parts.find((p) => p.id === partId)?.type;
-    music[partId] = {};
+    music[partId] = Object.create(null);
     for (const ref of els(pd, "section-ref")) {
       const lineEls = els(ref, "line");
       // Bow and parenthesis spans are invalid inside a text part, so there is
