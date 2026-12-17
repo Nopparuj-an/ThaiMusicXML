@@ -519,7 +519,7 @@
       pinthu   U+0E3A  lower one octave
     
     Repeat either modifier twice for two octaves. Do not mix the marks.
-
+    
     The modifiers render on top of the preceding bracket in the pattern
     below and cannot be identified by eye. Match on the code points.
   -->
