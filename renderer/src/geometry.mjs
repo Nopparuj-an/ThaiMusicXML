@@ -9,12 +9,16 @@
 
 import { textWidth } from "./text.mjs";
 
-// The Thai octave modifiers a pitch may spell directly (see note.md's Pitch
-// format). Neither is drawn as its own diacritic - glyph() strips whichever
-// is present and turns it into a drawn dot instead. See "Octave marks" in
-// reference/rendering.
-export const NIKHAHIT = "ํ"; // raise one octave
-export const PINTHU = "ฺ"; // lower one octave
+// Each mark moves the pitch by one octave. A marked pitch takes precedence
+// over the octave attribute.
+export function splitPitch(pitch, octaveAttribute) {
+  const modifier = pitch.match(/(ํ{1,2}|ฺ{1,2})$/)?.[0];
+  if (!modifier) return { base: pitch, octave: octaveAttribute ?? 0 };
+  return {
+    base: pitch.slice(0, -modifier.length),
+    octave: modifier.startsWith("ํ") ? modifier.length : -modifier.length,
+  };
+}
 
 // The seven base notes, in the three interchangeable spellings note.md's
 // Pitch format lists. Order is the scale degree, 1-indexed to match it.
@@ -226,28 +230,10 @@ export function glyph(slotValue, settings) {
   // "A <note> in an unpitched part renders its sound string verbatim."
   if (slotValue.sound !== null) return { text: slotValue.sound, dot: null };
 
-  let pitch = slotValue.pitch ?? "";
-  let dot = null;
-  let dotCount = 1;
-
-  // A pitch may already spell its octave with a literal modifier character
-  // (pitch="ดํ"), which wins over the octave attribute - "when pitch carries
-  // a Thai octave modifier, that modifier determines the octave" (note.md
-  // Conformance). Either way the modifier is not printed as itself: it is
-  // stripped from the text and turned into a drawn dot instead.
-  if (pitch.includes(NIKHAHIT)) {
-    dot = "above";
-    pitch = pitch.replace(NIKHAHIT, "");
-  } else if (pitch.includes(PINTHU)) {
-    dot = "below";
-    pitch = pitch.replace(PINTHU, "");
-  } else if (slotValue.octave >= 1) {
-    dot = "above";
-    dotCount = Math.min(slotValue.octave, 2);
-  } else if (slotValue.octave <= -1) {
-    dot = "below";
-    dotCount = Math.min(-slotValue.octave, 2);
-  }
+  const { base, octave } = splitPitch(slotValue.pitch ?? "", slotValue.octave);
+  let pitch = base;
+  const dot = octave > 0 ? "above" : octave < 0 ? "below" : null;
+  const dotCount = Math.min(Math.abs(octave), 2);
 
   // Re-spell into settings.pitchSpelling's target spelling. "source" is the
   // default and leaves pitch exactly as the file wrote it.

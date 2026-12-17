@@ -27,7 +27,7 @@ None of these lives in the document. There is nowhere in a ThaiMusicXML file to 
 | `<tuning>`, `<license>`, and `<bpm>` on the page | Off                                                                                | [The title band](#the-title-band)                                       |
 | Numerals in labels the renderer writes itself    | Arabic                                                                             | [Section headings](#section-headings)                                   |
 | Dimming and muting a cued passage                | The renderer's own preference, overridden per span by `dim` and `mute`             | [Cued passages](#cued-passages)                                         |
-| Octaves outside `-1` to `1`                      | No default. The renderer decides, and must not pass off a capped spelling as exact | [Octaves beyond the Thai spellings](#octaves-beyond-the-thai-spellings) |
+| Octaves outside `-2` to `2`                      | No default. The renderer decides, and must not pass off a capped spelling as exact | [Octaves beyond the Thai spellings](#octaves-beyond-the-thai-spellings) |
 | Typeface                                         | Sarabun                                                                            | [Typeface](#typeface)                                                   |
 
 ### Typeface
@@ -270,7 +270,7 @@ A span broken across a line break gets its `(` at the true start and its `)` at 
 
 ## Octaves beyond the Thai spellings
 
-Thai script has one nikhahit and one pinthu, so it can spell exactly three octaves: `-1`, `0`, and `1`. A [`<note>`](/en/reference/elements/note/) may carry any integer `octave`, and values outside that range have no Thai spelling to display.
+Thai octave marks in [`<note>`](/en/reference/elements/note/) spell octaves from `-2` to `2`. Two nikhahit marks draw two dots above the note. Two pinthu marks draw two dots below it. The `octave` attribute can carry any integer.
 
 The printed page should distinguish octaves that the source distinguishes. The current renderer draws at most two dots above or below a note. For example, `octave="2"` and `octave="3"` look the same on the page. Use the source value when transcribing such a score. If the Thai pitch itself carries an octave mark, that mark determines the octave.
 

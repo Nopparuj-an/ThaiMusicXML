@@ -8,7 +8,7 @@
 // MusicXML step/alter/octave are derived from the same semitone-from-C4
 // value, so the two targets can never disagree about which note sounds.
 
-import { NIKHAHIT, PINTHU, DEGREE_BY_SPELLING } from "../../renderer/src/geometry.mjs";
+import { DEGREE_BY_SPELLING, splitPitch } from "../../renderer/src/geometry.mjs";
 
 // ด/1/D through ท/7/T, spelled per reference.reference-major, with each
 // degree's semitone offset from C4 (MIDI 60) at octave attribute 0. Every
@@ -79,29 +79,16 @@ export function resolveTuning(reference, warn = () => {}) {
 }
 
 /**
- * A note's own octave, resolving the Thai modifier/attribute precedence in
- * note.md's Conformance: a literal nikhahit or pinthu in `pitch` determines
- * the octave outright, and an `octave` attribute alongside one is ignored
- * rather than added to it.
- */
-function octaveOf(pitch, octaveAttr) {
-  if (pitch.includes(NIKHAHIT)) return 1;
-  if (pitch.includes(PINTHU)) return -1;
-  return octaveAttr ?? 0;
-}
-
-/**
  * One note's absolute pitch: a MIDI note number (60 = C4) and the MusicXML
  * step/alter/octave derived from that same semitone value, so the two
  * targets always name the same sound.
  */
 export function resolvePitch(pitch, octaveAttr, tuningReference) {
-  const bare = pitch.replace(NIKHAHIT, "").replace(PINTHU, "");
-  const degree = DEGREE_BY_SPELLING.get(bare);
+  const { base, octave } = splitPitch(pitch, octaveAttr);
+  const degree = DEGREE_BY_SPELLING.get(base);
   if (degree === undefined) throw new Error(`not a recognized pitch: "${pitch}"`);
 
   const entry = TUNINGS[tuningReference][degree];
-  const octave = octaveOf(pitch, octaveAttr);
   const midi = 60 + entry.semitone + 12 * octave;
   return { midi, step: entry.step, alter: entry.alter, octave: Math.floor(midi / 12) - 1 };
 }

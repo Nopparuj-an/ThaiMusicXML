@@ -264,7 +264,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 
 ### `pitch`
 
-One base-note character, optionally followed by one Thai octave modifier.
+One base-note character, optionally followed by one or two identical Thai octave modifiers.
 
 | Degree | Numeric | Thai | Thai code point | Romanized  |
 | ------ | ------- | ---- | --------------- | ---------- |
@@ -276,7 +276,7 @@ One base-note character, optionally followed by one Thai octave modifier.
 | 6      | `6`     | ล    | U+0E25          | `L` or `l` |
 | 7      | `7`     | ท    | U+0E17          | `T` or `t` |
 
-The two modifiers are นิคหิต U+0E4D, raising an octave, and พินทุ U+0E3A, lowering one. Either attaches to any of the three spellings.
+The two modifiers are นิคหิต U+0E4D, raising an octave, and พินทุ U+0E3A, lowering one. Either attaches to any of the three spellings. Two copies of the same mark shift the pitch by two octaves.
 
 Match the Unicode code points in the table and the modifier list. Nikhahit appears above the preceding character and pinthu below it.
 
@@ -293,7 +293,7 @@ Every valid `pitch` has the same Unicode code points in NFC and NFD. A validator
 <!-- ✗ rejected: not one of the seven base notes -->
 <note pitch="x"/>
 
-<!-- ✗ rejected: two octave modifiers on one base note -->
+<!-- ✗ rejected: mixed octave marks -->
 <note pitch="ดํฺ"/>
 ```
 
@@ -620,9 +620,9 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A measure's children must match its part's `type`: `<note>`, `<rest>`, and `<group>` in a pitched or unpitched part, `<syllable>` and `<rest>` in a lyric part, `<chord>` and `<rest>` in a chord part. `<note>`, `<group>`, `<bow>`, `<parenthesis>`, and `<link>` are valid in neither text part; `<syllable>` and `<chord>` are each valid only in their own.
 - `<chord>` content must be a non-empty string. ThaiMusicXML stores the symbol as written and defines no separate values for the root, quality, or bass note.
 - A note in a `pitched` part uses `pitch`; one in an `unpitched` part uses `sound`. The two are mutually exclusive.
-- `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one Thai octave modifier. Validators must reject any other value. See [Lexical types](#pitch).
+- `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one or two identical Thai octave modifiers. Validators must reject any other value. See [Lexical types](#pitch).
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
-- A Thai octave modifier in `pitch` sets the octave. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
+- Thai octave marks in `pitch` set the octave. Each nikhahit raises it by one and each pinthu lowers it by one. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.
 - `<nathap>`'s `value` and `<tuning>`'s `reference` accept any non-empty string. Validators should warn on a value outside the recommended list on the element's page, and must not reject it.
 - `<bpm>` content must be a positive integer.
@@ -2195,7 +2195,7 @@ The `<note>` element represents a musical note.
 
 ## Pitch format
 
-A `pitch` value is one base-note character, optionally followed by one Thai octave modifier.
+A `pitch` value is one base-note character, optionally followed by one or two identical Thai octave modifiers.
 
 ### Base notes
 
@@ -2224,6 +2224,8 @@ A romanized base note may be written in either case. `pitch="d"` and `pitch="D"`
 
 The modifiers attach to any of the three spellings, so `1ํ`, `Dํ`, and `ดํ` are all valid and all mean the same note.
 
+Repeat the same mark to shift two octaves.
+
 Both marks combine with the preceding character. Nikhahit appears above it and pinthu below it. Use the code points in the table to distinguish them from similar-looking marks.
 
 For example, `ดํ` consists of U+0E14 followed by U+0E4D in both NFC and NFD.
@@ -2249,12 +2251,12 @@ A note displays in the spelling the file is written in, and an unpitched note's 
 
 ## Conformance
 
-- `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one Thai octave modifier. Validators must reject any other value.
+- `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one or two identical Thai octave modifiers. Validators must reject any other value.
 - A romanized base note may be written in upper or lower case. Both are valid and mean the same note.
-- When `pitch` carries a Thai octave modifier (nikhahit `ํ` or pinthu `ฺ`), that modifier determines the octave. An `octave` attribute on the same `<note>` is ignored.
+- When `pitch` carries Thai octave marks, each nikhahit `ํ` raises the pitch one octave and each pinthu `ฺ` lowers it one octave. An `octave` attribute on the same `<note>` is ignored.
 - Validators should warn rather than reject when `octave` appears alongside a Thai octave modifier. The combination is redundant, not contradictory.
 - When `pitch` has no Thai octave modifier (numeric, romanized, or unmodified Thai), `octave` applies as normal, defaulting to `0` when absent.
-- `octave` is not limited to `-1`, `0`, or `1`. Values outside that range have no distinct Thai-script spelling, since there is only one nikhahit and one pinthu. The `octave` value stays authoritative for playback whatever a renderer chooses to display. See [Octaves beyond the Thai spellings](/en/reference/rendering/#octaves-beyond-the-thai-spellings).
+- Use the `octave` attribute for values outside `-2` to `2`. The `octave` value stays authoritative for playback whatever a renderer chooses to display. See [Octaves beyond the Thai spellings](/en/reference/rendering/#octaves-beyond-the-thai-spellings).
 - `octave` may appear on a `<note>` that uses `sound`. It has no effect there: `sound` codes are instrument-specific and not organized into octaves. Validators should warn, since the attribute is being discarded.
 - `id`, when present, must be unique among all `<note>` elements in the document.
 
@@ -4652,7 +4654,7 @@ None of these lives in the document. There is nowhere in a ThaiMusicXML file to 
 | `<tuning>`, `<license>`, and `<bpm>` on the page | Off                                                                                | [The title band](#the-title-band)                                       |
 | Numerals in labels the renderer writes itself    | Arabic                                                                             | [Section headings](#section-headings)                                   |
 | Dimming and muting a cued passage                | The renderer's own preference, overridden per span by `dim` and `mute`             | [Cued passages](#cued-passages)                                         |
-| Octaves outside `-1` to `1`                      | No default. The renderer decides, and must not pass off a capped spelling as exact | [Octaves beyond the Thai spellings](#octaves-beyond-the-thai-spellings) |
+| Octaves outside `-2` to `2`                      | No default. The renderer decides, and must not pass off a capped spelling as exact | [Octaves beyond the Thai spellings](#octaves-beyond-the-thai-spellings) |
 | Typeface                                         | Sarabun                                                                            | [Typeface](#typeface)                                                   |
 
 ### Typeface
@@ -4895,7 +4897,7 @@ A span broken across a line break gets its `(` at the true start and its `)` at 
 
 ## Octaves beyond the Thai spellings
 
-Thai script has one nikhahit and one pinthu, so it can spell exactly three octaves: `-1`, `0`, and `1`. A [`<note>`](/en/reference/elements/note/) may carry any integer `octave`, and values outside that range have no Thai spelling to display.
+Thai octave marks in [`<note>`](/en/reference/elements/note/) spell octaves from `-2` to `2`. Two nikhahit marks draw two dots above the note. Two pinthu marks draw two dots below it. The `octave` attribute can carry any integer.
 
 The printed page should distinguish octaves that the source distinguishes. The current renderer draws at most two dots above or below a note. For example, `octave="2"` and `octave="3"` look the same on the page. Use the source value when transcribing such a score. If the Thai pitch itself carries an octave mark, that mark determines the octave.
 
@@ -5509,13 +5511,13 @@ The seven degrees cover one octave. To reach higher or lower octaves, Thai notat
 | นิคหิต   | ํ    | Raises one octave | ดํ is ด one octave up      |
 | พินทุ    | ฺ    | Lowers one octave | ทฺ is ท one octave down    |
 
-The modifiers attach to any of the three spellings: `1ํ`, `Dํ`, and `ดํ` all mean the same note, one octave higher than ด. They do not stack. A `pitch` carries at most one, so a second octave in either direction is written with the `octave` attribute below rather than a second mark.
+The modifiers attach to any of the three spellings: `1ํ`, `Dํ`, and `ดํ` all mean the same note, one octave higher than ด.
 
 The default octave (no modifier) is the middle register. นิคหิต raises from there; พินทุ lowers.
 
 ## Octaves beyond the Thai spellings
 
-When music reaches registers that the Thai modifiers cannot express cleanly, the `octave` attribute gives an explicit number:
+You can also write an octave as a number. Use the `octave` attribute for shifts of more than two octaves.
 
 ```xml
 <note pitch="ด" octave="2"/>

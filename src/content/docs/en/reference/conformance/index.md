@@ -136,7 +136,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 
 ### `pitch`
 
-One base-note character, optionally followed by one Thai octave modifier.
+One base-note character, optionally followed by one or two identical Thai octave modifiers.
 
 | Degree | Numeric | Thai | Thai code point | Romanized  |
 | ------ | ------- | ---- | --------------- | ---------- |
@@ -148,7 +148,7 @@ One base-note character, optionally followed by one Thai octave modifier.
 | 6      | `6`     | ล    | U+0E25          | `L` or `l` |
 | 7      | `7`     | ท    | U+0E17          | `T` or `t` |
 
-The two modifiers are นิคหิต U+0E4D, raising an octave, and พินทุ U+0E3A, lowering one. Either attaches to any of the three spellings.
+The two modifiers are นิคหิต U+0E4D, raising an octave, and พินทุ U+0E3A, lowering one. Either attaches to any of the three spellings. Two copies of the same mark shift the pitch by two octaves.
 
 Match the Unicode code points in the table and the modifier list. Nikhahit appears above the preceding character and pinthu below it.
 
@@ -165,7 +165,7 @@ Every valid `pitch` has the same Unicode code points in NFC and NFD. A validator
 <!-- ✗ rejected: not one of the seven base notes -->
 <note pitch="x"/>
 
-<!-- ✗ rejected: two octave modifiers on one base note -->
+<!-- ✗ rejected: mixed octave marks -->
 <note pitch="ดํฺ"/>
 ```
 
@@ -492,9 +492,9 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A measure's children must match its part's `type`: `<note>`, `<rest>`, and `<group>` in a pitched or unpitched part, `<syllable>` and `<rest>` in a lyric part, `<chord>` and `<rest>` in a chord part. `<note>`, `<group>`, `<bow>`, `<parenthesis>`, and `<link>` are valid in neither text part; `<syllable>` and `<chord>` are each valid only in their own.
 - `<chord>` content must be a non-empty string. ThaiMusicXML stores the symbol as written and defines no separate values for the root, quality, or bass note.
 - A note in a `pitched` part uses `pitch`; one in an `unpitched` part uses `sound`. The two are mutually exclusive.
-- `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one Thai octave modifier. Validators must reject any other value. See [Lexical types](#pitch).
+- `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one or two identical Thai octave modifiers. Validators must reject any other value. See [Lexical types](#pitch).
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
-- A Thai octave modifier in `pitch` sets the octave. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
+- Thai octave marks in `pitch` set the octave. Each nikhahit raises it by one and each pinthu lowers it by one. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.
 - `<nathap>`'s `value` and `<tuning>`'s `reference` accept any non-empty string. Validators should warn on a value outside the recommended list on the element's page, and must not reject it.
 - `<bpm>` content must be a positive integer.

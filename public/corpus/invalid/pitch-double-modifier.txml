@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- INVALID: A pitch takes at most one Thai octave modifier. This one carries two nikhahit. -->
+<!-- INVALID: A pitch cannot mix nikhahit and pinthu. -->
 <thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.0">
   <header>
     <title>Invalid example</title>
@@ -16,7 +16,7 @@
     <section-ref section="s1">
       <line number="1">
         <measure number="1">
-          <note pitch="ดํํ"/><note pitch="ร"/><note pitch="ม"/><note pitch="ซ"/>
+          <note pitch="ดํฺ"/><note pitch="ร"/><note pitch="ม"/><note pitch="ซ"/>
         </measure>
       </line>
     </section-ref>

@@ -174,6 +174,11 @@ test("a pitch spelled with the literal nikhahit/pinthu modifier gets the same do
   assert.deepEqual(glyph(noteSlot(null, "ทฺ"), defaults), { text: "ท", dot: "below" });
 });
 
+test("doubled octave marks produce two dots and leave only the base glyph", () => {
+  assert.deepEqual(glyph(noteSlot(-1, "ดํํ"), defaults), { text: "ด", dot: "above", dotCount: 2 });
+  assert.deepEqual(glyph(noteSlot(1, "ดฺฺ"), defaults), { text: "ด", dot: "below", dotCount: 2 });
+});
+
 test("a modifier embedded in pitch wins over a conflicting octave attribute", () => {
   // note.md's Conformance: "When pitch carries a Thai octave modifier, that
   // modifier determines the octave. An octave attribute on the same <note>

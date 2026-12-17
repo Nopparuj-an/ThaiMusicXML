@@ -51,6 +51,11 @@ test("a literal nikhahit or pinthu determines the octave, ignoring the attribute
   assert.equal(resolvePitch("ดํ", 5, "c-major").midi, resolvePitch("ด", 1, "c-major").midi);
 });
 
+test("doubled octave marks shift the pitch by two octaves in either direction", () => {
+  assert.deepEqual(resolvePitch("Dํํ", -1, "c-major"), resolvePitch("D", 2, "c-major"));
+  assert.deepEqual(resolvePitch("1ฺฺ", 1, "c-major"), resolvePitch("1", -2, "c-major"));
+});
+
 test("g-major spells its seventh degree with a sharp", () => {
   assert.deepEqual(resolvePitch("ด", 0, "g-major"), { midi: 55, step: "G", alter: 0, octave: 3 });
   assert.deepEqual(resolvePitch("ท", 0, "g-major"), { midi: 66, step: "F", alter: 1, octave: 4 });

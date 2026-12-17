@@ -518,12 +518,14 @@
       nikhahit U+0E4D  raise one octave
       pinthu   U+0E3A  lower one octave
     
+    Repeat either modifier twice for two octaves. Do not mix the marks.
+
     The modifiers render on top of the preceding bracket in the pattern
     below and cannot be identified by eye. Match on the code points.
   -->
   <xs:simpleType name="pitch-value">
     <xs:restriction base="xs:string">
-      <xs:pattern value="[1-7DRMFSLTdrmfsltดรมฟซลท][ํฺ]?"/>
+      <xs:pattern value="[1-7DRMFSLTdrmfsltดรมฟซลท](ํ{1,2}|ฺ{1,2})?"/>
     </xs:restriction>
   </xs:simpleType>
   <!--
