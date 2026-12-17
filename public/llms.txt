@@ -9,6 +9,11 @@ lyrics, bow and gesture curves, cued passages, and repeat marks - in a form soft
 search, print, and hand to another program without tying the score to any one editor. It is
 published under Apache License 2.0.
 
+When composing a score, put the ลูกตก (the melodic arrival) on the last beat of the measure.
+Imagine clapping four times per measure: the fourth clap lands at the closing barline.
+Write the arrival note in the last slot, or as the last child if that slot is a group.
+See [The score model](https://thaimusicxml.anan.ovh/en/tutorial/3-the_score_model/) for an example.
+
 Documentation is available in English (`/en/`) and Thai (`/th/`). Every URL below is the English
 page; swap `/en/` for `/th/` for the Thai translation.
 
