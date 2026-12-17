@@ -101,12 +101,7 @@ const templates: { value: string; label: Record<Lang, string> }[] = [
         <button type="button" class="toolbar-button" id="import-button">
           {t({ en: "Import", th: "นำเข้า" })}
         </button>
-        <input
-          type="file"
-          id="import-file-input"
-          accept=".txml,text/xml,application/xml"
-          hidden
-        />
+        <input type="file" id="import-file-input" hidden />
         <button type="button" class="toolbar-button" id="save-button">
           {t({ en: "Save", th: "บันทึก" })}
         </button>
