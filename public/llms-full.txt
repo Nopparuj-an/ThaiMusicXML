@@ -621,6 +621,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - `<chord>` content must be a non-empty string. ThaiMusicXML stores the symbol as written and defines no separate values for the root, quality, or bass note.
 - A note in a `pitched` part uses `pitch`; one in an `unpitched` part uses `sound`. The two are mutually exclusive.
 - `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one or two identical Thai octave modifiers. Validators must reject any other value. See [Lexical types](#pitch).
+- `accidental` may be `sharp` or `flat` on a note with `pitch`. Validators must reject any other value and any `accidental` on a note with `sound`.
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
 - Thai octave marks in `pitch` set the octave. Each nikhahit raises it by one and each pinthu lowers it by one. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.
@@ -803,6 +804,8 @@ Both export formats need an onset and a duration for every note. Thai notation g
 ## Pitch
 
 A `pitch` value names a scale degree. The converter maps those degrees to one of twelve major scales in 12-TET, using the note's octave. In `c-major`, ด through ท map to C, D, E, F, G, A, and B. The `bb-major` mapping puts the same major scale pattern a whole step lower. For an unsupported reference, the converter should warn and use `c-major`. See [`<tuning>`](/en/reference/elements/tuning/).
+
+A note's `accidental` raises or lowers the mapped pitch by one semitone. MIDI changes the note number. MusicXML keeps the mapped note letter and octave and adjusts the chromatic alteration.
 
 A score with no `<tuning>` converts as `c-major`, since `<tuning>` is optional and most scores omit it. A converter should warn when it does this, since the resulting key is a guess rather than something the file stated. A command-line override may force a specific reference regardless of what the file declares or omits, for producing a transposed part from the same source.
 
@@ -2170,6 +2173,7 @@ The `<note>` element represents a musical note.
 | `pitch`   | If the part's `type` is `"pitched"` (default) | pitch   | The note name. See [Pitch format](#pitch-format) below.                                   |
 | `sound`   | If the part's `type` is `"unpitched"`         | string  | An instrument-specific sound code. See [Unpitched Notation](#unpitched-notation) below.    |
 | `octave`  | No                                             | integer | The octave number, any integer. Only applies to `pitch`. Default is 0. Ignored when `pitch` carries a Thai octave modifier, see [Conformance](#conformance) below.  |
+| `accidental` | No                                          | `sharp` or `flat` | A one-semitone shift on a pitched note. |
 | `id`      | No                                             | token   | Optional identifier, unique among all `<note>` elements in the document. Exists for a [foreign-namespace extension](/en/reference/elements/thai-score/#extensions) to reference; ThaiMusicXML itself does not use it. |
 
 `pitch` and `sound` are mutually exclusive: a note uses one or the other depending on the [`type`](/en/reference/elements/part/#part-types) of its containing `<part>`. A `type="lyric"` part has no `<note>` elements at all, using [`<syllable>`](/en/reference/elements/syllable/) instead.
@@ -2230,6 +2234,15 @@ Both marks combine with the preceding character. Nikhahit appears above it and p
 
 For example, `ดํ` consists of U+0E14 followed by U+0E4D in both NFC and NFD.
 
+## Accidentals
+
+Use `accidental` for a semitone approximation or a Thai score mapped to Western pitches. `sharp` raises the note by one semitone and `flat` lowers it by one. The shift applies only to the note carrying the attribute, with any octave marking still in effect.
+
+```xml
+<note pitch="ฟ" accidental="sharp"/>
+<note pitch="ท" accidental="flat" octave="-1"/>
+```
+
 ## Unpitched notation
 
 For percussion and other non-pitched instruments, `<part type="unpitched">` notes carry `sound` in place of `pitch`. `sound` is a non-empty, instrument-specific code. Document what its values mean with an `<annotation>` inside the part's `<section-ref>`.
@@ -2247,7 +2260,7 @@ For percussion and other non-pitched instruments, `<part type="unpitched">` note
 
 ## Rendering
 
-A note displays in the spelling the file is written in, and an unpitched note's `sound` displays verbatim. A Thai octave modifier, whether written literally in `pitch` or implied by `octave`, displays as a small dot rather than as the literal นิคหิต/พินทุ shape. See [Inside a measure](/en/reference/rendering/#inside-a-measure), [Octave marks](/en/reference/rendering/#octave-marks), and [Octaves beyond the Thai spellings](/en/reference/rendering/#octaves-beyond-the-thai-spellings).
+See [Inside a measure](/en/reference/rendering/#inside-a-measure) for pitch, accidental, and sound placement, and [Octave marks](/en/reference/rendering/#octave-marks) for octave dots.
 
 ## Conformance
 
@@ -2258,6 +2271,7 @@ A note displays in the spelling the file is written in, and an unpitched note's 
 - When `pitch` has no Thai octave modifier (numeric, romanized, or unmodified Thai), `octave` applies as normal, defaulting to `0` when absent.
 - Use the `octave` attribute for values outside `-2` to `2`. The `octave` value stays authoritative for playback whatever a renderer chooses to display. See [Octaves beyond the Thai spellings](/en/reference/rendering/#octaves-beyond-the-thai-spellings).
 - `octave` may appear on a `<note>` that uses `sound`. It has no effect there: `sound` codes are instrument-specific and not organized into octaves. Validators should warn, since the attribute is being discarded.
+- `accidental` is allowed only on a `<note>` with `pitch`. Validators must reject values other than `sharp` and `flat`, as well as any `accidental` on a note with `sound`.
 - `id`, when present, must be unique among all `<note>` elements in the document.
 
 ---
@@ -4706,6 +4720,8 @@ The two parts meet on the beat's arrival and nowhere else inside it. That is cor
 Within a group's share, the symbols sit closer together than adjacent beats do, so the group reads as one fast gesture rather than as separate beats. The extra whitespace falls to the left of the group, ahead of its first symbol, since its last symbol is pinned to the beat.
 
 A `<note>` with a `pitch` renders as its pitch letter carrying its octave mark. See [Octave marks](#octave-marks) below.
+
+An `accidental` prints immediately after the note, as in ฟ♯ or ท♭. The base glyph stays on its beat column, with octave dots centered above or below it.
 
 Which of the three spellings appears is the file's decision rather than the renderer's. A score written in Thai script displays in Thai script, one written in numerals displays in numerals. The spellings are interchangeable and a renderer knows how to convert between them, but an author who wrote a teaching edition in numerals chose that, and re-spelling it on the way to the page would overrule them. This is why [`<note>`](/en/reference/elements/note/) asks a generator to settle on one spelling per file. A renderer may offer to display a score in a spelling other than the one it is written in; the file keeps its own either way.
 

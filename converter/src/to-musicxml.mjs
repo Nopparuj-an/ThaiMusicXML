@@ -98,7 +98,7 @@ function describeNote(note, ctx) {
       // defined mapping to a staff position. See "Unpitched and lyric parts".
       `<unpitched><display-step>B</display-step><display-octave>4</display-octave></unpitched>`
     : (() => {
-        const pitch = resolvePitch(note.pitch, note.octave, ctx.tuning);
+        const pitch = resolvePitch(note.pitch, note.octave, ctx.tuning, note.accidental);
         if (!Number.isInteger(pitch.octave) || pitch.octave < 0 || pitch.octave > 9)
           throw new Error(`${noteLocation(ctx.memberId, note)}: MusicXML octave ${pitch.octave} is out of range (0–9)`);
         return `<pitch><step>${pitch.step}</step>${pitch.alter ? `<alter>${pitch.alter}</alter>` : ""}<octave>${pitch.octave}</octave></pitch>`;

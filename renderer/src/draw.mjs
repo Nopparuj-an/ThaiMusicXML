@@ -116,9 +116,12 @@ export function draw(page, options = {}) {
     } else {
       const weight = el.weight ? ` font-weight="${el.weight}"` : "";
       const fill = el.dim ? ` fill="${s.dimColor}"` : "";
+      const stroke = el.role === "accidental"
+        ? ` stroke="${el.dim ? s.dimColor : "#000"}" stroke-width="0.045em" stroke-linejoin="round"`
+        : "";
       marks.push(
         `  <text x="${round(el.x)}" y="${round(el.y)}" font-size="${el.size}"` +
-          ` text-anchor="${el.anchor}"${weight}${fill}>${escape(el.text)}</text>`,
+          ` text-anchor="${el.anchor}"${weight}${fill}${stroke}>${escape(el.text)}</text>`,
       );
     }
   }

@@ -48,7 +48,7 @@ const KNOWN_ATTRIBUTES = new Map([
   ["instrument-name", []], ["instrument-short-name", []],
   ["part-data", ["part"]], ["section-ref", ["section"]], ["ending", ["pass"]],
   ["line", ["number", "id"]], ["measure", ["number", "id"]],
-  ["note", ["pitch", "sound", "octave", "id"]], ["rest", ["id"]], ["group", ["id"]],
+  ["note", ["pitch", "sound", "octave", "accidental", "id"]], ["rest", ["id"]], ["group", ["id"]],
   ["bow", ["type", "direction"]], ["parenthesis", ["type", "dim", "mute"]],
   ["link", ["type"]], ["syllable", []], ["chord", []],
 ]);
@@ -102,6 +102,7 @@ const text = (node) => (node ? node.textContent.trim() : null);
 /** A <note> or <rest> becomes one slot. */
 function slot(node) {
   if (node.localName === "rest") return { kind: "rest" };
+  const accidental = node.getAttribute("accidental")?.trim();
   return {
     kind: "note",
     pitch: node.getAttribute("pitch") || null,
@@ -109,6 +110,7 @@ function slot(node) {
     octave: node.hasAttribute("octave")
       ? Number(node.getAttribute("octave"))
       : null,
+    ...(accidental ? { accidental } : {}),
   };
 }
 

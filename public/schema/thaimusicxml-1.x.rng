@@ -417,7 +417,14 @@
   <define name="el-note">
     <element name="note">
       <choice>
-        <attribute name="pitch"><ref name="pitch-value"/></attribute>
+        <group>
+          <attribute name="pitch"><ref name="pitch-value"/></attribute>
+          <optional>
+            <attribute name="accidental">
+              <choice><value>sharp</value><value>flat</value></choice>
+            </attribute>
+          </optional>
+        </group>
         <attribute name="sound"><ref name="non-empty-string"/></attribute>
       </choice>
       <optional>

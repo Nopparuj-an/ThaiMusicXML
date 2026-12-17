@@ -83,12 +83,18 @@ export function resolveTuning(reference, warn = () => {}) {
  * step/alter/octave derived from that same semitone value, so the two
  * targets always name the same sound.
  */
-export function resolvePitch(pitch, octaveAttr, tuningReference) {
+export function resolvePitch(pitch, octaveAttr, tuningReference, accidental) {
   const { base, octave } = splitPitch(pitch, octaveAttr);
   const degree = DEGREE_BY_SPELLING.get(base);
   if (degree === undefined) throw new Error(`not a recognized pitch: "${pitch}"`);
 
   const entry = TUNINGS[tuningReference][degree];
-  const midi = 60 + entry.semitone + 12 * octave;
-  return { midi, step: entry.step, alter: entry.alter, octave: Math.floor(midi / 12) - 1 };
+  const shift = accidental === "sharp" ? 1 : accidental === "flat" ? -1 : 0;
+  const mappedMidi = 60 + entry.semitone + 12 * octave;
+  return {
+    midi: mappedMidi + shift,
+    step: entry.step,
+    alter: entry.alter + shift,
+    octave: Math.floor((mappedMidi - entry.alter) / 12) - 1,
+  };
 }

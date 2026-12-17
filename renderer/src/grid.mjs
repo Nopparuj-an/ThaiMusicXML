@@ -19,6 +19,30 @@ import { isTextPart } from "./parts.mjs";
 import { textWidth } from "./text.mjs";
 import { posKey } from "./pos.mjs";
 
+const accidentalSize = 0.64;
+const accidentalLift = 0.27;
+const accidentalClearance = 0.10;
+
+// The flat's wider left bearing makes it look farther from the note.
+const accidentalGap = (mark) => mark === "♭" ? -0.18 : 0.017;
+
+function fitAccidentals(symbols, left, right, size) {
+  let scale = 1;
+  let previousX = left;
+  let previousWidth = 0;
+  for (const { symbolX, text, accidental } of symbols) {
+    if (!text) continue;
+    const halfWidth = textWidth(text, size) / 2;
+    const extraWidth = accidental
+      ? textWidth(accidental, size * accidentalSize) + size * (accidentalGap(accidental) + accidentalClearance)
+      : 0;
+    scale = Math.min(scale, (symbolX - previousX) / (previousWidth + halfWidth));
+    previousX = symbolX;
+    previousWidth = halfWidth + extraWidth;
+  }
+  return size * Math.min(scale, (right - previousX) / previousWidth);
+}
+
 /**
  * @param {object} deps
  * @param {object} deps.pager the pagination cursor - pager.mjs's createPager()
@@ -349,40 +373,63 @@ export function createGridRenderer({ pager, settings: s, score, instrumentOf, ga
           continue;
         }
 
-        row.measure.beats.forEach((beat, beatIndex) => {
-          beat.slots.forEach((slotValue, slotIndex) => {
-            const symbolX = x(row.columns[beatIndex][slotIndex]);
-            if (notePos) notePos.set(posKey(row.part.id, { lineIndex, measureIndex: m, beatIndex, slotIndex }), symbolX);
-            const { text, dot, dotCount = 1 } = glyph(slotValue, s);
-            if (!text) return;
-            const dim = dimmed?.(row.part.id, { lineIndex, measureIndex: m, beatIndex, slotIndex });
+        const symbols = row.measure.beats.flatMap((beat, beatIndex) =>
+          beat.slots.map((slotValue, slotIndex) => ({
+            ...glyph(slotValue, s),
+            symbolX: x(row.columns[beatIndex][slotIndex]),
+            accidental: slotValue.sound != null ? null
+              : slotValue.accidental === "sharp" ? "♯"
+              : slotValue.accidental === "flat" ? "♭" : null,
+            beatIndex,
+            slotIndex,
+          })),
+        );
+        const pitchSize = symbols.some(({ accidental, text }) => accidental && text)
+          ? fitAccidentals(symbols, cellLeft, cellLeft + cellWidth, s.pitchSize)
+          : s.pitchSize;
+        for (const { symbolX, text, dot, dotCount = 1, accidental, beatIndex, slotIndex } of symbols) {
+          if (notePos) notePos.set(posKey(row.part.id, { lineIndex, measureIndex: m, beatIndex, slotIndex }), symbolX);
+          if (!text) continue;
+          const dim = dimmed?.(row.part.id, { lineIndex, measureIndex: m, beatIndex, slotIndex });
+          pager.push({
+            kind: "text",
+            x: symbolX,
+            y: row.baseline,
+            text,
+            size: pitchSize,
+            anchor: "middle",
+            role: "symbol",
+            ...(dim ? { dim: true } : {}),
+          });
+          if (accidental) {
             pager.push({
               kind: "text",
-              x: symbolX,
-              y: row.baseline,
-              text,
-              size: s.pitchSize,
-              anchor: "middle",
-              role: "symbol",
+              x: symbolX + textWidth(text, pitchSize) / 2 + pitchSize * accidentalGap(accidental),
+              y: row.baseline - pitchSize * accidentalLift,
+              text: accidental,
+              size: pitchSize * accidentalSize,
+              weight: 700,
+              anchor: "start",
+              role: "accidental",
               ...(dim ? { dim: true } : {}),
             });
-            // The octave mark: a small dot above or below the letter, drawn
-            // rather than set as a diacritic in the font - see "Octave
-            // marks" in reference/rendering.
-            if (dot) {
-              const gap = (dot === "above" ? s.octaveDotGapAbove : s.octaveDotGapBelow) * s.pitchSize;
-              const radius = s.octaveDotRadius * s.pitchSize;
-              for (let i = 0; i < dotCount; i++) pager.push({
-                kind: "dot",
-                x: symbolX + (i - (dotCount - 1) / 2) * radius * 3,
-                y: row.baseline + (dot === "above" ? -gap : gap),
-                r: radius,
-                role: "octave-dot",
-                ...(dim ? { dim: true } : {}),
-              });
-            }
-          });
-        });
+          }
+          // The octave mark: a small dot above or below the letter, drawn
+          // rather than set as a diacritic in the font - see "Octave
+          // marks" in reference/rendering.
+          if (dot) {
+            const gap = (dot === "above" ? s.octaveDotGapAbove : s.octaveDotGapBelow) * pitchSize;
+            const radius = s.octaveDotRadius * pitchSize;
+            for (let i = 0; i < dotCount; i++) pager.push({
+              kind: "dot",
+              x: symbolX + (i - (dotCount - 1) / 2) * radius * 3,
+              y: row.baseline + (dot === "above" ? -gap : gap),
+              r: radius,
+              role: "octave-dot",
+              ...(dim ? { dim: true } : {}),
+            });
+          }
+        }
       }
     }
 

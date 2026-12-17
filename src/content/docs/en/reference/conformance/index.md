@@ -493,6 +493,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - `<chord>` content must be a non-empty string. ThaiMusicXML stores the symbol as written and defines no separate values for the root, quality, or bass note.
 - A note in a `pitched` part uses `pitch`; one in an `unpitched` part uses `sound`. The two are mutually exclusive.
 - `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one or two identical Thai octave modifiers. Validators must reject any other value. See [Lexical types](#pitch).
+- `accidental` may be `sharp` or `flat` on a note with `pitch`. Validators must reject any other value and any `accidental` on a note with `sound`.
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
 - Thai octave marks in `pitch` set the octave. Each nikhahit raises it by one and each pinthu lowers it by one. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.

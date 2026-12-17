@@ -243,7 +243,9 @@ function addNoteEvents(track, group, channel, unrolled, tuning, noteTick, percus
         );
         continue;
       }
-      const midi = usesSound ? percussionNotes[note.sound] : resolvePitch(note.pitch, note.octave, tuning).midi;
+      const midi = usesSound
+        ? percussionNotes[note.sound]
+        : resolvePitch(note.pitch, note.octave, tuning, note.accidental).midi;
       if (!Number.isInteger(midi) || midi < 0 || midi > 127)
         throw new Error(`${noteLocation(member.id, note)}: MIDI key ${midi} is out of range (0–127)`);
       const onsetTicks = noteTick(note.onset);

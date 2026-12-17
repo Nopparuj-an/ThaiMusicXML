@@ -27,6 +27,26 @@ const near = (actual, expected, note) =>
 
 const flat = (rows) => rows.flat();
 
+test("accidentals follow aligned pitch glyphs, with centered octave dots", () => {
+  const source = readFileSync(new URL("../../public/corpus/valid/pitch-accidentals.txml", import.meta.url), "utf8");
+  const elements = layout(parse(source), { pitchSize: 30 }).pages.flatMap((page) => page.elements);
+  const marks = elements.filter(({ role }) => role === "accidental");
+  const notes = elements.filter(({ role }) => role === "symbol").slice(-4);
+  const dots = elements.filter(({ role }) => role === "octave-dot");
+  assert.deepEqual(marks.map(({ text }) => text), ["♯", "♭"]);
+  assert.deepEqual(notes.slice(0, 2).map(({ text }) => text), ["ด", "ท"]);
+  marks.forEach((mark, index) => {
+    assert.ok(mark.x > notes[index].x);
+    assert.equal(mark.anchor, "start");
+    assert.ok(mark.y < notes[index].y);
+    assert.ok(mark.size < notes[index].size);
+    assert.equal(mark.weight, 700);
+    const next = notes[index + 1];
+    assert.ok(mark.x + textWidth(mark.text, mark.size) < next.x - textWidth(next.text, next.size) / 2);
+    assert.equal(dots[index].x, notes[index].x);
+  });
+});
+
 test("an exit cue sits to the right of its line and a sparse variation keeps its original cell", () => {
   const source = readFileSync(new URL("../../public/corpus/valid/variation-and-exit.txml", import.meta.url), "utf8");
   const elements = layout(parse(source)).pages.flatMap((page) => page.elements);

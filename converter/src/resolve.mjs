@@ -200,6 +200,7 @@ function foldMeasure(beats, siblingAttacks, mutedSlots) {
   flat.forEach(({ onset, slot }, flatIndex) => {
     if (slot.kind === "note") {
       const note = { onset, flatIndex, pitch: slot.pitch, sound: slot.sound, octave: slot.octave };
+      if (slot.accidental) note.accidental = slot.accidental;
       if (mutedSlots.has(slot)) note.muted = true;
       kept.push(note);
       sounding = true;

@@ -127,6 +127,19 @@ test("a simple score produces a well-formed SMF with correct pitch and balanced 
   assert.equal(ons, 4);
 });
 
+test("sharps and flats shift individual MIDI notes after tuning and octave mapping", () => {
+  const doc = resolve(score(
+    `<part-data part="P1"><section-ref section="s1">
+      <line number="1"><measure number="1">
+        <note pitch="ทํ" accidental="sharp"/><note pitch="ทํ"/>
+        <note pitch="ทํ" accidental="flat"/><note pitch="ทํ"/>
+      </measure></line>
+    </section-ref></part-data>`,
+  ));
+  const { tracks } = readMidi(toMidi(doc, { tuning: "g-major" }));
+  assert.deepEqual(tracks[1].filter(({ on }) => on).map(({ note }) => note), [79, 78, 77, 78]);
+});
+
 test("a rest produces no note event, and a rest-extended note's off lands at its full resolved duration", () => {
   const doc = resolve(
     score(

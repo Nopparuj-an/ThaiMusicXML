@@ -80,6 +80,8 @@ Within a group's share, the symbols sit closer together than adjacent beats do, 
 
 A `<note>` with a `pitch` renders as its pitch letter carrying its octave mark. See [Octave marks](#octave-marks) below.
 
+An `accidental` prints immediately after the note, as in ฟ♯ or ท♭. The base glyph stays on its beat column, with octave dots centered above or below it.
+
 Which of the three spellings appears is the file's decision rather than the renderer's. A score written in Thai script displays in Thai script, one written in numerals displays in numerals. The spellings are interchangeable and a renderer knows how to convert between them, but an author who wrote a teaching edition in numerals chose that, and re-spelling it on the way to the page would overrule them. This is why [`<note>`](/en/reference/elements/note/) asks a generator to settle on one spelling per file. A renderer may offer to display a score in a spelling other than the one it is written in; the file keeps its own either way.
 
 Letter case is not a fourth spelling. A romanized `pitch` may be written in either case, and which case appears on the page is the renderer's decision rather than the file's, defaulting to uppercase. `pitch="d"` and `pitch="D"` are the same note written two ways, so preserving the difference would be preserving nothing.

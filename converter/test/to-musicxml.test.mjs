@@ -62,6 +62,23 @@ test("a simple score produces well-formed MusicXML with matching pitch and durat
   assert.ok(durations.every((d) => d === String(Number(divisions) / 2)), "each is one eighth note");
 });
 
+test("accidentals keep the mapped letter and octave across a semitone boundary", () => {
+  const doc = resolve(score(
+    `<part-data part="P1"><section-ref section="s1">
+      <line number="1"><measure number="1">
+        <note pitch="ท" accidental="sharp"/><note pitch="ด" accidental="flat"/>
+        <note pitch="ท"/><note pitch="ด"/>
+      </measure></line>
+    </section-ref></part-data>`,
+  ));
+  const xml = parseXml(toMusicXml(doc, unshifted({ tuning: "c-major" })));
+  const pitches = Array.from(xml.getElementsByTagName("pitch"), (node) =>
+    ["step", "alter", "octave"].map((name) => node.getElementsByTagName(name)[0]?.textContent));
+  assert.deepEqual(pitches, [
+    ["B", "1", "4"], ["C", "-1", "4"], ["B", undefined, "4"], ["C", undefined, "4"],
+  ]);
+});
+
 test("MusicXML assigns unique XML IDs without changing ordinary source IDs", () => {
   const parts = [
     { id: "A&amp;B", pitch: "ด" },

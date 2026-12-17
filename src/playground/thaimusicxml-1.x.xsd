@@ -366,6 +366,14 @@
   <xs:element name="note">
     <xs:complexType>
       <xs:attribute name="pitch" type="ns1:pitch-value"/>
+      <xs:attribute name="accidental">
+        <xs:simpleType>
+          <xs:restriction base="xs:token">
+            <xs:enumeration value="sharp"/>
+            <xs:enumeration value="flat"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
       <xs:attribute name="sound" type="ns1:non-empty-string"/>
       <xs:attribute name="octave" type="xs:integer"/>
       <xs:attribute name="id" type="ns1:identifier"/>

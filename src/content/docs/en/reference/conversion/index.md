@@ -37,6 +37,8 @@ Both export formats need an onset and a duration for every note. Thai notation g
 
 A `pitch` value names a scale degree. The converter maps those degrees to one of twelve major scales in 12-TET, using the note's octave. In `c-major`, ด through ท map to C, D, E, F, G, A, and B. The `bb-major` mapping puts the same major scale pattern a whole step lower. For an unsupported reference, the converter should warn and use `c-major`. See [`<tuning>`](/en/reference/elements/tuning/).
 
+A note's `accidental` raises or lowers the mapped pitch by one semitone. MIDI changes the note number. MusicXML keeps the mapped note letter and octave and adjusts the chromatic alteration.
+
 A score with no `<tuning>` converts as `c-major`, since `<tuning>` is optional and most scores omit it. A converter should warn when it does this, since the resulting key is a guess rather than something the file stated. A command-line override may force a specific reference regardless of what the file declares or omits, for producing a transposed part from the same source.
 
 The default ThaiMusicXML tuning model uses seven equal divisions of the octave (7-TET). Export maps each degree to its counterpart in the selected major scale, so it loses the exact 7-TET intervals.
