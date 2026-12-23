@@ -12,7 +12,7 @@
 // as it has children. That is the shape the subdivision count in
 // reference/rendering/index.md works on.
 
-import { DOMParser } from "#dom-parser";
+import { readXml } from "#dom-parser";
 import { isTextPart } from "./parts.mjs";
 
 export const NS = "https://thaimusicxml.anan.ovh/ns/1";
@@ -312,30 +312,13 @@ function resolveSpans(lineEls) {
   return { bowSpans, parenSpans, linkSpans };
 }
 
-/**
- * A browser's native DOMParser never throws on malformed XML (unlike
- * Node's xmldom, which throws directly from parseFromString) - it silently
- * returns a document whose root is a <parsererror> element instead, in a
- * shape that differs per browser. Check the browser's error namespace.
- * A score can also contain a foreign extension named <parsererror>.
- */
-function parserErrorMessage(doc) {
-  const errorEl = doc.getElementsByTagNameNS(
-    "http://www.mozilla.org/newlayout/xml/parsererror.xml", "parsererror",
-  )[0];
-  if (!errorEl) return null;
-  return errorEl.textContent.trim().replace(/\s+/g, " ");
-}
-
 export function parse(source, options) {
   return parseDocument(source, options).parsed;
 }
 
 /** Read one DOM for both the score model and the converter's playback order. */
 export function parseDocument(source, { warn = () => {} } = {}) {
-  const doc = new DOMParser().parseFromString(source, "text/xml");
-  const parseError = parserErrorMessage(doc);
-  if (parseError !== null) throw new Error(`the XML is not well-formed: ${parseError}`);
+  const doc = readXml(source);
   if (!doc.documentElement) throw new Error("the XML is not well-formed: no root element");
   const score = doc.documentElement;
   if (score.localName !== "thai-score")

@@ -12,7 +12,10 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { DOMParser } from "#dom-parser";
+import { browserXmlError } from "../src/dom-parser.browser.mjs";
 import { parse, NS, VERSION } from "../src/parse.mjs";
+import { previewSource, readScoreFile } from "../../src/playground/preview-source.mjs";
 
 /** A one-part score whose section-ref body is written out in full. */
 const score = (body, { partAttrs = "", structure = `<section id="s1" name="s1"/>`, version = "1.0" } = {}) =>
@@ -97,6 +100,88 @@ test("a foreign element named parsererror does not prevent reading the score", (
     '<parsererror xmlns="urn:editor">an editor diagnostic</parsererror></thai-score>',
   );
   assert.equal(parse(doc).title, "ทดสอบ");
+});
+
+test("reports an XHTML parser error embedded in a partial score", () => {
+  const doc = score(line(1, '<note pitch="ด"/>')).replace(
+    "</thai-score>",
+    '<parsererror xmlns="http://www.w3.org/1999/xhtml" style="display:block">' +
+      '<h3>This page contains the following errors:</h3><div>error on line 7: mismatched tag</div></parsererror></thai-score>',
+  );
+  const dom = new DOMParser().parseFromString(doc, "text/xml");
+  assert.equal(browserXmlError(dom), "error on line 7: mismatched tag");
+});
+
+test("extracts the Gecko diagnostic without appending the source excerpt", () => {
+  const dom = new DOMParser().parseFromString(
+    '<parsererror xmlns="http://www.mozilla.org/newlayout/xml/parsererror.xml">' +
+      'Opening and ending tag mismatch\nLine Number 7, Column 10:' +
+      '<sourcetext>broken XML</sourcetext></parsererror>',
+    "text/xml",
+  );
+  assert.equal(browserXmlError(dom), "Opening and ending tag mismatch\nLine Number 7, Column 10:");
+});
+
+test("ordinary foreign parsererror elements do not trigger browser diagnostics", () => {
+  const doc = score(
+    '<parsererror xmlns="http://www.w3.org/1999/xhtml" style="display:block">' +
+      '<h3>Editor diagnostic</h3><div>editor text</div></parsererror>',
+  );
+  const dom = new DOMParser().parseFromString(doc, "text/xml");
+  assert.equal(browserXmlError(dom), null);
+});
+
+for (const [name, xml, reason] of [
+  ["empty document", "", /missing root element/],
+  ["mismatched closing tag", score("").replace("</header>", "</head>"), /tag mismatch/],
+  ["truncated document", score("").replace("</thai-score>", ""), /unclosed xml tag/],
+  ["multiple roots", score("") + "<other/>", /Only one element/],
+  ["trailing garbage", score("") + "broken", /Extra content/],
+  ["unquoted attribute", score("").replace('id="P1"', "id=P1"), /quot/],
+  ["duplicate attribute", score("").replace('id="P1"', 'id="P1" id="P2"'), /Attribute id redefined/],
+  ["undefined entity", score("").replace("ทดสอบ", "&unknown;"), /entity not found/],
+  ["undeclared namespace prefix", score("<unknown:note/>"), /prefix.*namespace/],
+  ["unclosed CDATA", score("").replace("ทดสอบ", "<![CDATA[ทดสอบ"), /Invalid CDATA/],
+  ["unclosed processing instruction", score("<?broken"), /Invalid processing instruction/],
+]) {
+  test(`reports malformed XML with ${name}`, () => {
+    assert.throws(() => parse(previewSource(xml)), (error) =>
+      error.message.startsWith("the XML is not well-formed:") && reason.test(error.message));
+  });
+}
+
+test("distinguishes well-formed XML with the wrong document root", () => {
+  assert.throws(() => parse("<html/>"), {
+    message: "invalid ThaiMusicXML document: expected <thai-score>, got <html>",
+  });
+});
+
+test("the playground renders notes on both sides of a comment containing notation", () => {
+  const doc = score(line(1, '<note pitch="ด"/><!-- --ด- ---ร ---><note pitch="ร"/>'));
+  const warnings = [];
+  const xml = previewSource(doc, (message) => warnings.push(message));
+  const beats = parse(xml).music.P1.s1.lines[0].measures[0].beats;
+  assert.deepEqual(beats.map(({ slots }) => slots[0].pitch), ["ด", "ร"]);
+  assert.equal(xml.length, doc.length);
+  assert.equal(warnings.length, 1);
+  assert.throws(() => parse(doc));
+  assert.throws(() => parse(previewSource(doc.replace("</measure>", "</wrong>"))));
+});
+
+test("playground comment recovery preserves literal text and still rejects unclosed comments", () => {
+  const doc = score("").replace("ทดสอบ", "<![CDATA[<!-- --ด -->]]>");
+  assert.equal(previewSource(doc), doc);
+  assert.equal(parse(previewSource(doc)).title, "<!-- --ด -->");
+  assert.throws(() => parse(previewSource(score("<!-- --ด"))));
+  assert.throws(() => parse(previewSource(score("<!-- unfinished <!-- --ร -->"))));
+});
+
+test("file import preserves Thai UTF-8 and rejects invalid bytes", async () => {
+  assert.equal(await readScoreFile(new File(["\uFEFFทดสอบ"], "valid.txml")), "ทดสอบ");
+  await assert.rejects(
+    readScoreFile(new File([Uint8Array.of(0xe0, 0xb8)], "truncated.txml")),
+    /Could not read "truncated.txml": the file is not valid UTF-8/,
+  );
 });
 
 test("part and section identifiers can also be object property names", () => {
