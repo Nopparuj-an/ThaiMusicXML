@@ -56,6 +56,8 @@ Where a section runs past the bottom margin it continues on the next page, keepi
 
 ## Inside a measure
 
+A note’s `duration` applies to playback. The sheet renderer draws the same symbol in the same position with or without the attribute.
+
 Beat positions line up vertically across every part playing the same measure, so the division is worked out for the measure as a whole rather than separately per part.
 
 For each beat, count the notes and rests in each notated part. A single note or rest counts as one. Inside a group, count only its notes and rests. Use the largest count for that beat as its share of the cell width. If the counts are 1, 3, 1, and 1, the second beat takes three sixths of the width.

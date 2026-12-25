@@ -17,6 +17,7 @@ The `<note>` element represents a musical note.
 | `sound`   | If the part's `type` is `"unpitched"`         | string  | An instrument-specific sound code. See [Unpitched Notation](#unpitched-notation) below.    |
 | `octave`  | No                                             | integer | The octave number, any integer. Only applies to `pitch`. Default is 0. Ignored when `pitch` carries a Thai octave modifier, see [Conformance](#conformance) below.  |
 | `accidental` | No                                          | `sharp` or `flat` | A one-semitone shift on a pitched note. |
+| `duration` | No | positive integer, decimal, or fraction | Requested playback span in written beats. See [Playback duration](#playback-duration). |
 | `id`      | No                                             | token   | Optional identifier, unique among all `<note>` elements in the document. Exists for a [foreign-namespace extension](/en/reference/elements/thai-score/#extensions) to reference; ThaiMusicXML itself does not use it. |
 
 `pitch` and `sound` are mutually exclusive: a note uses one or the other depending on the [`type`](/en/reference/elements/part/#part-types) of its containing `<part>`. A `type="lyric"` part has no `<note>` elements at all, using [`<syllable>`](/en/reference/elements/syllable/) instead.
@@ -101,6 +102,23 @@ For percussion and other non-pitched instruments, `<part type="unpitched">` note
 </section-ref>
 ```
 
+## Playback duration
+
+`duration` starts at the note’s [onset](/en/reference/elements/group/#where-the-children-fall). Its unit is a written beat in the measure where the note starts. In a four-beat measure, `duration="0.5"` spans one eighth of a measure. In a two-beat measure it spans one quarter. The unit stays the same if the note continues into a measure with a different beat count.
+
+Use a fraction such as `duration="1/3"` to match one slot of a three-slot group. In the measure below, the next note arrives three beats after the first, so the first note plays for three beats even though the requested span is four.
+
+```xml
+<measure number="1">
+  <note pitch="ด" duration="4"/>
+  <rest/>
+  <rest/>
+  <note pitch="ร"/>
+</measure>
+```
+
+A reader can use the span to draw a piano roll or decide when to release a sound. The reader chooses how the instrument realizes the span, including whether it plays a roll (กรอ) or how the hands alternate. A note without `duration` leaves its playback span up to the reader.
+
 ## Rendering
 
 See [Inside a measure](/en/reference/rendering/#inside-a-measure) for pitch, accidental, and sound placement, and [Octave marks](/en/reference/rendering/#octave-marks) for octave dots.
@@ -115,4 +133,6 @@ See [Inside a measure](/en/reference/rendering/#inside-a-measure) for pitch, acc
 - Use the `octave` attribute for values outside `-2` to `2`. The `octave` value stays authoritative for playback whatever a renderer chooses to display. See [Octaves beyond the Thai spellings](/en/reference/rendering/#octaves-beyond-the-thai-spellings).
 - `octave` may appear on a `<note>` that uses `sound`. It has no effect there: `sound` codes are instrument-specific and not organized into octaves. Validators should warn, since the attribute is being discarded.
 - `accidental` is allowed only on a `<note>` with `pitch`. Validators must reject values other than `sharp` and `flat`, as well as any `accidental` on a note with `sound`.
+- `duration`, when present, must have a positive value. Write it with ASCII digits as an integer, a decimal with digits on both sides of the point, or a fraction with a positive denominator. Validators must reject other forms.
+- A playback reader that supports `duration` caps the span at the next note’s onset in the same part after resolving repeats and endings. Rests, notes in other parts (including sibling rows), and measure, line, and section boundaries leave the span open. If there is no later note in the part, the full span may play past the final measure.
 - `id`, when present, must be unique among all `<note>` elements in the document.

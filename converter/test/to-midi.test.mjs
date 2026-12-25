@@ -414,3 +414,20 @@ test("every real example and corpus file converts to a structurally valid, note-
     assert.equal(totalOn, totalOff, `${path.basename(file)}: unbalanced note on/off`);
   }
 });
+
+test("MIDI honors explicit spans across sibling attacks and past the final barline", () => {
+  const doc = resolve(score(`
+    <part-data part="P1"><section-ref section="s1"><line number="1">
+      <measure number="1"><note pitch="ด" duration="4"/><rest/><rest/><note pitch="ร" duration="0.5"/></measure>
+    </line></section-ref></part-data>
+    <part-data part="P2"><section-ref section="s1"><line number="1">
+      <measure number="1"><rest/><note pitch="ม"/><rest/><rest/></measure>
+    </line></section-ref></part-data>`, {
+    ensemble: '<part id="P1" stack="keys" row="1"><instrument-name>Xylophone</instrument-name></part><part id="P2" stack="keys" row="2"><instrument-name>Xylophone</instrument-name></part>',
+  }));
+  const { division, tracks } = readMidi(toMidi(doc));
+  const attacks = tracks[1].filter((event) => event.on);
+  const releases = tracks[1].filter((event) => event.off);
+  assert.equal(releases.find((event) => event.note === attacks[0].note).tick, 2 * division);
+  assert.equal(releases.find((event) => event.note === attacks[2].note).tick, 2.25 * division);
+});

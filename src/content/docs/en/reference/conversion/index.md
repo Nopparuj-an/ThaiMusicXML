@@ -5,7 +5,7 @@ description: How a ThaiMusicXML document maps to other notation and playback for
 
 ThaiMusicXML v1.x defines export to **MusicXML** and **MIDI**. These rules apply to converters producing those formats. The [conformance rules](/en/reference/conformance/) determine whether the source document is valid.
 
-Both export formats need an onset and a duration for every note. Thai notation gives notes positions on a fixed grid and leaves how long they sound to the performer. MusicXML and MIDI use the same timing model to turn those positions into durations. [Converter settings](#converter-settings) lists the choices the converter makes.
+Both export formats need an onset and a duration for every note. Thai notation gives notes positions on a fixed grid and leaves how long they sound to the performer. MusicXML and MIDI use the same timing grid. MIDI also honors an explicit [playback duration](/en/reference/elements/note/#playback-duration). [Converter settings](#converter-settings) lists the choices the converter makes.
 
 ## Converter settings
 
@@ -43,9 +43,15 @@ A score with no `<tuning>` converts as `c-major`, since `<tuning>` is optional a
 
 The default ThaiMusicXML tuning model uses seven equal divisions of the octave (7-TET). Export maps each degree to its counterpart in the selected major scale, so it loses the exact 7-TET intervals.
 
+## Playback duration
+
+MIDI uses an explicit `duration` to place the note-off, capped at the next note in the same part in playback order. An explicit span can cross rests and barlines, and the final note can finish after the last barline. The converter emits one note-on and note-off for the span. MusicXML continues to derive its written rhythm from the notation grid and the rest rules below.
+
+Applications using the JavaScript resolver can call `doc.unroll(partId, { timing: "arrival", playback: true })` for the same onset and duration data that MIDI uses. Both values are fractions in units of one quarter of a measure. The result includes the original `authoredDuration` on notes with an explicit span, so an application can apply its own defaults to the other notes. Applications can skip rests and muted events when drawing sounding notes.
+
 ## Rests
 
-Thai notation leaves the duration of a sound open across consecutive [rests](/en/reference/elements/rest/). For export, the converter extends the previous note's duration through those rests, subject to the limits below.
+When a note has no playback override, Thai notation leaves the duration of a sound open across consecutive [rests](/en/reference/elements/rest/). For export, the converter extends the previous note's duration through those rests, subject to the limits below.
 
 The converter ends the extended note at the next written attack in the same row or at the end of the measure, whichever comes first. When there is no preceding note to extend, the export treats the rest as silence.
 

@@ -413,3 +413,22 @@ test("a non-stacked part's decay is unaffected - only sibling rows of the same s
   const flat = notes.find((n) => n.pitch === "ฟ");
   assert.equal(num(flat.duration), 5 / 3); // no stack, no sibling, no capping
 });
+
+test("authored playback spans use their onset measure and clip on repeat jumps", () => {
+  const doc = resolve(score(`<line number="1">
+    <measure number="1">
+      <group><note pitch="ด" duration="1/3"/><rest/><note pitch="ร" duration="5"/></group>
+      <rest/><rest/><rest/>
+    </measure>
+    <measure number="2"><rest/><note pitch="ม" duration="3"/></measure>
+  </line>`, { structure: '<repeat times="2"><section id="s1"/></repeat>' }));
+
+  const arrival = { timing: "arrival" };
+  const { notes } = doc.unroll("P1", { ...arrival, playback: true });
+  assert.deepEqual(notes.filter((note) => !note.rest).map((note) => note.duration), [
+    { n: 1, d: 3 }, { n: 5, d: 1 }, { n: 1, d: 3 },
+    { n: 1, d: 3 }, { n: 5, d: 1 }, { n: 6, d: 1 },
+  ]);
+  const staffNotes = doc.unroll("P1", arrival).notes.filter((note) => !note.rest);
+  assert.deepEqual(staffNotes.at(-1).duration, { n: 2, d: 1 });
+});

@@ -201,6 +201,7 @@ function foldMeasure(beats, siblingAttacks, mutedSlots) {
     if (slot.kind === "note") {
       const note = { onset, flatIndex, pitch: slot.pitch, sound: slot.sound, octave: slot.octave };
       if (slot.accidental) note.accidental = slot.accidental;
+      if (slot.duration) note.authoredDuration = slot.duration;
       if (mutedSlots.has(slot)) note.muted = true;
       kept.push(note);
       sounding = true;
@@ -347,7 +348,11 @@ function resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics, af
         for (const note of folded) {
           const onset = add(cursor, mul(add(note.onset, offset), scale));
           const duration = mul(note.duration, scale);
-          notes.push({ ...note, onset, duration, line: number, measure: measure.number });
+          const { authoredDuration, ...event } = note;
+          notes.push({
+            ...event, onset, duration, line: number, measure: measure.number,
+            ...(authoredDuration ? { authoredDuration, durationScale: scale } : {}),
+          });
         }
         cursor = add(cursor, frac(timing === "written" ? measure.beats.length : 4));
         measureBoundaries.push(cursor);
@@ -356,6 +361,21 @@ function resolveSectionPass(sectionMusic, ranges, pass, siblingSectionMusics, af
     });
   }
   return { notes, length: cursor, measureBoundaries, measurePaths };
+}
+
+function readDuration(value) {
+  // Keep the decimal and fraction forms exact on the resolver's rational grid.
+  if (!/^(?:[0-9]*[1-9][0-9]*(?:\.[0-9]+|\/[0-9]*[1-9][0-9]*)?|0+\.[0-9]*[1-9][0-9]*)$/.test(value))
+    throw new Error(`Invalid note duration "${value}"`);
+  const [whole, decimal] = value.split(".");
+  const [numerator, denominator = "1"] = decimal === undefined
+    ? whole.split("/")
+    : [whole + decimal, "1" + "0".repeat(decimal.length)];
+  const n = Number(numerator);
+  const d = Number(denominator);
+  if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d))
+    throw new Error(`Note duration "${value}" exceeds the converter's numeric precision`);
+  return frac(n, d);
 }
 
 export function resolve(source, { warn = () => {} } = {}) {
@@ -458,7 +478,7 @@ export function resolve(source, { warn = () => {} } = {}) {
    * every other part's - `referenceSectionPass` borrows another part's
    * resolution of the same section for that shape alone.
    */
-  function unroll(partId, { timing = "written" } = {}) {
+  function unroll(partId, { timing = "written", playback = false } = {}) {
     const notes = [];
     const measureBoundaries = [];
     let cursor = ZERO;
@@ -495,6 +515,21 @@ export function resolve(source, { warn = () => {} } = {}) {
         const available = subtract(notes[i + 1].onset, note.onset);
         if (compare(available, note.duration) < 0) note.duration = available;
       }
+    }
+    let nextAttack = null;
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const note = notes[i];
+      const { authoredDuration, durationScale } = note;
+      if (!playback) delete note.authoredDuration;
+      delete note.durationScale;
+      if (note.rest) continue;
+      if (playback && authoredDuration) {
+        const requested = mul(readDuration(authoredDuration), durationScale);
+        const available = nextAttack && subtract(nextAttack, note.onset);
+        note.duration = available && compare(available, requested) < 0 ? available : requested;
+        delete note.openEnded;
+      }
+      nextAttack = note.onset;
     }
     return { notes, tempoChanges, chanChanges, measureBoundaries, measureVisits };
   }

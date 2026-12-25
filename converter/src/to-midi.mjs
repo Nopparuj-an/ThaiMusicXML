@@ -283,7 +283,7 @@ export function toMidi(doc, options = {}) {
   }
 
   const unrolled = new Map(groups.flatMap((g) => g.members.map((m) =>
-    [m.id, doc.unroll(m.id, { timing: "arrival" })],
+    [m.id, doc.unroll(m.id, { timing: "arrival", playback: true })],
   )));
   const allDenominators = denominatorsOf(unrolled.values());
   const ticksPerSlot = allDenominators.reduce(lcm, 1);

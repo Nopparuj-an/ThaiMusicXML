@@ -622,6 +622,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A note in a `pitched` part uses `pitch`; one in an `unpitched` part uses `sound`. The two are mutually exclusive.
 - `pitch` must be one of the seven base-note characters in any of the three spellings, optionally followed by one or two identical Thai octave modifiers. Validators must reject any other value. See [Lexical types](#pitch).
 - `accidental` may be `sharp` or `flat` on a note with `pitch`. Validators must reject any other value and any `accidental` on a note with `sound`.
+- `duration`, when present, must be a positive integer, decimal, or fraction using ASCII digits. See [note conformance](/en/reference/elements/note/#conformance) for accepted forms and the playback cap.
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
 - Thai octave marks in `pitch` set the octave. Each nikhahit raises it by one and each pinthu lowers it by one. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.
@@ -773,7 +774,7 @@ Source: https://thaimusicxml.anan.ovh/en/reference/conversion/
 
 ThaiMusicXML v1.x defines export to **MusicXML** and **MIDI**. These rules apply to converters producing those formats. The [conformance rules](/en/reference/conformance/) determine whether the source document is valid.
 
-Both export formats need an onset and a duration for every note. Thai notation gives notes positions on a fixed grid and leaves how long they sound to the performer. MusicXML and MIDI use the same timing model to turn those positions into durations. [Converter settings](#converter-settings) lists the choices the converter makes.
+Both export formats need an onset and a duration for every note. Thai notation gives notes positions on a fixed grid and leaves how long they sound to the performer. MusicXML and MIDI use the same timing grid. MIDI also honors an explicit [playback duration](/en/reference/elements/note/#playback-duration). [Converter settings](#converter-settings) lists the choices the converter makes.
 
 ## Converter settings
 
@@ -811,9 +812,15 @@ A score with no `<tuning>` converts as `c-major`, since `<tuning>` is optional a
 
 The default ThaiMusicXML tuning model uses seven equal divisions of the octave (7-TET). Export maps each degree to its counterpart in the selected major scale, so it loses the exact 7-TET intervals.
 
+## Playback duration
+
+MIDI uses an explicit `duration` to place the note-off, capped at the next note in the same part in playback order. An explicit span can cross rests and barlines, and the final note can finish after the last barline. The converter emits one note-on and note-off for the span. MusicXML continues to derive its written rhythm from the notation grid and the rest rules below.
+
+Applications using the JavaScript resolver can call `doc.unroll(partId, { timing: "arrival", playback: true })` for the same onset and duration data that MIDI uses. Both values are fractions in units of one quarter of a measure. The result includes the original `authoredDuration` on notes with an explicit span, so an application can apply its own defaults to the other notes. Applications can skip rests and muted events when drawing sounding notes.
+
 ## Rests
 
-Thai notation leaves the duration of a sound open across consecutive [rests](/en/reference/elements/rest/). For export, the converter extends the previous note's duration through those rests, subject to the limits below.
+When a note has no playback override, Thai notation leaves the duration of a sound open across consecutive [rests](/en/reference/elements/rest/). For export, the converter extends the previous note's duration through those rests, subject to the limits below.
 
 The converter ends the extended note at the next written attack in the same row or at the end of the measure, whichever comes first. When there is no preceding note to extend, the export treats the rest as silence.
 
@@ -2174,6 +2181,7 @@ The `<note>` element represents a musical note.
 | `sound`   | If the part's `type` is `"unpitched"`         | string  | An instrument-specific sound code. See [Unpitched Notation](#unpitched-notation) below.    |
 | `octave`  | No                                             | integer | The octave number, any integer. Only applies to `pitch`. Default is 0. Ignored when `pitch` carries a Thai octave modifier, see [Conformance](#conformance) below.  |
 | `accidental` | No                                          | `sharp` or `flat` | A one-semitone shift on a pitched note. |
+| `duration` | No | positive integer, decimal, or fraction | Requested playback span in written beats. See [Playback duration](#playback-duration). |
 | `id`      | No                                             | token   | Optional identifier, unique among all `<note>` elements in the document. Exists for a [foreign-namespace extension](/en/reference/elements/thai-score/#extensions) to reference; ThaiMusicXML itself does not use it. |
 
 `pitch` and `sound` are mutually exclusive: a note uses one or the other depending on the [`type`](/en/reference/elements/part/#part-types) of its containing `<part>`. A `type="lyric"` part has no `<note>` elements at all, using [`<syllable>`](/en/reference/elements/syllable/) instead.
@@ -2258,6 +2266,23 @@ For percussion and other non-pitched instruments, `<part type="unpitched">` note
 </section-ref>
 ```
 
+## Playback duration
+
+`duration` starts at the note’s [onset](/en/reference/elements/group/#where-the-children-fall). Its unit is a written beat in the measure where the note starts. In a four-beat measure, `duration="0.5"` spans one eighth of a measure. In a two-beat measure it spans one quarter. The unit stays the same if the note continues into a measure with a different beat count.
+
+Use a fraction such as `duration="1/3"` to match one slot of a three-slot group. In the measure below, the next note arrives three beats after the first, so the first note plays for three beats even though the requested span is four.
+
+```xml
+<measure number="1">
+  <note pitch="ด" duration="4"/>
+  <rest/>
+  <rest/>
+  <note pitch="ร"/>
+</measure>
+```
+
+A reader can use the span to draw a piano roll or decide when to release a sound. The reader chooses how the instrument realizes the span, including whether it plays a roll (กรอ) or how the hands alternate. A note without `duration` leaves its playback span up to the reader.
+
 ## Rendering
 
 See [Inside a measure](/en/reference/rendering/#inside-a-measure) for pitch, accidental, and sound placement, and [Octave marks](/en/reference/rendering/#octave-marks) for octave dots.
@@ -2272,6 +2297,8 @@ See [Inside a measure](/en/reference/rendering/#inside-a-measure) for pitch, acc
 - Use the `octave` attribute for values outside `-2` to `2`. The `octave` value stays authoritative for playback whatever a renderer chooses to display. See [Octaves beyond the Thai spellings](/en/reference/rendering/#octaves-beyond-the-thai-spellings).
 - `octave` may appear on a `<note>` that uses `sound`. It has no effect there: `sound` codes are instrument-specific and not organized into octaves. Validators should warn, since the attribute is being discarded.
 - `accidental` is allowed only on a `<note>` with `pitch`. Validators must reject values other than `sharp` and `flat`, as well as any `accidental` on a note with `sound`.
+- `duration`, when present, must have a positive value. Write it with ASCII digits as an integer, a decimal with digits on both sides of the point, or a fraction with a positive denominator. Validators must reject other forms.
+- A playback reader that supports `duration` caps the span at the next note’s onset in the same part after resolving repeats and endings. Rests, notes in other parts (including sibling rows), and measure, line, and section boundaries leave the span open. If there is no later note in the part, the full span may play past the final measure.
 - `id`, when present, must be unique among all `<note>` elements in the document.
 
 ---
@@ -4696,6 +4723,8 @@ Printed scores rule the grid: a box around it, verticals between measures, horiz
 Where a section runs past the bottom margin it continues on the next page, keeping the same cell width. Do not split one line's part rows across a page: a line's rows belong together.
 
 ## Inside a measure
+
+A note’s `duration` applies to playback. The sheet renderer draws the same symbol in the same position with or without the attribute.
 
 Beat positions line up vertically across every part playing the same measure, so the division is worked out for the measure as a whole rather than separately per part.
 
