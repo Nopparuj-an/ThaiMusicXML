@@ -13,6 +13,8 @@ const site = "https://thaimusicxml.anan.ovh";
 // https://astro.build/config
 export default defineConfig({
   site,
+  // GitHub Pages redirects /th to /th/, so link to the final URL.
+  trailingSlash: "always",
   redirects: {
     // Keeps the version selector from landing on a 404: a page missing from a
     // version redirects to that version's introduction. Also catches retired

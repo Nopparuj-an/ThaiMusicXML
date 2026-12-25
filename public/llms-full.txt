@@ -78,7 +78,7 @@ If you contribute to the specification, write parsers or renderers, or maintain 
 
 Source: https://thaimusicxml.anan.ovh/en/
 
-หน้านี้มีเวอร์ชันภาษาไทย - [ไปหน้าภาษาไทย](/th)
+หน้านี้มีเวอร์ชันภาษาไทย - [ไปหน้าภาษาไทย](/th/)
 
 ## What is ThaiMusicXML?
 
