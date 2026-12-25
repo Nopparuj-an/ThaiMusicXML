@@ -41,6 +41,8 @@ A ThaiMusicXML file is plain XML. You can open it in a text editor and read it w
 
 Full specification, tutorials, and an interactive playground are at **[thaimusicxml.anan.ovh](https://thaimusicxml.anan.ovh/en/)**.
 
+AI agents and tools: start with [llms.txt](https://thaimusicxml.anan.ovh/llms.txt).
+
 ---
 
 ## Development

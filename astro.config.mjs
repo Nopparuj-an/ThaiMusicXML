@@ -6,6 +6,7 @@ import starlightVersions from "starlight-versions";
 import { lastmodForUrl } from "./scripts/doc-lastmod.mjs";
 import { versions } from "./versions.config.mjs";
 import { versionRedirects } from "./scripts/version-redirects.mjs";
+import { indexableRedirects } from "./scripts/indexable-redirects.mjs";
 
 const site = "https://thaimusicxml.anan.ovh";
 
@@ -21,6 +22,7 @@ export default defineConfig({
     ...versionRedirects(),
   },
   integrations: [
+    indexableRedirects(),
     starlight({
       plugins: [
         // The list of archived versions lives in versions.config.mjs.
@@ -34,6 +36,7 @@ export default defineConfig({
         replacesTitle: true,
       },
       customCss: ["./src/styles/custom.css"],
+      components: { Footer: "./src/components/Footer.astro" },
       social: [
         {
           icon: "github",
@@ -45,6 +48,17 @@ export default defineConfig({
         baseUrl: "https://github.com/Nopparuj-an/ThaiMusicXML/edit/main/",
       },
       head: [
+        // Plain-text docs for AI agents. src/components/Footer.astro has the
+        // visible link.
+        {
+          tag: "link",
+          attrs: {
+            rel: "alternate",
+            type: "text/plain",
+            href: "/llms.txt",
+            title: "llms.txt",
+          },
+        },
         {
           tag: "meta",
           attrs: {
@@ -167,11 +181,12 @@ export default defineConfig({
       ],
     }),
     sitemap({
-      // The root redirects to /en/, and archived versions are noindex.
+      // The root redirects to /en/; archived versions and the namespace page
+      // are noindex.
       filter: (page) => {
         // https://site/en/v1_0/... -> "v1_0"
         const segment = page.replace(site, "").split("/")[2];
-        return page !== `${site}/` && !versions.some((v) => v.slug === segment);
+        return page !== `${site}/` && !page.startsWith(`${site}/ns/`) && !versions.some((v) => v.slug === segment);
       },
       // Emits xhtml:link alternates so each URL declares its translation.
       i18n: {

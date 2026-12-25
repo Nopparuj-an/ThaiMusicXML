@@ -1,0 +1,22 @@
+---
+// Starlight's footer plus a link to the plain-text docs. AI agents usually
+// read a page as extracted text, which drops <head>, so the <link> set in
+// astro.config.mjs is not enough on its own.
+import Default from "@astrojs/starlight/components/Footer.astro";
+---
+
+<Default />
+<footer class="llms">
+  <a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a>
+</footer>
+
+<style>
+  .llms {
+    margin-top: 1.5rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+  .llms a {
+    color: inherit;
+  }
+</style>
