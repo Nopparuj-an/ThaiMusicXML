@@ -1,0 +1,297 @@
+---
+// The site's front page: what ThaiMusicXML is, for people, crawlers and agents
+// who arrive at the bare domain. /en/ and /th/ are the way into the docs; keep
+// their copy different from this page's so they do not compete in search.
+//
+// Both languages are in the HTML. The script only hides one of them, so with
+// JavaScript off, or to an agent reading the source, everything is there.
+import "@fontsource/sarabun/400.css";
+import "@fontsource/sarabun/600.css";
+import "@fontsource/sarabun/700.css";
+import logo from "../assets/ThaiMusicXML.svg?raw";
+import score from "../../renderer/examples/tutorial1-hello-world.txml?raw";
+
+const site = "https://thaimusicxml.anan.ovh";
+const repo = "https://github.com/Nopparuj-an/ThaiMusicXML";
+const title = "ThaiMusicXML: open file format for Thai traditional music (เพลงไทยเดิม)";
+const description =
+  "ThaiMusicXML is an open XML file format for Thai traditional music notation. รูปแบบไฟล์เปิดสำหรับโน้ตเพลงไทยเดิม";
+
+// The first line of the example, read from the file itself so the grid and the
+// XML beside it cannot disagree.
+const line = String(score).match(/<line number="1">([\s\S]*?)<\/line>/)?.[1] ?? "";
+const measures = [...line.matchAll(/<measure number="(\d+)">([\s\S]*?)<\/measure>/g)].map(
+  ([, number, body]) => {
+    const beats = [...body.matchAll(/<rest\/>|<note pitch="([^"]+)"\/>/g)];
+    return {
+      number: Number(number),
+      notes: beats.map((b) => b[1] ?? "-"),
+      xml: [
+        `<measure number="${number}">`,
+        ...beats.map((b) => `  ${b[0]}`),
+        "</measure>",
+      ].join("\n"),
+    };
+  },
+);
+if (measures.length !== 8 || measures.some((m) => m.notes.length !== 4)) {
+  throw new Error("index.astro: the first line of tutorial1-hello-world.txml is no longer 8 measures of 4 beats");
+}
+const initial = 7;
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "ThaiMusicXML",
+  url: `${site}/`,
+  description,
+  inLanguage: ["en", "th"],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={`${site}/`} />
+    <link rel="alternate" hreflang="en" href={`${site}/en/`} />
+    <link rel="alternate" hreflang="th" href={`${site}/th/`} />
+    <link rel="alternate" hreflang="x-default" href={`${site}/`} />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={`${site}/`} />
+    <meta property="og:site_name" content="ThaiMusicXML" />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={`${site}/ThaiMusicXMLOG.png`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData)} />
+    <script is:inline>
+      // Before first paint: language, then the theme chosen in the docs.
+      (() => {
+        const root = document.documentElement;
+        const read = (key) => {
+          try { return localStorage.getItem(key); } catch { return null; }
+        };
+        const saved = read("landing-lang");
+        const lang = saved === "en" || saved === "th" ? saved : /^th\b/i.test(navigator.language) ? "th" : "en";
+        root.lang = root.dataset.lang = lang;
+        const theme = read("starlight-theme");
+        if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="ThaiMusicXML">
+        <a href="/en/" hreflang="en" lang="en" class="t">Docs</a>
+        <a href="/th/" hreflang="th" lang="th" class="t">เอกสาร</a>
+        <a href="/en/playground/" hreflang="en" lang="en" class="t">Playground</a>
+        <a href="/th/playground/" hreflang="th" lang="th" class="t">สนามทดลอง</a>
+        <a href={repo}>GitHub</a>
+      </nav>
+      <div class="switch" role="group" aria-label="Language / ภาษา">
+        <button type="button" data-set-lang="en" lang="en">English</button>
+        <button type="button" data-set-lang="th" lang="th">ไทย</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="logo" aria-hidden="true" set:html={logo.replace(/^<\?xml[^>]*\?>/, "")} />
+        <h1>ThaiMusicXML</h1>
+        <p class="lead t" lang="en">An open file format for Thai traditional music, laid out the way Thai musicians already read it.</p>
+        <p class="lead t" lang="th">รูปแบบไฟล์เปิดสำหรับเพลงไทยเดิม จัดวางโน้ตแบบเดียวกับที่นักดนตรีไทยอ่านกันอยู่แล้ว</p>
+        <p class="docs">
+          <a href="/en/" hreflang="en" lang="en">Read the docs in English</a>
+          <a href="/th/" hreflang="th" lang="th">อ่านเอกสารภาษาไทย</a>
+        </p>
+      </section>
+
+      <section class="score" aria-labelledby="score-title">
+        <h2 id="score-title" lang="th">ลาวดวงเดือน</h2>
+        <p class="t" lang="en">The first line of the tune. Pick a measure to see how the file stores it.</p>
+        <p class="t" lang="th">บรรทัดแรกของเพลง เลือกห้องเพื่อดูว่าไฟล์บันทึกไว้อย่างไร</p>
+        <div class="line" role="radiogroup" aria-labelledby="score-title">
+          {measures.map((m) => (
+            <label>
+              <input type="radio" name="measure" value={m.number} checked={m.number === initial} aria-label={`ห้อง ${m.number}: ${m.notes.join(" ")}`} />
+              <span class="notes" lang="th" aria-hidden="true">{m.notes.map((n) => <span>{n}</span>)}</span>
+            </label>
+          ))}
+        </div>
+        <div class="xml">
+          {measures.map((m) => <pre data-measure={m.number}><code>{m.xml}</code></pre>)}
+        </div>
+      </section>
+
+      <article class="t" lang="en">
+        <h2>The notes, saved as notes</h2>
+        <p>A scan or a PDF keeps a picture of the page. A ThaiMusicXML file keeps the music on it: each scale degree (ด ร ม ฟ ซ ล ท), the beat it lands on, and the instrument that plays it. Software can search a score like that, check it for mistakes, print it again, or convert it to MusicXML and MIDI.</p>
+        <p>One file can hold a whole ensemble on a shared beat grid, with ฉิ่ง and other percussion, lyrics, chords, bowing and สะบัด curves, and repeats that end differently each time.</p>
+
+        <h2>Who it is for</h2>
+        <dl>
+          <dt>Musicians and arrangers</dt>
+          <dd>Move a score between programs that support the format. The file is plain text, so it still opens if the program that made it is gone.</dd>
+          <dt>Developers</dt>
+          <dd>Build on a <a href="/en/reference/schema/">RELAX NG schema and test suite</a>. The renderer and the converter are on GitHub too, all under Apache License 2.0.</dd>
+          <dt>Researchers and teachers</dt>
+          <dd>Search a collection by instrument, ท่อน or ชั้น without opening every score.</dd>
+        </dl>
+
+        <h2>Try it in the browser</h2>
+        <p>Open an example in the <a href="/en/playground/">playground</a>, change a note, and the score redraws. To write a file from scratch, start with the <a href="/en/tutorial/1-hello_world/">first tutorial</a>.</p>
+      </article>
+
+      <article class="t" lang="th">
+        <h2>เก็บโน้ตเพลงเป็นข้อมูล</h2>
+        <p>ไฟล์สแกนหรือ PDF เก็บได้เพียงภาพของหน้ากระดาษ แต่ไฟล์ ThaiMusicXML เก็บตัวเพลงไว้ด้วย ทั้งลำดับขั้นเสียง (ด ร ม ฟ ซ ล ท) จังหวะที่โน้ตแต่ละตัวตก และเครื่องดนตรีที่บรรเลง ซอฟต์แวร์จึงค้นหา ตรวจหาข้อผิดพลาด พิมพ์ใหม่ หรือแปลงโน้ตเพลงเป็น MusicXML และ MIDI ได้</p>
+        <p>ไฟล์เดียวเก็บโน้ตได้ทั้งวงบนตารางจังหวะเดียวกัน รวมถึงฉิ่งและเครื่องประกอบจังหวะอื่น ๆ เนื้อร้อง คอร์ด เส้นโค้งคันชักและสะบัด และท่อนที่เล่นซ้ำโดยแต่ละเที่ยวจบต่างกัน</p>
+
+        <h2>เหมาะกับใคร</h2>
+        <dl>
+          <dt>นักดนตรีและผู้เรียบเรียง</dt>
+          <dd>ย้ายโน้ตเพลงไปมาระหว่างโปรแกรมที่รองรับรูปแบบนี้ได้ ไฟล์เป็นข้อความธรรมดา จึงยังเปิดอ่านได้แม้โปรแกรมที่สร้างไฟล์จะไม่มีอยู่แล้ว</dd>
+          <dt>นักพัฒนาซอฟต์แวร์</dt>
+          <dd>มี <a href="/th/reference/schema/">Schema แบบ RELAX NG และชุดทดสอบ</a>ให้ใช้ ส่วนตัวแสดงผลและตัวแปลงไฟล์อยู่บน GitHub ทั้งหมดเผยแพร่ภายใต้ Apache License 2.0</dd>
+          <dt>นักวิจัยและครูผู้สอน</dt>
+          <dd>ค้นหาโน้ตเพลงในคลังตามเครื่องดนตรี ท่อน หรือชั้นได้ โดยไม่ต้องเปิดดูทีละเพลง</dd>
+        </dl>
+
+        <h2>ลองใช้ในเบราว์เซอร์</h2>
+        <p>เปิดตัวอย่างใน<a href="/th/playground/">สนามทดลอง</a> แก้โน้ตสักตัว แล้วโน้ตเพลงจะวาดใหม่ให้ทันที หากอยากเขียนไฟล์เองตั้งแต่ต้น เริ่มได้ที่<a href="/th/tutorial/1-hello_world/">บทช่วยสอนบทแรก</a></p>
+      </article>
+    </main>
+
+    <footer>
+      <a href={`${repo}/blob/main/LICENSE.txt`}>Apache License 2.0</a>
+      <a href="/schema/thaimusicxml-1.x.rng">RELAX NG schema</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/llms-full.txt">llms-full.txt</a>
+    </footer>
+
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const buttons = [...document.querySelectorAll("[data-set-lang]")];
+        const show = (lang) => {
+          root.lang = root.dataset.lang = lang;
+          for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.setLang === lang));
+        };
+        for (const b of buttons) {
+          b.addEventListener("click", () => {
+            show(b.dataset.setLang);
+            try { localStorage.setItem("landing-lang", b.dataset.setLang); } catch { /* storage blocked */ }
+          });
+        }
+        show(root.dataset.lang);
+      })();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light;
+    --page: #fff;
+    --ink: #1b1720;
+    --soft: #5d5666;
+    --rule: #1b1720;
+    --hair: #ddd8e2;
+    --accent: #7f48a9;
+    --tint: #f3ecf8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #17141b; --ink: #f1edf5; --soft: #b3aabd; --rule: #8d8497; --hair: #38313f; --accent: #c99bea; --tint: #2b2233;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #17141b; --ink: #f1edf5; --soft: #b3aabd; --rule: #8d8497; --hair: #38313f; --accent: #c99bea; --tint: #2b2233;
+  }
+
+  /* Only once the script has picked a language. */
+  [data-lang="en"] .t[lang="th"],
+  [data-lang="th"] .t[lang="en"],
+  html:not([data-lang]) .switch { display: none; }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto;
+    padding: 0 1.25rem;
+    max-width: 62rem;
+    background: var(--page);
+    color: var(--ink);
+    font: 1.0625rem/1.7 "Sarabun", system-ui, sans-serif;
+  }
+  a { color: var(--accent); text-underline-offset: 0.2em; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  header, footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 1.25rem 0; }
+  header { justify-content: space-between; align-items: center; }
+  nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+  nav a, footer a { color: var(--soft); text-decoration: none; }
+  nav a:hover, footer a:hover { color: var(--ink); text-decoration: underline; }
+  .switch { display: flex; gap: 0.25rem; }
+  .switch button {
+    padding: 0.25rem 0.7rem; border: 0; border-radius: 4px;
+    background: none; color: var(--soft); font: inherit; cursor: pointer;
+  }
+  .switch button[aria-pressed="true"] { background: var(--tint); color: var(--ink); font-weight: 600; }
+
+  .intro { padding: 3rem 0 3.5rem; }
+  .logo svg { display: block; width: min(17rem, 70%); height: auto; }
+  .logo path { fill: var(--accent); }
+  .logo path[fill="black"] { fill: var(--ink); }
+  h1 { margin: 1.25rem 0 0; font-size: clamp(2.4rem, 7vw, 3.75rem); line-height: 1.15; }
+  .lead { max-width: 36rem; margin: 0.75rem 0 0; font-size: 1.3rem; line-height: 1.6; color: var(--soft); }
+  .docs { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.75rem 0 0; }
+  .docs a {
+    padding: 0.55rem 1.1rem; border: 1px solid var(--accent); border-radius: 4px;
+    font-weight: 600; text-decoration: none;
+  }
+  .docs a:hover { background: var(--tint); }
+
+  h2 { margin: 2.5rem 0 0.4rem; font-size: 1.35rem; line-height: 1.4; }
+  .score h2 { margin: 0; text-align: center; }
+  .score > p { margin: 0.15rem 0 1.25rem; text-align: center; color: var(--soft); }
+
+  /* The sheet itself: eight measures ruled like the printed page. */
+  .line { display: grid; grid-template-columns: repeat(8, 1fr); border: solid var(--rule); border-width: 1px 0 0 1px; }
+  .line label { position: relative; border: solid var(--rule); border-width: 0 1px 1px 0; cursor: pointer; }
+  .line input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .notes { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0.8rem 0.3rem; font-size: 1.2rem; text-align: center; }
+  .line label:hover { background: color-mix(in srgb, var(--tint) 55%, transparent); }
+  .line label:has(:checked) { background: var(--tint); color: var(--accent); font-weight: 600; }
+  .line label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 1; }
+
+  /* All eight share one grid cell, so picking a measure never moves the page. */
+  .xml { display: grid; margin-top: 1.25rem; }
+  .xml pre {
+    grid-area: 1 / 1; visibility: hidden; justify-self: center; margin: 0; max-width: 100%; overflow-x: auto;
+    font: 0.95rem/1.65 ui-monospace, "SF Mono", Menlo, Consolas, "Sarabun", monospace;
+  }
+
+  article { max-width: 40rem; margin: 0 auto; padding: 1.5rem 0 3rem; }
+  article p { margin: 0 0 1rem; }
+  dl { margin: 0; }
+  dt { margin-top: 0.75rem; font-weight: 600; }
+  dd { margin: 0; }
+  footer { border-top: 1px solid var(--hair); font-size: 0.95rem; }
+
+  @media (max-width: 44rem) {
+    .intro { padding: 1.5rem 0 2.5rem; }
+    .line { grid-template-columns: repeat(4, 1fr); }
+    .notes { padding-inline: 0.1rem; font-size: 1.1rem; }
+  }
+</style>
+
+<style is:global set:html={measures.map((m) => `.score:has([value="${m.number}"]:checked) [data-measure="${m.number}"]{visibility:visible}`).join("")}></style>

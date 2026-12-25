@@ -1,7 +1,7 @@
 // Astro writes each static redirect as an HTML page carrying both an instant
 // meta refresh and `noindex`. Google follows the refresh as a permanent
 // redirect, but `noindex` tells search engines to drop the page, so links to
-// "/" and to retired URLs may not count towards the page they point at.
+// retired URLs may not count towards the page they point at.
 //
 // This removes `noindex` from the built redirects. Redirects into an archived
 // version keep it: the archives are noindex themselves, so they do not compete
@@ -40,7 +40,7 @@ export function indexableRedirects() {
           }),
         );
         if (exposed.length > 0) throw new Error(`indexable-redirects: archived pages without noindex: ${exposed.join(", ")}`);
-        // "/" always redirects, so zero means Astro's template changed.
+        // Retired URLs always redirect, so zero means Astro's template changed.
         if (changed === 0) throw new Error("indexable-redirects: no redirect page matched; check Astro's redirect template");
         logger.info(`removed noindex from ${changed} redirects`);
       },

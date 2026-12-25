@@ -20,41 +20,39 @@ export const onRequest = defineRouteMiddleware((context) => {
     });
   }
 
+  // The landing page at / is where readers pick a language, so it is the
+  // default for the two home pages. src/pages/index.astro carries the same set.
+  if (route.id === "en" || route.id === "th") {
+    for (const entry of route.head) {
+      if (entry.attrs?.hreflang === "x-default") entry.attrs.href = `${site}/`;
+    }
+  }
+
   // Structured data describes the format as a whole, so it belongs on the
   // home pages only, not on every page of the docs.
   if (route.id === locale && (locale === "en" || locale === "th")) {
     route.head.push({
       tag: "script",
       attrs: { type: "application/ld+json" },
-      content: JSON.stringify([
-        {
-          "@context": "https://schema.org",
-          "@type": "TechArticle",
-          name: "ThaiMusicXML Specification",
-          headline:
-            "ThaiMusicXML: An open digital notation standard for Thai Traditional Music",
-          description:
-            "ThaiMusicXML is an open, royalty-free XML file format for Thai traditional music (เพลงไทยเดิม). It records notation in a form software can validate, search, print, and exchange without tying scores to any single editor.",
-          url: `${site}/${locale}/`,
-          inLanguage: locale,
-          author: {
-            "@type": "Person",
-            name: "Nopparuj Ananvoranich",
-            url: "https://anan.ovh/",
-          },
-          license:
-            "https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/LICENSE.txt",
-          codeRepository: "https://github.com/Nopparuj-an/ThaiMusicXML",
+      content: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        name: "ThaiMusicXML Specification",
+        headline:
+          "ThaiMusicXML: An open digital notation standard for Thai Traditional Music",
+        description:
+          "ThaiMusicXML is an open, royalty-free XML file format for Thai traditional music (เพลงไทยเดิม). It records notation in a form software can validate, search, print, and exchange without tying scores to any single editor.",
+        url: `${site}/${locale}/`,
+        inLanguage: locale,
+        author: {
+          "@type": "Person",
+          name: "Nopparuj Ananvoranich",
+          url: "https://anan.ovh/",
         },
-        {
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "ThaiMusicXML",
-          url: `${site}/`,
-          description:
-            "Documentation site for ThaiMusicXML, an open digital notation standard for Thai Traditional Music.",
-        },
-      ]),
+        license:
+          "https://github.com/Nopparuj-an/ThaiMusicXML/blob/main/LICENSE.txt",
+        codeRepository: "https://github.com/Nopparuj-an/ThaiMusicXML",
+      }),
     });
   }
 });

@@ -14,8 +14,6 @@ const site = "https://thaimusicxml.anan.ovh";
 export default defineConfig({
   site,
   redirects: {
-    // The same redirect for every visitor and crawler. /en/ links to /th/.
-    "/": "/en/",
     // Keeps the version selector from landing on a 404: a page missing from a
     // version redirects to that version's introduction. Also catches retired
     // URL segments.
@@ -181,12 +179,11 @@ export default defineConfig({
       ],
     }),
     sitemap({
-      // The root redirects to /en/; archived versions and the namespace page
-      // are noindex.
+      // Archived versions and the namespace page are noindex.
       filter: (page) => {
         // https://site/en/v1_0/... -> "v1_0"
         const segment = page.replace(site, "").split("/")[2];
-        return page !== `${site}/` && !page.startsWith(`${site}/ns/`) && !versions.some((v) => v.slug === segment);
+        return !page.startsWith(`${site}/ns/`) && !versions.some((v) => v.slug === segment);
       },
       // Emits xhtml:link alternates so each URL declares its translation.
       i18n: {
@@ -195,6 +192,11 @@ export default defineConfig({
       },
       serialize: (item) => {
         const lastmod = lastmodForUrl(item.url, site);
+        // The plugin reads the landing page at / as English. It is the
+        // language picker, so it is the default next to /en/ and /th/.
+        for (const link of item.links ?? []) {
+          if (link.url === `${site}/`) link.lang = "x-default";
+        }
         return lastmod ? { ...item, lastmod } : item;
       },
     }),
