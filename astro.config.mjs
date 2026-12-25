@@ -6,6 +6,7 @@ import starlightVersions from "starlight-versions";
 import { lastmodForUrl } from "./scripts/doc-lastmod.mjs";
 import { versions } from "./versions.config.mjs";
 import { versionRedirects } from "./scripts/version-redirects.mjs";
+import { indexableRedirects } from "./scripts/indexable-redirects.mjs";
 
 const site = "https://thaimusicxml.anan.ovh";
 
@@ -13,14 +14,13 @@ const site = "https://thaimusicxml.anan.ovh";
 export default defineConfig({
   site,
   redirects: {
-    // The same redirect for every visitor and crawler. /en/ links to /th/.
-    "/": "/en/",
     // Keeps the version selector from landing on a 404: a page missing from a
     // version redirects to that version's introduction. Also catches retired
     // URL segments.
     ...versionRedirects(),
   },
   integrations: [
+    indexableRedirects(),
     starlight({
       plugins: [
         // The list of archived versions lives in versions.config.mjs.
@@ -34,6 +34,7 @@ export default defineConfig({
         replacesTitle: true,
       },
       customCss: ["./src/styles/custom.css"],
+      components: { Footer: "./src/components/Footer.astro" },
       social: [
         {
           icon: "github",
@@ -45,6 +46,17 @@ export default defineConfig({
         baseUrl: "https://github.com/Nopparuj-an/ThaiMusicXML/edit/main/",
       },
       head: [
+        // Plain-text docs for AI agents. src/components/Footer.astro has the
+        // visible link.
+        {
+          tag: "link",
+          attrs: {
+            rel: "alternate",
+            type: "text/plain",
+            href: "/llms.txt",
+            title: "llms.txt",
+          },
+        },
         {
           tag: "meta",
           attrs: {
@@ -167,11 +179,11 @@ export default defineConfig({
       ],
     }),
     sitemap({
-      // The root redirects to /en/, and archived versions are noindex.
+      // Archived versions and the namespace page are noindex.
       filter: (page) => {
         // https://site/en/v1_0/... -> "v1_0"
         const segment = page.replace(site, "").split("/")[2];
-        return page !== `${site}/` && !versions.some((v) => v.slug === segment);
+        return !page.startsWith(`${site}/ns/`) && !versions.some((v) => v.slug === segment);
       },
       // Emits xhtml:link alternates so each URL declares its translation.
       i18n: {
@@ -180,6 +192,11 @@ export default defineConfig({
       },
       serialize: (item) => {
         const lastmod = lastmodForUrl(item.url, site);
+        // The plugin reads the landing page at / as English. It is the
+        // language picker, so it is the default next to /en/ and /th/.
+        for (const link of item.links ?? []) {
+          if (link.url === `${site}/`) link.lang = "x-default";
+        }
         return lastmod ? { ...item, lastmod } : item;
       },
     }),

@@ -41,7 +41,7 @@ export function docLastmod() {
 export function lastmodForUrl(url, site) {
   const map = docLastmod();
   const path = url.replace(site, "").replace(/^\/|\/$/g, "");
-  if (!path) return undefined;
+  if (!path) return map.get("src/pages/index.astro");
 
   const [lang, ...rest] = path.split("/");
   const slug = rest.join("/");
