@@ -14,7 +14,9 @@
 //
 // The rules implemented here are the "must" statements collected in
 // https://thaimusicxml.anan.ovh/en/reference/conformance/
-// Warnings are printed but never fail the run.
+// Valid fixtures declare each expected warning with an EXPECT-WARNING XML
+// comment containing a message fragment. Missing and unexpected warnings
+// fail the run. Use --explain to show the expected warnings.
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -705,8 +707,7 @@ try {
   process.exit(1);
 }
 
-// --explain reports, for each invalid file, which layer rejected it and why,
-// so the corpus can be checked against what each file was written to prove.
+// --explain shows expected warnings and explains why invalid fixtures were rejected.
 const explain = process.argv.includes("--explain");
 
 const parser = new DOMParser({
@@ -747,9 +748,22 @@ for (const expectation of ["valid", "invalid"]) {
     if (expectation === "valid") {
       if (schemaError) failures.push({ file, reason: `schema: ${schemaError}` });
       for (const e of errors) failures.push({ file, reason: `rules: ${e}` });
-      for (const w of warnings) {
-        console.warn(`  warning  ${file}: ${w}`);
+      const expectedWarnings = Array.from(
+        source.matchAll(/<!--\s*EXPECT-WARNING:\s*(\S.*?)\s*-->/g),
+        ([, fragment]) => fragment,
+      );
+      for (const warning of warnings) {
+        const index = expectedWarnings.findIndex((fragment) => warning.includes(fragment));
+        if (index === -1) {
+          failures.push({ file, reason: `unexpected warning: ${warning}` });
+          continue;
+        }
+        expectedWarnings.splice(index, 1);
         warned++;
+        if (explain) console.log(`  expected warning  ${name}: ${warning}`);
+      }
+      for (const fragment of expectedWarnings) {
+        failures.push({ file, reason: `missing expected warning: ${fragment}` });
       }
     } else if (!schemaError && errors.length === 0) {
       failures.push({
@@ -768,7 +782,7 @@ for (const expectation of ["valid", "invalid"]) {
 
 if (failures.length === 0) {
   console.log(
-    `${checked} corpus file(s) behaved as expected${warned ? `, ${warned} warning(s)` : ""}.`,
+    `${checked} corpus file(s) behaved as expected${warned ? `, ${warned} expected warning(s)` : ""}.`,
   );
   process.exit(0);
 }

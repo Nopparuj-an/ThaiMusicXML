@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- EXPECT-WARNING: nathap value "ปรบไก" is outside the recommended list -->
+<!-- EXPECT-WARNING: tuning reference "c-majro" is outside the recommended list -->
+<!-- EXPECT-WARNING: <composer> has <text> children, so its sibling text is discarded -->
+<!-- EXPECT-WARNING: octave alongside the Thai modifier in pitch="ดํ" is redundant and ignored -->
+<!-- EXPECT-WARNING: octave on a note that uses sound has no effect and is discarded -->
 <!-- A valid document that a conforming processor should nevertheless warn
      about five times. Nothing here makes the file invalid: the rule in
      each case is warn, never reject.

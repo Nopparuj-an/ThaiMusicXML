@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- EXPECT-WARNING: Section passes now count within the nearest repeat. -->
 <!-- A completely empty <measure> inside an <ending> line means "unchanged
      from the line being replaced" - the arranger only has to write out the
      measures that actually differ. Measure 1 here is left empty on pass 2,

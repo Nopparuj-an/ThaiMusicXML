@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- EXPECT-WARNING: Section passes now count within the nearest repeat. -->
 <!-- A bow span reaching into a line an ending overrides. The stop appears in
      both versions of line 2: once in the regular line for the pass that plays
      it, once in the ending's line for the pass that plays that instead.

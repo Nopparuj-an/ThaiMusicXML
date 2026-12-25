@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- EXPECT-WARNING: Section passes now count within the nearest repeat. -->
 <!-- A lyric part varying its words on the second pass. The ending's measure
      holds two syllables where the line it replaces holds one syllable and a
      rest: a lyric part's item count is its own business in an ending as

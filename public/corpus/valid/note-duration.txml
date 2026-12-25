@@ -1,15 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- A duration can be an integer, a decimal, or an exact fraction. -->
+<!-- Pitched and unpitched notes can carry duration. Values can be
+     integers, decimals, or exact fractions. -->
 <thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.1">
   <header><title>ทดสอบความยาวเสียง</title></header>
   <structure><section id="s1"/></structure>
-  <ensemble><part id="P1"><instrument-name>ระนาดเอก</instrument-name></part></ensemble>
+  <ensemble>
+    <part id="P1"><instrument-name>ระนาดเอก</instrument-name></part>
+    <part id="P2" type="unpitched"><instrument-name>ฉิ่ง</instrument-name></part>
+  </ensemble>
   <part-data part="P1">
     <section-ref section="s1">
       <line number="1">
         <measure number="1">
           <note pitch="ด" duration="4"/><rest/><rest/>
           <group><note pitch="ร" duration="1/3"/><rest/><note pitch="ม" duration="0.5"/></group>
+        </measure>
+      </line>
+    </section-ref>
+  </part-data>
+  <part-data part="P2">
+    <section-ref section="s1">
+      <annotation>0 = ฉิ่ง / 1 = ฉับ</annotation>
+      <line number="1">
+        <measure number="1">
+          <rest/><note sound="0" duration="0.5"/><rest/><note sound="1"/>
         </measure>
       </line>
     </section-ref>
