@@ -28,12 +28,13 @@
       type, declared elsewhere in the document
     - that a stack is shared by at least two parts, adjacent in <ensemble>
       and numbered from 1 up
+    - that every row of a stack names the same instrument
     - a chord measure's item count against the measure's beat count
     - at most one <text> per align value
     - variation addresses, exit lines, and pass selectors
     - line-repeat ranges against the section's line count
     - bow, parenthesis, and link span matching
-    - recommended-value warnings for nathap and tuning
+    - recommended-value warnings for nathap, tuning, and instrument
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" targetNamespace="https://thaimusicxml.anan.ovh/ns/1" xmlns:ns1="https://thaimusicxml.anan.ovh/ns/1">
   <!--
@@ -227,6 +228,7 @@
           </xs:restriction>
         </xs:simpleType>
       </xs:attribute>
+      <xs:attribute name="instrument" type="ns1:non-empty-string"/>
       <xs:attribute name="stack" type="ns1:non-empty-string"/>
       <xs:attribute name="row" type="xs:positiveInteger"/>
     </xs:complexType>
