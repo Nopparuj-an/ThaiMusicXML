@@ -17,14 +17,14 @@ Each part declared in `<ensemble>` has one `<part-data>`. Its `part` attribute r
 
 ```xml
 <ensemble>
-  <part id="P1">
+  <part id="P1" instrument="ranat-ek">
     <instrument-name>ระนาดเอก</instrument-name>
     <instrument-short-name>รน.เอก</instrument-short-name>
   </part>
-  <part id="P2" stack="khim" row="1">
+  <part id="P2" stack="khim" row="1" instrument="khim">
     <instrument-name>ขิม 1</instrument-name>
   </part>
-  <part id="P3" stack="khim" row="2">
+  <part id="P3" stack="khim" row="2" instrument="khim">
     <instrument-name>ขิม 2</instrument-name>
   </part>
 </ensemble>
@@ -37,10 +37,10 @@ Each `<part-data>` holds the music for one part. A part can omit a section. When
 Some instruments are notated across several rows. The `stack` and `row` attributes join parts into one visual instrument:
 
 ```xml
-<part id="P2" stack="khim" row="1">
+<part id="P2" stack="khim" row="1" instrument="khim">
   <instrument-name>ขิม 1</instrument-name>
 </part>
-<part id="P3" stack="khim" row="2">
+<part id="P3" stack="khim" row="2" instrument="khim">
   <instrument-name>ขิม 2</instrument-name>
 </part>
 ```
@@ -49,12 +49,18 @@ The two khim parts share a stack identifier. Row 1 appears above row 2. When row
 
 The arranger decides what each khim row represents. The file records the row order and identifies the instrument they belong to.
 
+## Naming the instrument for software
+
+`<instrument-name>` is printed for people to read. The optional `instrument` attribute gives editors and players a fixed name, so they can choose the right sound. Both rows of the ขิม carry `instrument="khim"` because they are one instrument.
+
+Pick the value from the [instrument list](/en/reference/instruments/).
+
 ## Instrument short name
 
 When a row has an `<instrument-short-name>`, the renderer uses it for the row label.
 
 ```xml
-<part id="P1">
+<part id="P1" instrument="ranat-ek">
   <instrument-name>ระนาดเอก</instrument-name>
   <instrument-short-name>รน.เอก</instrument-short-name>
 </part>
@@ -87,14 +93,14 @@ The exemptions are the two text parts. A lyric part's measures hold syllables, n
 
 This tutorial file has three parts: ระนาดเอก, ขิม 1 (stack="khim" row="1"), and ขิม 2 (stack="khim" row="2"). ท่อน 1 has all three parts. ท่อน 2 has only ระนาดเอก; the two ขิม parts have no `<section-ref>` for it, so they sit out.
 
-<ExampleXml file="tutorial7-ensemble.txml" />
+<ExampleXml file="tutorial7-ensemble-v1_1.txml" />
 
 ---
 
 Next, see [Lyrics and chords](/en/tutorial/8-lyrics/) for vocal parts, syllables, the counting rule, and chord symbols.
 
 :::note[Elements introduced]
-[`stack` attribute](/en/reference/elements/part/#attributes), [`row` attribute](/en/reference/elements/part/#attributes), [`<instrument-short-name>`](/en/reference/elements/instrument-short-name/)
+[`stack` attribute](/en/reference/elements/part/#attributes), [`row` attribute](/en/reference/elements/part/#attributes), [`instrument` attribute](/en/reference/elements/part/#instrument), [`<instrument-short-name>`](/en/reference/elements/instrument-short-name/)
 :::
 
 [Try it in the Playground](/en/playground/)

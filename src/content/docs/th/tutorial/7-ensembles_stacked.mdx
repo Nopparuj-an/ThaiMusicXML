@@ -17,14 +17,14 @@ import ExampleXml from "@/components/ExampleXml.astro";
 
 ```xml
 <ensemble>
-  <part id="P1">
+  <part id="P1" instrument="ranat-ek">
     <instrument-name>ระนาดเอก</instrument-name>
     <instrument-short-name>รน.เอก</instrument-short-name>
   </part>
-  <part id="P2" stack="khim" row="1">
+  <part id="P2" stack="khim" row="1" instrument="khim">
     <instrument-name>ขิม 1</instrument-name>
   </part>
-  <part id="P3" stack="khim" row="2">
+  <part id="P3" stack="khim" row="2" instrument="khim">
     <instrument-name>ขิม 2</instrument-name>
   </part>
 </ensemble>
@@ -37,10 +37,10 @@ import ExampleXml from "@/components/ExampleXml.astro";
 เครื่องดนตรีบางชิ้นเขียนโน้ตข้ามหลายแถว แอตทริบิวต์ `stack` กับ `row` เป็นตัวรวมพาร์ตเหล่านั้นให้เป็นเครื่องดนตรีชิ้นเดียว:
 
 ```xml
-<part id="P2" stack="khim" row="1">
+<part id="P2" stack="khim" row="1" instrument="khim">
   <instrument-name>ขิม 1</instrument-name>
 </part>
-<part id="P3" stack="khim" row="2">
+<part id="P3" stack="khim" row="2" instrument="khim">
   <instrument-name>ขิม 2</instrument-name>
 </part>
 ```
@@ -49,12 +49,18 @@ import ExampleXml from "@/components/ExampleXml.astro";
 
 ผู้เรียบเรียงกำหนดได้ว่าแต่ละแถวของขิมใช้เขียนแนวใด ในไฟล์ให้ระบุลำดับแถวและเครื่องดนตรีที่แถวนั้นสังกัด
 
+## ระบุเครื่องดนตรีให้โปรแกรมรู้
+
+`<instrument-name>` เป็นชื่อที่พิมพ์ไว้ให้คนอ่าน ส่วนแอตทริบิวต์ `instrument` ให้ชื่อมาตรฐานแก่โปรแกรมแก้ไขและโปรแกรมเล่นเพลงเพื่อเลือกเสียงให้ถูกต้อง จะใส่หรือไม่ก็ได้ ขิมทั้งสองแถวใช้ `instrument="khim"` เพราะเป็นเครื่องดนตรีชิ้นเดียวกัน
+
+เลือกค่าได้จาก[รายชื่อเครื่องดนตรี](/th/reference/instruments/)
+
 ## ชื่อย่อของเครื่องดนตรี
 
 ถ้าระบุ `<instrument-short-name>` ตัวแสดงผลจะใช้ชื่อย่อนั้นกำกับแถวโน้ต
 
 ```xml
-<part id="P1">
+<part id="P1" instrument="ranat-ek">
   <instrument-name>ระนาดเอก</instrument-name>
   <instrument-short-name>รน.เอก</instrument-short-name>
 </part>
@@ -87,14 +93,14 @@ import ExampleXml from "@/components/ExampleXml.astro";
 
 ไฟล์นี้มีสามพาร์ต คือระนาดเอก ขิม 1 (stack="khim" row="1") และขิม 2 (stack="khim" row="2") ท่อน 1 มีครบทั้งสามพาร์ต ส่วนท่อน 2 มีแต่ระนาดเอก เพราะขิมทั้งสองไม่มี `<section-ref>` ของท่อน 2 จึงหยุดไป
 
-<ExampleXml file="tutorial7-ensemble.txml" />
+<ExampleXml file="tutorial7-ensemble-v1_1.txml" />
 
 ---
 
 ขั้นต่อไป ดู [เนื้อร้องและคอร์ด](/th/tutorial/8-lyrics/) สำหรับพาร์ตขับร้อง พยางค์ กฎการนับ และสัญลักษณ์คอร์ด
 
 :::note[องค์ประกอบที่แนะนำ]
-[แอตทริบิวต์ `stack`](/th/reference/elements/part/#แอตทริบิวต์), [แอตทริบิวต์ `row`](/th/reference/elements/part/#แอตทริบิวต์), [`<instrument-short-name>`](/th/reference/elements/instrument-short-name/)
+[แอตทริบิวต์ `stack`](/th/reference/elements/part/#แอตทริบิวต์), [แอตทริบิวต์ `row`](/th/reference/elements/part/#แอตทริบิวต์), [แอตทริบิวต์ `instrument`](/th/reference/elements/part/#การระบุเครื่องดนตรี), [`<instrument-short-name>`](/th/reference/elements/instrument-short-name/)
 :::
 
 [ลองเล่นใน Playground](/th/playground/)

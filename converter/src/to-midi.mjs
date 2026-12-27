@@ -24,12 +24,12 @@ import { isTextPart } from "../../renderer/src/parts.mjs";
 // sent in a Program Change is one less. See reference/conversion's "MIDI:
 // instrument patches".
 const GM_INSTRUMENTS = [
-  { match: "ระนาดเอก", program: 14 }, // Xylophone
-  { match: "ฆ้องวงใหญ่", program: 12 }, // Vibraphone
-  { match: "ขิม", program: 16 }, // Dulcimer
-  { match: "จะเข้", program: 108 }, // Koto
-  { match: "ซอด้วง", program: 41 }, // Violin
-  { match: "ซออู้", program: 43 }, // Cello
+  { id: "ranat-ek", match: "ระนาดเอก", program: 14 }, // Xylophone
+  { id: "khong-wong-yai", match: "ฆ้องวงใหญ่", program: 12 }, // Vibraphone
+  { id: "khim", match: "ขิม", program: 16 }, // Dulcimer
+  { id: "chakhe", match: "จะเข้", program: 108 }, // Koto
+  { id: "so-duang", match: "ซอด้วง", program: 41 }, // Violin
+  { id: "so-u", match: "ซออู้", program: 43 }, // Cello
 ];
 const DEFAULT_PROGRAM = 14; // Xylophone, with a warning - see "MIDI: instrument patches"
 
@@ -38,11 +38,18 @@ const DEFAULT_PROGRAM = 14; // Xylophone, with a warning - see "MIDI: instrument
 const PERCUSSION_NOTES = [38, 39, 42, 46, 45, 50, 56, 75];
 const PERCUSSION_CHANNEL = 9; // MIDI channel 10, 0-indexed
 
-/** GM program (1-indexed) for a pitched instrument-name, overrides checked first, substring match against the table otherwise. */
-function resolveProgram(instrumentName, overrides, warn) {
+/**
+ * GM program (1-indexed) for a pitched part. Overrides come first, then the
+ * part's `instrument`, then a substring match on its instrument-name for files
+ * that carry no `instrument` or one this table has no patch for.
+ */
+function resolveProgram({ instrument, name: instrumentName }, overrides, warn) {
+  if (instrument && Object.hasOwn(overrides, instrument)) return overrides[instrument];
   for (const [match, program] of Object.entries(overrides)) {
     if (instrumentName.includes(match)) return program;
   }
+  const known = GM_INSTRUMENTS.find(({ id }) => id === instrument);
+  if (known) return known.program;
   for (const { match, program } of GM_INSTRUMENTS) {
     if (instrumentName.includes(match)) return program;
   }
@@ -262,8 +269,8 @@ function addNoteEvents(track, group, channel, unrolled, tuning, noteTick, percus
  * `options.tuning` overrides <tuning> or its absence; `options.splitStacks`
  * gives each stacked row its own track instead of merging them;
  * `options.instrumentMap`/`options.percussionMap` override the built-in GM
- * patch/percussion-note tables, keyed the same way (a substring of
- * `instrument-name`, or a literal `sound` code).
+ * patch/percussion-note tables, keyed the same way (a part's `instrument`
+ * value or a substring of its `instrument-name`, or a literal `sound` code).
  */
 export function toMidi(doc, options = {}) {
   const warn = dedupeWarn(options.warn ?? (() => {}));
@@ -349,7 +356,7 @@ export function toMidi(doc, options = {}) {
     const channel = channels[i];
     track.add(0, textMetaEvent(0x03, group.name));
     if (channel !== PERCUSSION_CHANNEL) {
-      const program = resolveProgram(group.members[0].name, instrumentMap, warn);
+      const program = resolveProgram(group.members[0], instrumentMap, warn);
       if (!Number.isInteger(program) || program < 1 || program > 128)
         throw new Error(`instrument "${group.name}": MIDI program ${program} is out of range (1–128)`);
       track.add(0, [0xc0 | channel, program - 1]);

@@ -25,7 +25,9 @@
 //                              and measured across the whole ensemble, so
 //                              the parts stay aligned. MusicXML only.
 //   --instrument-map <file>   JSON file overriding MIDI General MIDI patch
-//                              lookup: { "substring of instrument-name": 41 },
+//                              lookup: { "so-duang": 41 }, keyed by a part's
+//                              instrument value or a substring of its
+//                              instrument-name;
 //                              program numbers 1-indexed as GM names them.
 //   --percussion-map <file>   JSON file overriding MIDI percussion notes:
 //                              { "sound code": 38 }.

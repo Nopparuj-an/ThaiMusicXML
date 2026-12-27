@@ -138,6 +138,11 @@ export default defineConfig({
               slug: "reference/conversion",
             },
             {
+              label: "Instruments",
+              translations: { th: "เครื่องดนตรี" },
+              slug: "reference/instruments",
+            },
+            {
               label: "Elements",
               translations: { th: "องค์ประกอบ" },
               items: [

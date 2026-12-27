@@ -259,6 +259,28 @@ test("a known instrument name resolves to its General MIDI program", () => {
   assert.equal(programChange.program, 13); // Xylophone, GM program 14, 0-indexed
 });
 
+test("a part's instrument picks the General MIDI program before its name does", () => {
+  const program = (attributes, name, options = {}) => {
+    const doc = resolve(
+      score(
+        `<part-data part="P1"><section-ref section="s1">
+          <line number="1"><measure number="1"><note pitch="ด"/></measure></line>
+        </section-ref></part-data>`,
+        { ensemble: `<part id="P1"${attributes}><instrument-name>${name}</instrument-name></part>` },
+      ),
+    );
+    const { tracks } = readMidi(toMidi(doc, options));
+    return tracks[1].find((e) => e.programChange).program;
+  };
+  // Programs read back 0-indexed.
+  assert.equal(program(` instrument="khim"`, "Top row"), 15);
+  assert.equal(program(` instrument="khim"`, "ระนาดเอก"), 15);
+  // A value with no patch of its own falls back to the name.
+  assert.equal(program(` instrument="my-khim"`, "ขิม 1"), 15);
+  // An override can name the instrument value.
+  assert.equal(program(` instrument="khim"`, "Top row", { instrumentMap: { khim: 5 } }), 4);
+});
+
 test("an unmatched instrument name falls back to Xylophone with a warning", () => {
   const doc = resolve(
     score(

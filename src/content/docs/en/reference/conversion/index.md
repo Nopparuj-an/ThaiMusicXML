@@ -15,7 +15,7 @@ Both export formats need an onset and a duration for every note. Thai notation g
 | Pitch reference when `<tuning>` is present | Use the declared `reference`; a command-line override may force one regardless | [Pitch](#pitch) |
 | How far a note extends through trailing rests | Up to the end of its own measure, never tied into the next; in a stacked row, also capped at the next attack in any sibling row | [Rests](#rests) |
 | MIDI tuning accuracy | Use the same 12-TET major-scale mapping as the MusicXML export | [MIDI: pitch](#pitch-1) |
-| MIDI patch for a pitched part | Lookup by `instrument-name` against a known-name table, generic patch on no match | [MIDI: instrument patches](#instrument-patches) |
+| MIDI patch for a pitched part | Lookup by `instrument`, then by `instrument-name`; generic patch on no match | [MIDI: instrument patches](#instrument-patches) |
 | MIDI note for an unpitched `sound` code | Auto-assigned from a General MIDI percussion note, in order of first appearance; configurable | [MIDI: percussion](#percussion) |
 | Time signature (MusicXML) | 2/4, one measure to the bar; one note slot per eighth note in a four-beat measure | [MusicXML: rhythm](#rhythm) |
 | A measure whose beat count does not divide 2/4 exactly (MusicXML) | Fits the same 2/4 bar using written divisions and tuplets | [MusicXML: rhythm](#rhythm) |
@@ -125,17 +125,17 @@ MIDI export uses the same 12-TET major-scale mapping as MusicXML. It writes each
 
 ### Instrument patches
 
-The exporter looks for a known Thai instrument name anywhere in `instrument-name`, so ขิม 1 matches ขิม. Use `--instrument-map` to override a match. If no name matches, the exporter uses Xylophone and issues a warning.
+The exporter first looks up the part's [`instrument`](/en/reference/elements/part/#instrument) value. If the part has none, or the table has no patch for it, the exporter looks for a known Thai name anywhere in `instrument-name`, so ขิม 1 matches ขิม. Use `--instrument-map` to override the patch, with either an `instrument` value or part of the name as the key. If nothing matches, the exporter uses Xylophone and issues a warning.
 
-| Instrument | General MIDI patch |
-| --- | --- |
-| ระนาดเอก (ranat ek) | Xylophone |
-| ฆ้องวงใหญ่ (khong wong yai) | Vibraphone |
-| ขิม (khim) | Dulcimer |
-| จะเข้ (chakhe) | Koto |
-| ซอด้วง (saw duang) | Violin |
-| ซออู้ (saw u) | Cello |
-| Anything unmatched | Xylophone, with a warning |
+| Instrument | `instrument` | General MIDI patch |
+| --- | --- | --- |
+| ระนาดเอก (ranat ek) | `ranat-ek` | Xylophone |
+| ฆ้องวงใหญ่ (khong wong yai) | `khong-wong-yai` | Vibraphone |
+| ขิม (khim) | `khim` | Dulcimer |
+| จะเข้ (chakhe) | `chakhe` | Koto |
+| ซอด้วง (so duang) | `so-duang` | Violin |
+| ซออู้ (so u) | `so-u` | Cello |
+| Anything unmatched | n/a | Xylophone, with a warning |
 
 The writer reserves channel 10 for percussion. It assigns one channel per pitched instrument or stack and reports an error if the score needs more than 15 pitched channels.
 

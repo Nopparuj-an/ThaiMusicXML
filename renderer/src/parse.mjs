@@ -44,7 +44,7 @@ const KNOWN_ATTRIBUTES = new Map([
   ["repeat", ["times"]], ["section", ["id", "name"]],
   ["line-repeat", ["first", "last", "times"]], ["play", ["section"]],
   ["exit", ["pass", "after-line"]], ["variation", ["pass"]],
-  ["ensemble", []], ["part", ["id", "type", "stack", "row"]],
+  ["ensemble", []], ["part", ["id", "type", "instrument", "stack", "row"]],
   ["instrument-name", []], ["instrument-short-name", []],
   ["part-data", ["part"]], ["section-ref", ["section"]], ["ending", ["pass"]],
   ["line", ["number", "id"]], ["measure", ["number", "id"]],
@@ -345,6 +345,7 @@ export function parseDocument(source, { warn = () => {} } = {}) {
   const parts = els(ensemble, "part").map((p) => ({
     id: p.getAttribute("id"),
     type: p.getAttribute("type") || "pitched",
+    instrument: p.getAttribute("instrument") || null,
     stack: p.getAttribute("stack") || null,
     row: p.hasAttribute("row") ? Number(p.getAttribute("row")) : null,
     name: text(el(p, "instrument-name")),

@@ -28,12 +28,13 @@
       type, declared elsewhere in the document
     - that a stack is shared by at least two parts, adjacent in <ensemble>
       and numbered from 1 up
+    - that every row of a stack names the same instrument
     - a chord measure's item count against the measure's beat count
     - at most one <text> per align value
     - variation addresses, exit lines, and pass selectors
     - line-repeat ranges against the section's line count
     - bow, parenthesis, and link span matching
-    - recommended-value warnings for nathap and tuning
+    - recommended-value warnings for nathap, tuning, and instrument
 -->
 <grammar xmlns="http://relaxng.org/ns/structure/1.0"
          ns="https://thaimusicxml.anan.ovh/ns/1"
@@ -255,7 +256,9 @@
       <!--
         A lyric or chord part is one row of text and joins no stack, so it
         takes neither stack nor row. A notated part may be one row of a
-        stacked instrument, where stack and row appear together or not at all.
+        stacked instrument, where stack and row appear together or not at all,
+        and may name its instrument. The recommended names are an open list, so
+        any non-empty value is accepted here.
       -->
       <choice>
         <attribute name="type">
@@ -272,6 +275,9 @@
                 <value>unpitched</value>
               </choice>
             </attribute>
+          </optional>
+          <optional>
+            <attribute name="instrument"><ref name="non-empty-string"/></attribute>
           </optional>
           <optional>
             <group>

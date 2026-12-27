@@ -15,6 +15,8 @@ Text. Use the English name or the Thai name.
 
 On one row of a [stacked instrument](/en/reference/elements/part/#stacked-instruments) this also says which row it is, since `row` records only a position. `ฆ้องวงใหญ่ มือขวา` names the instrument and the hand together.
 
+This is the name people read. To identify the instrument for software, use the part's [`instrument`](/en/reference/elements/part/#instrument) attribute.
+
 ## Example
 
 ```xml

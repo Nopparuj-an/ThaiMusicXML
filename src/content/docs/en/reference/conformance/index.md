@@ -117,7 +117,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 
 :::
 
-[`<nathap>`](/en/reference/elements/nathap/)'s `value` and [`<tuning>`](/en/reference/elements/tuning/)'s `reference` are open. Both take any non-empty string, and both publish a recommended list. A validator warns on a value outside that list and must not reject it, which catches a misspelling of a known name without turning an unusual one into an invalid document.
+[`<nathap>`](/en/reference/elements/nathap/)'s `value`, [`<tuning>`](/en/reference/elements/tuning/)'s `reference`, and [`<part>`](/en/reference/elements/part/#instrument)'s `instrument` are open. Each takes any non-empty string and has a recommended list. A validator warns on a value outside that list and must not reject it, which catches a misspelling of a known name without turning an unusual one into an invalid document.
 
 :::note[Examples]
 
@@ -343,7 +343,8 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A `<part-data>`'s `<section-ref>` elements may also appear in any order, and that order means nothing. What order the sections play in is `<structure>`'s to say; a `<section-ref>` only says which section a run of lines belongs to.
 - A `<section>` that no `<part-data>` references has no music. It is not played, contributes no rows to the page, and the rules below that count its lines and measures do not apply to it.
 - A `<part>` with `stack` must also have `row`, and vice versa. A `stack` value must be shared by at least two parts, their `row` values must run from `1` upward with no gaps or repeats, and they must be adjacent in `<ensemble>` in ascending `row` order.
-- A `type="lyric"` or `type="chord"` part must not carry `stack` or `row`. A stack is one instrument's own rows, and neither words nor chord symbols are a region of an instrument.
+- A `type="lyric"` or `type="chord"` part must not carry `stack` or `row`. A stack is one instrument's own rows, and neither words nor chord symbols are a region of an instrument. Neither type may carry `instrument`.
+- The parts of one stack must all carry the same `instrument`, or all omit it.
 
 :::danger[Rejected]
 
@@ -377,6 +378,10 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 <!-- ✗ rejected: row values with a gap (1, 3, not 1, 2) -->
 <part id="P3" stack="khong" row="1">...</part>
 <part id="P4" stack="khong" row="3">...</part>
+
+<!-- ✗ rejected: two rows of one stack naming different instruments -->
+<part id="P3" stack="khong" row="1" instrument="khong-wong-yai">...</part>
+<part id="P4" stack="khong" row="2" instrument="khong-wong-lek">...</part>
 ```
 
 :::
@@ -498,7 +503,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
 - Thai octave marks in `pitch` set the octave. Each nikhahit raises it by one and each pinthu lowers it by one. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.
-- `<nathap>`'s `value` and `<tuning>`'s `reference` accept any non-empty string. Validators should warn on a value outside the recommended list on the element's page, and must not reject it.
+- `<nathap>`'s `value`, `<tuning>`'s `reference`, and `<part>`'s `instrument` accept any non-empty string. Validators should warn on a value outside the recommended list, and must not reject it.
 - `<bpm>` content must be a positive integer.
 - A `<link>` span is valid in any notated part. Where the containing `<part>` has a `stack`, the curve reaches that instrument's other rows; where it has none, the curve marks the span's own notes. Either way there is a row for it to reach, since a stack is made of notated parts only.
 

@@ -245,7 +245,7 @@ An optional sign followed by digits. `octave` takes any integer; `times`, `first
 
 :::
 
-[`<nathap>`](/en/reference/elements/nathap/)'s `value` and [`<tuning>`](/en/reference/elements/tuning/)'s `reference` are open. Both take any non-empty string, and both publish a recommended list. A validator warns on a value outside that list and must not reject it, which catches a misspelling of a known name without turning an unusual one into an invalid document.
+[`<nathap>`](/en/reference/elements/nathap/)'s `value`, [`<tuning>`](/en/reference/elements/tuning/)'s `reference`, and [`<part>`](/en/reference/elements/part/#instrument)'s `instrument` are open. Each takes any non-empty string and has a recommended list. A validator warns on a value outside that list and must not reject it, which catches a misspelling of a known name without turning an unusual one into an invalid document.
 
 :::note[Examples]
 
@@ -471,7 +471,8 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A `<part-data>`'s `<section-ref>` elements may also appear in any order, and that order means nothing. What order the sections play in is `<structure>`'s to say; a `<section-ref>` only says which section a run of lines belongs to.
 - A `<section>` that no `<part-data>` references has no music. It is not played, contributes no rows to the page, and the rules below that count its lines and measures do not apply to it.
 - A `<part>` with `stack` must also have `row`, and vice versa. A `stack` value must be shared by at least two parts, their `row` values must run from `1` upward with no gaps or repeats, and they must be adjacent in `<ensemble>` in ascending `row` order.
-- A `type="lyric"` or `type="chord"` part must not carry `stack` or `row`. A stack is one instrument's own rows, and neither words nor chord symbols are a region of an instrument.
+- A `type="lyric"` or `type="chord"` part must not carry `stack` or `row`. A stack is one instrument's own rows, and neither words nor chord symbols are a region of an instrument. Neither type may carry `instrument`.
+- The parts of one stack must all carry the same `instrument`, or all omit it.
 
 :::danger[Rejected]
 
@@ -505,6 +506,10 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 <!-- ✗ rejected: row values with a gap (1, 3, not 1, 2) -->
 <part id="P3" stack="khong" row="1">...</part>
 <part id="P4" stack="khong" row="3">...</part>
+
+<!-- ✗ rejected: two rows of one stack naming different instruments -->
+<part id="P3" stack="khong" row="1" instrument="khong-wong-yai">...</part>
+<part id="P4" stack="khong" row="2" instrument="khong-wong-lek">...</part>
 ```
 
 :::
@@ -626,7 +631,7 @@ Where an element takes either plain text or [`<text>`](/en/reference/elements/te
 - A romanized base note may be written in upper or lower case. Case carries no meaning, and the renderer decides which case appears on the page.
 - Thai octave marks in `pitch` set the octave. Each nikhahit raises it by one and each pinthu lowers it by one. If the same note also has an `octave` attribute, validators should accept the note and warn that the attribute is ignored.
 - `<chan>`'s `value` must be one of the five listed levels, matched exactly. Validators must reject any other value.
-- `<nathap>`'s `value` and `<tuning>`'s `reference` accept any non-empty string. Validators should warn on a value outside the recommended list on the element's page, and must not reject it.
+- `<nathap>`'s `value`, `<tuning>`'s `reference`, and `<part>`'s `instrument` accept any non-empty string. Validators should warn on a value outside the recommended list, and must not reject it.
 - `<bpm>` content must be a positive integer.
 - A `<link>` span is valid in any notated part. Where the containing `<part>` has a `stack`, the curve reaches that instrument's other rows; where it has none, the curve marks the span's own notes. Either way there is a row for it to reach, since a stack is made of notated parts only.
 
@@ -784,7 +789,7 @@ Both export formats need an onset and a duration for every note. Thai notation g
 | Pitch reference when `<tuning>` is present | Use the declared `reference`; a command-line override may force one regardless | [Pitch](#pitch) |
 | How far a note extends through trailing rests | Up to the end of its own measure, never tied into the next; in a stacked row, also capped at the next attack in any sibling row | [Rests](#rests) |
 | MIDI tuning accuracy | Use the same 12-TET major-scale mapping as the MusicXML export | [MIDI: pitch](#pitch-1) |
-| MIDI patch for a pitched part | Lookup by `instrument-name` against a known-name table, generic patch on no match | [MIDI: instrument patches](#instrument-patches) |
+| MIDI patch for a pitched part | Lookup by `instrument`, then by `instrument-name`; generic patch on no match | [MIDI: instrument patches](#instrument-patches) |
 | MIDI note for an unpitched `sound` code | Auto-assigned from a General MIDI percussion note, in order of first appearance; configurable | [MIDI: percussion](#percussion) |
 | Time signature (MusicXML) | 2/4, one measure to the bar; one note slot per eighth note in a four-beat measure | [MusicXML: rhythm](#rhythm) |
 | A measure whose beat count does not divide 2/4 exactly (MusicXML) | Fits the same 2/4 bar using written divisions and tuplets | [MusicXML: rhythm](#rhythm) |
@@ -894,17 +899,17 @@ MIDI export uses the same 12-TET major-scale mapping as MusicXML. It writes each
 
 ### Instrument patches
 
-The exporter looks for a known Thai instrument name anywhere in `instrument-name`, so ขิม 1 matches ขิม. Use `--instrument-map` to override a match. If no name matches, the exporter uses Xylophone and issues a warning.
+The exporter first looks up the part's [`instrument`](/en/reference/elements/part/#instrument) value. If the part has none, or the table has no patch for it, the exporter looks for a known Thai name anywhere in `instrument-name`, so ขิม 1 matches ขิม. Use `--instrument-map` to override the patch, with either an `instrument` value or part of the name as the key. If nothing matches, the exporter uses Xylophone and issues a warning.
 
-| Instrument | General MIDI patch |
-| --- | --- |
-| ระนาดเอก (ranat ek) | Xylophone |
-| ฆ้องวงใหญ่ (khong wong yai) | Vibraphone |
-| ขิม (khim) | Dulcimer |
-| จะเข้ (chakhe) | Koto |
-| ซอด้วง (saw duang) | Violin |
-| ซออู้ (saw u) | Cello |
-| Anything unmatched | Xylophone, with a warning |
+| Instrument | `instrument` | General MIDI patch |
+| --- | --- | --- |
+| ระนาดเอก (ranat ek) | `ranat-ek` | Xylophone |
+| ฆ้องวงใหญ่ (khong wong yai) | `khong-wong-yai` | Vibraphone |
+| ขิม (khim) | `khim` | Dulcimer |
+| จะเข้ (chakhe) | `chakhe` | Koto |
+| ซอด้วง (so duang) | `so-duang` | Violin |
+| ซออู้ (so u) | `so-u` | Cello |
+| Anything unmatched | n/a | Xylophone, with a warning |
 
 The writer reserves channel 10 for percussion. It assigns one channel per pitched instrument or stack and reports an error if the score needs more than 15 pitched channels.
 
@@ -1697,6 +1702,8 @@ Text. Use the English name or the Thai name.
 
 On one row of a [stacked instrument](/en/reference/elements/part/#stacked-instruments) this also says which row it is, since `row` records only a position. `ฆ้องวงใหญ่ มือขวา` names the instrument and the hand together.
 
+This is the name people read. To identify the instrument for software, use the part's [`instrument`](/en/reference/elements/part/#instrument) attribute.
+
 ## Example
 
 ```xml
@@ -2395,6 +2402,7 @@ The declaration gives the row its name and type. Its measures belong in the corr
 | --------- | -------- | ------ | ---------------------------------------------------------------------------------------- |
 | `id`      | Yes      | ID     | Unique identifier. Referenced by `<part-data part="...">`.                               |
 | `type`    | No       | string | `"pitched"`, `"unpitched"`, `"lyric"`, or `"chord"`. Determines what this part's measures hold. Default: `"pitched"`. |
+| `instrument` | No   | string | Names the instrument from a recommended list, such as `khim`, so a player can pick its sound. Omit for lyric and chord parts. See [Instrument](#instrument) below. |
 | `stack`   | No       | string | Joins this part to the other rows of the same instrument. Parts sharing a `stack` value read as one instrument. Omit for single-row instruments and for lyric and chord parts. See [Conformance](#conformance) below. |
 | `row`     | If `stack` is present | integer | This part's position within the stack, counting from `1` at the top. See [Conformance](#conformance) below. |
 
@@ -2406,22 +2414,22 @@ The declaration gives the row its name and type. Its measures belong in the corr
 ## Example
 
 ```xml
-<part id="P1">
+<part id="P1" instrument="ranat-ek">
   <instrument-name>Ranat Ek</instrument-name>
 </part>
 ```
 
 ```xml
-<part id="P2" type="unpitched">
+<part id="P2" type="unpitched" instrument="ching">
   <instrument-name>Ching</instrument-name>
 </part>
 ```
 
 ```xml
-<part id="P3" stack="khong" row="1">
+<part id="P3" stack="khong" row="1" instrument="khong-wong-yai">
   <instrument-name>ฆ้องวงใหญ่ มือขวา</instrument-name>
 </part>
-<part id="P4" stack="khong" row="2">
+<part id="P4" stack="khong" row="2" instrument="khong-wong-yai">
   <instrument-name>ฆ้องวงใหญ่ มือซ้าย</instrument-name>
 </part>
 ```
@@ -2449,6 +2457,14 @@ The declaration gives the row its name and type. Its measures belong in the corr
 | `lyric` | [`<syllable>`](/en/reference/elements/syllable/), `<rest>` | n/a |
 | `chord` | [`<chord>`](/en/reference/elements/chord/), `<rest>` | n/a |
 
+## Instrument
+
+`instrument` tells software which instrument plays the part. An editor or player can use it to choose a sound without reading the printed name, which the arranger may write in Thai, in English, or as an abbreviation.
+
+Take the value from the [instrument list](/en/reference/instruments/) where the instrument is on it. Two parts for the same instrument carry the same value and differ in `id`. In a stack, repeat the value on every row.
+
+If a part has no `instrument`, a player can try to recognize its `<instrument-name>`.
+
 ## Text parts
 
 List lyric and chord parts in [ensemble order](/en/reference/elements/ensemble/) where their rows should appear. Common row names are `เนื้อร้อง` or `ร้อง` for lyrics and `คอร์ด` for chords. When row labels are shown, the renderer uses the short name if supplied and the full name otherwise.
@@ -2463,7 +2479,14 @@ Some instruments need more than one row of notation per line. A two-handed instr
 
 Use a non-empty string for `stack`, such as `khong`. It identifies the instrument’s rows within the file.
 
-What each row actually is goes in that part's [`<instrument-name>`](/en/reference/elements/instrument-name/), which is the only place it can go, since `row` records a position and nothing more. On a two-handed instrument the right hand conventionally takes the top row, but that is a convention rather than a rule, and a file that does not say `มือขวา` somewhere has not recorded which hand is which.
+`row` records a position. Software that needs to know what a row holds can assume the usual order:
+
+| Rows | From top to bottom |
+| --- | --- |
+| 2 | Right hand, left hand |
+| 3 | Highest region to lowest |
+
+An arranger may use another order, and the file stays valid. Say what each row is in that part's [`<instrument-name>`](/en/reference/elements/instrument-name/), as in `ฆ้องวงใหญ่ มือขวา`, so a reader does not depend on the convention.
 
 A stack has at least two rows. The format sets no upper limit.
 
@@ -2480,6 +2503,9 @@ A stack has at least two rows. The format sets no upper limit.
 - `type` must be `"pitched"`, `"unpitched"`, `"lyric"`, or `"chord"`. Validators must reject any other value.
 - A `type="lyric"` part's measures must hold only [`<syllable>`](/en/reference/elements/syllable/#conformance) and `<rest>` children, and are exempt from the beat-count agreement in [`<section-ref>`](/en/reference/elements/section-ref/#conformance).
 - A `type="chord"` part's measures must hold only [`<chord>`](/en/reference/elements/chord/#conformance) and `<rest>` children, with no more items than the measure has beats, and are exempt from that same agreement.
+- `instrument` may be any non-empty string. Validators should warn on a value outside the [instrument list](/en/reference/instruments/), and must not reject it.
+- A `type="lyric"` or `type="chord"` part must not carry `instrument`.
+- The parts of one stack must all carry the same `instrument`, or all omit it.
 - `stack` and `row` must appear together: a `<part>` with `stack` must also have `row`, and a `<part>` with `row` must also have `stack`.
 - A `stack` value must be shared by at least two `<part>` elements. One part alone is a single-row instrument and carries neither attribute.
 - A `type="lyric"` or `type="chord"` part must not carry `stack` or `row`. Every row of a stack is a notated part.
@@ -4667,6 +4693,81 @@ Covers:
 ---
 
 
+# Instruments
+
+Source: https://thaimusicxml.anan.ovh/en/reference/instruments/
+
+These are the recommended values for the [`instrument`](/en/reference/elements/part/#instrument) attribute on `<part>`. Using the same value for the same instrument lets an editor or player choose its sound.
+
+The list is open. For an instrument that is not here, use a short romanized name of your own. The score stays valid and a validator warns, which also catches a misspelled value.
+
+Apart from `voice`, values follow the Royal Thai General System of Transcription (RTGS), with hyphens between words. English writing on Thai music often spells ซอ as "saw". RTGS spells it `so`.
+
+## Ranat and gong circles
+
+| Value | Instrument |
+| --- | --- |
+| `ranat-ek` | ระนาดเอก |
+| `ranat-thum` | ระนาดทุ้ม |
+| `ranat-ek-lek` | ระนาดเอกเหล็ก |
+| `ranat-thum-lek` | ระนาดทุ้มเหล็ก |
+| `khong-wong-yai` | ฆ้องวงใหญ่ |
+| `khong-wong-lek` | ฆ้องวงเล็ก |
+
+## Strings
+
+| Value | Instrument |
+| --- | --- |
+| `khim` | ขิม |
+| `chakhe` | จะเข้ |
+| `so-duang` | ซอด้วง |
+| `so-u` | ซออู้ |
+| `so-sam-sai` | ซอสามสาย |
+| `krachappi` | กระจับปี่ |
+
+## Winds
+
+| Value | Instrument |
+| --- | --- |
+| `khlui-phiang-o` | ขลุ่ยเพียงออ |
+| `khlui-lip` | ขลุ่ยหลิบ |
+| `khlui-u` | ขลุ่ยอู้ |
+| `pi-nai` | ปี่ใน |
+| `pi-nok` | ปี่นอก |
+| `pi-chawa` | ปี่ชวา |
+
+## Voice
+
+| Value | Instrument | Notes |
+| --- | --- | --- |
+| `voice` | ขับร้อง | A vocal melody written as notes. Words go in a lyric part |
+
+## Percussion
+
+| Value | Instrument | Notes |
+| --- | --- | --- |
+| `ching` | ฉิ่ง | |
+| `chap-lek` | ฉาบเล็ก | |
+| `chap-yai` | ฉาบใหญ่ | |
+| `krap` | กรับ | |
+| `mong` | โหม่ง | |
+| `taphon` | ตะโพน | |
+| `klong-that` | กลองทัด | |
+| `klong-khaek` | กลองแขก | Both drums written in one row |
+| `klong-khaek-tua-phu` | กลองแขกตัวผู้ | The higher drum, in a row of its own |
+| `klong-khaek-tua-mia` | กลองแขกตัวเมีย | The lower drum, in a row of its own |
+| `thon` | โทน | |
+| `rammana` | รำมะนา | |
+| `thon-rammana` | โทน-รำมะนา | Both drums written in one row |
+| `klong-song-na` | กลองสองหน้า | |
+
+## Parts and types
+
+Percussion is usually written as a `type="unpitched"` part, and everything else as `pitched`. The value does not set the type, so declare `type` as usual.
+
+---
+
+
 # Rendering
 
 Source: https://thaimusicxml.anan.ovh/en/reference/rendering/
@@ -6070,14 +6171,14 @@ Each part declared in `<ensemble>` has one `<part-data>`. Its `part` attribute r
 
 ```xml
 <ensemble>
-  <part id="P1">
+  <part id="P1" instrument="ranat-ek">
     <instrument-name>ระนาดเอก</instrument-name>
     <instrument-short-name>รน.เอก</instrument-short-name>
   </part>
-  <part id="P2" stack="khim" row="1">
+  <part id="P2" stack="khim" row="1" instrument="khim">
     <instrument-name>ขิม 1</instrument-name>
   </part>
-  <part id="P3" stack="khim" row="2">
+  <part id="P3" stack="khim" row="2" instrument="khim">
     <instrument-name>ขิม 2</instrument-name>
   </part>
 </ensemble>
@@ -6090,10 +6191,10 @@ Each `<part-data>` holds the music for one part. A part can omit a section. When
 Some instruments are notated across several rows. The `stack` and `row` attributes join parts into one visual instrument:
 
 ```xml
-<part id="P2" stack="khim" row="1">
+<part id="P2" stack="khim" row="1" instrument="khim">
   <instrument-name>ขิม 1</instrument-name>
 </part>
-<part id="P3" stack="khim" row="2">
+<part id="P3" stack="khim" row="2" instrument="khim">
   <instrument-name>ขิม 2</instrument-name>
 </part>
 ```
@@ -6102,12 +6203,18 @@ The two khim parts share a stack identifier. Row 1 appears above row 2. When row
 
 The arranger decides what each khim row represents. The file records the row order and identifies the instrument they belong to.
 
+## Naming the instrument for software
+
+`<instrument-name>` is printed for people to read. The optional `instrument` attribute gives editors and players a fixed name, so they can choose the right sound. Both rows of the ขิม carry `instrument="khim"` because they are one instrument.
+
+Pick the value from the [instrument list](/en/reference/instruments/).
+
 ## Instrument short name
 
 When a row has an `<instrument-short-name>`, the renderer uses it for the row label.
 
 ```xml
-<part id="P1">
+<part id="P1" instrument="ranat-ek">
   <instrument-name>ระนาดเอก</instrument-name>
   <instrument-short-name>รน.เอก</instrument-short-name>
 </part>
@@ -6142,7 +6249,7 @@ This tutorial file has three parts: ระนาดเอก, ขิม 1 (stack
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.0">
+<thai-score xmlns="https://thaimusicxml.anan.ovh/ns/1" version="1.1">
   <header>
     <title>ลาวดวงเดือน</title>
     <composer><text align="right">ทำนอง: พระเจ้าบรมวงศ์เธอ กรมหมื่นพิไชยมหินทโรดม</text></composer>
@@ -6157,15 +6264,15 @@ This tutorial file has three parts: ระนาดเอก, ขิม 1 (stack
     <section id="s2" name="ท่อน 2" />
   </structure>
   <ensemble>
-    <part id="P1">
+    <part id="P1" instrument="ranat-ek">
       <instrument-name>ระนาดเอก</instrument-name>
       <instrument-short-name>รน.เอก</instrument-short-name>
     </part>
-    <part id="P2" stack="khim" row="1">
+    <part id="P2" stack="khim" row="1" instrument="khim">
       <instrument-name>ขิม 1</instrument-name>
       <instrument-short-name>ขิม 1</instrument-short-name>
     </part>
-    <part id="P3" stack="khim" row="2">
+    <part id="P3" stack="khim" row="2" instrument="khim">
       <instrument-name>ขิม 2</instrument-name>
       <instrument-short-name>ขิม 2</instrument-short-name>
     </part>
@@ -6232,7 +6339,7 @@ This tutorial file has three parts: ระนาดเอก, ขิม 1 (stack
 Next, see [Lyrics and chords](/en/tutorial/8-lyrics/) for vocal parts, syllables, the counting rule, and chord symbols.
 
 :::note[Elements introduced]
-[`stack` attribute](/en/reference/elements/part/#attributes), [`row` attribute](/en/reference/elements/part/#attributes), [`<instrument-short-name>`](/en/reference/elements/instrument-short-name/)
+[`stack` attribute](/en/reference/elements/part/#attributes), [`row` attribute](/en/reference/elements/part/#attributes), [`instrument` attribute](/en/reference/elements/part/#instrument), [`<instrument-short-name>`](/en/reference/elements/instrument-short-name/)
 :::
 
 [Try it in the Playground](/en/playground/)

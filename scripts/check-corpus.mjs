@@ -23,6 +23,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { DOMParser } from "@xmldom/xmldom";
 import { NS, getVersionWarning, legacyEndingWarning } from "../renderer/src/parse.mjs";
+import { INSTRUMENTS } from "../renderer/src/instruments.mjs";
 
 const SCHEMA = "public/schema/thaimusicxml-1.x.rng";
 // Every frozen release (thaimusicxml-1.0.rng, ...). The rolling 1.x grammar must
@@ -40,6 +41,7 @@ const RECOMMENDED_TUNING = [
   "c-major",
   "bb-major",
 ];
+const RECOMMENDED_INSTRUMENTS = INSTRUMENTS.map((i) => i.id);
 
 const THAI_OCTAVE_MODIFIER = /[ํฺ]/;
 
@@ -277,6 +279,20 @@ function checkDirections(ctx, err, warn) {
     warn(
       `tuning reference "${tuning.getAttribute("reference")}" is outside the recommended list`,
     );
+}
+
+function checkInstruments(ctx, err, warn) {
+  for (const p of ctx.parts) {
+    if (!p.hasAttribute("instrument")) continue;
+    const value = p.getAttribute("instrument");
+    if (isText(typeOf(p)))
+      err(`part "${p.getAttribute("id")}" is a ${typeOf(p)} part and cannot carry instrument`);
+    else if (!RECOMMENDED_INSTRUMENTS.includes(value))
+      warn(`instrument "${value}" is outside the recommended list`);
+  }
+  for (const [name, members] of ctx.stacks)
+    if (new Set(members.map((m) => m.part.getAttribute("instrument") || null)).size > 1)
+      err(`stack "${name}" rows do not all carry the same instrument`);
 }
 
 function checkStacks(ctx, err) {
@@ -639,6 +655,7 @@ const RULES = [
   checkRepeatsHaveSections,
   checkPlays,
   checkDirections,
+  checkInstruments,
   checkStacks,
   checkLineRepeats,
   checkAlignedText,
