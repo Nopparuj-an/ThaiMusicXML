@@ -154,7 +154,8 @@ function aligned(node, fallback) {
 }
 
 const annotation = (node) => aligned(node, "left");
-const credit = (node) => aligned(node, "center");
+/** One entry for each person, since a credit repeats when several share it. */
+const credits = (header, name) => els(header, name).map((node) => aligned(node, "center")).filter(Boolean);
 
 /** A measure's children become beats of one or more slots each. */
 function notatedMeasure(measure) {
@@ -456,9 +457,9 @@ export function parseDocument(source, { warn = () => {} } = {}) {
     version,
     namespace: score.namespaceURI,
     title: text(el(header, "title")),
-    composer: credit(el(header, "composer")),
-    lyricist: credit(el(header, "lyricist")),
-    arranger: credit(el(header, "arranger")),
+    composer: credits(header, "composer"),
+    lyricist: credits(header, "lyricist"),
+    arranger: credits(header, "arranger"),
     tuning: el(header, "tuning")?.getAttribute("reference") ?? null,
     license: text(el(header, "license")),
     parts,

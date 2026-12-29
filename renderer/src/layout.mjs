@@ -236,10 +236,10 @@ export function layout(score, options = {}) {
   // Credits print exactly as written and the renderer prefixes nothing, so a
   // label like ผู้ประพันธ์ : is there only because the arranger typed it. The
   // align values do the positioning, which is what puts the composer on the
-  // right in the conventional layout. Bare text centers.
+  // right in the conventional layout. Bare text centers. Each person has a
+  // line of their own.
   pager.pending = s.annotationGap;
-  for (const value of [score.composer, score.lyricist, score.arranger]) {
-    if (!value) continue;
+  for (const value of [...score.composer, ...score.lyricist, ...score.arranger]) {
     annotationRow(value, { size: s.creditSize, role: "credit" });
   }
 

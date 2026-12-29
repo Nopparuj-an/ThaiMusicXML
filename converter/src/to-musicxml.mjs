@@ -653,9 +653,9 @@ export function toMusicXml(doc, options = {}) {
 
   const work = doc.title ? `<work><work-title>${escapeXml(doc.title)}</work-title></work>` : "";
   const creators = [
-    ["composer", creditText(doc.composer)],
-    ["lyricist", creditText(doc.lyricist)],
-    ["arranger", creditText(doc.arranger)],
+    ["composer", creditText(doc.composer[0])],
+    ["lyricist", creditText(doc.lyricist[0])],
+    ["arranger", creditText(doc.arranger[0])],
   ]
     .filter(([, text]) => text)
     .map(([type, text]) => `<creator type="${type}">${escapeXml(text)}</creator>`)

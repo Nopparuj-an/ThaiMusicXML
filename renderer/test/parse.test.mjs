@@ -283,7 +283,7 @@ test("a bare annotation goes left and a bare credit centers, since where each on
   const { structure, composer } = parse(doc);
 
   assert.deepEqual(structure[0], { kind: "annotation", left: "สองชั้น", center: null, right: null });
-  assert.deepEqual(composer, { left: null, center: "ครูมีแขก", right: null });
+  assert.deepEqual(composer, [{ left: null, center: "ครูมีแขก", right: null }]);
 });
 
 test("a direction carries chan and bpm out of the sequence, each null where its element is absent", () => {

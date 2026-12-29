@@ -1363,3 +1363,27 @@ test("showHeaderExtras is off by default, and prints tuning, bpm, and license bu
   assert.ok(extra?.includes("CC BY-SA 4.0"), "license shows when on");
   assert.ok(!extra?.includes("ปรบไก่"), "nathap never shows: its Rendering section forbids it outright");
 });
+
+test("every person sharing a credit prints on a line of their own", () => {
+  const doc = `<?xml version="1.0" encoding="UTF-8"?>
+<thai-score xmlns="${NS}" version="1.0">
+  <header>
+    <title>ทดสอบ</title>
+    <composer><text align="right">ครู ก</text></composer>
+    <composer><text align="right">ครู ข</text></composer>
+    <arranger><text align="right">ครู ค</text></arranger>
+    <arranger><text align="right">ครู ง</text></arranger>
+  </header>
+  <structure><section id="s1" name="s1"/></structure>
+  <ensemble><part id="P1"/></ensemble>
+  <part-data part="P1">
+    <section-ref section="s1">
+      <line number="1"><measure number="1"><note pitch="ด"/></measure></line>
+    </section-ref>
+  </part-data>
+</thai-score>`;
+  const credits = byRole(layout(parse(doc)).pages[0], "credit-right");
+  assert.deepEqual(credits.map(({ text }) => text), ["ครู ก", "ครู ข", "ครู ค", "ครู ง"]);
+  const rows = credits.map(({ y }) => y);
+  assert.ok(rows.every((y, i) => i === 0 || y > rows[i - 1]), "each sits below the last");
+});
