@@ -45,7 +45,7 @@ function padVariation(variation, baseLines, partType) {
   return {
     ...variation,
     lines: variation.lines.map((line) => {
-      const base = baseLines.find((original) => original.number === line.number);
+      const base = baseLines.find((original) => original?.number === line.number);
       const changes = new Map(line.measures.map((measure) => [measure.number, measure]));
       return {
         ...line,

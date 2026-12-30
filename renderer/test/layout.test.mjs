@@ -61,6 +61,22 @@ test("an exit cue sits to the right of its line and a sparse variation keeps its
   assert.ok(replacement.every((note) => note.text === "-" && note.x > notes[3].x - 25));
 });
 
+test("a part with a variation can leave out one of its lines", () => {
+  const source = readFileSync(new URL("../../public/corpus/valid/variation-and-exit.txml", import.meta.url), "utf8");
+  const score = parse(source);
+  const symbols = (value) => layout(value).pages.flatMap((page) => page.elements).filter((element) => element.role === "symbol");
+  const { lines, endings } = score.music.P1.A;
+  endings[0].lines[0].number = 2;
+  endings[0].lines[0].measures[0].number = 1;
+  const whole = symbols(score).length;
+  const hidden = lines[0].measures.flatMap((measure) => measure.beats.flatMap((beat) => beat.slots)).length;
+  lines[0] = undefined;
+  // Another part has to play the line, since a line needs at least one row.
+  score.music.P2.A = { ...score.music.P2.B, lines: [score.music.P2.B.lines[0], undefined] };
+  const added = score.music.P2.B.lines[0].measures[0].beats.length;
+  assert.equal(symbols(score).length, whole - hidden + added);
+});
+
 test("a measure of four plain beats divides into four", () => {
   assert.deepEqual(shares([[1, 1, 1, 1]]), [1, 1, 1, 1]);
 });
