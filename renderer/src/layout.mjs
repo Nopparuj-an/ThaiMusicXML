@@ -23,6 +23,7 @@
 // Output is a flat list of primitives, which makes the whole layout a value
 // that can be compared against a stored copy.
 
+import { variationBlocks } from "./variation-blocks.mjs";
 import { defaults } from "./settings.mjs";
 import { textWidth, wrapText } from "./text.mjs";
 import { createPager } from "./pager.mjs";
@@ -481,20 +482,18 @@ export function layout(score, options = {}) {
 
     // Combine variation rows only when their runs and original lines match.
     // Keep each variation's own line indices for marker positioning.
-    const panels = new Map();
-    for (const part of parts) {
-      const music = score.music[part.id][section.id];
-      for (const ending of music.endings) {
-        const key = JSON.stringify([ending.pass, ending.lines.map((line) => line.number)]);
-        if (!panels.has(key)) panels.set(key, []);
-        const groups = panels.get(key);
-        let entries = groups.find((group) => !group.some((entry) => entry.part.id === part.id));
-        if (!entries) groups.push(entries = []);
-        entries.push({ part, ending: padVariation(ending, music.lines, part.type) });
-      }
-    }
+    const partOf = new Map(parts.map((part) => [part.id, part]));
+    const blocks = variationBlocks(parts.map(({ id }) => ({
+      part: id,
+      variations: score.music[id][section.id].endings.map((ending) => ({
+        passes: ending.pass, lines: ending.lines.map((line) => line.number),
+      })),
+    }))).map((block) => block.map(({ part: id, variation }) => {
+      const part = partOf.get(id), music = score.music[id][section.id];
+      return { part, ending: padVariation(music.endings[variation], music.lines, part.type) };
+    }));
     let endingIndex = 0;
-    for (const entries of Array.from(panels.values()).flat()) {
+    for (const entries of blocks) {
       if (entries[0].ending.lines.length === 0) continue;
 
       pager.pending = endingIndex++ === 0 ? gap.section : gap.line;

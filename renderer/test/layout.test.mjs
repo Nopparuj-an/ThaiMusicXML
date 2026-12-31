@@ -9,6 +9,7 @@
 // about which column each symbol lands on, so the tests stay statements about
 // where the music falls rather than about page geometry.
 
+import { variationBlocks } from "../src/variation-blocks.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -717,6 +718,20 @@ test("two parts sharing the same ending print its heading once and rule one comb
     defaults.rowHeight,
     "both parts' ending rows sit one rowHeight apart on a single combined grid",
   );
+});
+
+test("variation blocks follow the order each part writes, not which part comes first", () => {
+  const block = (pass, line) => ({ passes: [pass], lines: [line] });
+  const order = (...rows) => variationBlocks(rows.map((variations, i) => ({ part: `P${i + 1}`, variations })))
+    .map((entries) => entries.map(({ part, variation }) => `${part}.${variation}`).join(" "));
+  // P1 varies only the last line. P2 puts the first line before it.
+  assert.deepEqual(order([block(2, 4)], [block(2, 1), block(2, 4)]), ["P2.0", "P1.0 P2.1"]);
+  assert.deepEqual(order([block(2, 4)], [block(2, 4), block(2, 1)]), ["P1.0 P2.0", "P2.1"]);
+  // Without a shared part, or where parts disagree, the first part to write a block decides.
+  assert.deepEqual(order([block(2, 4)], [block(2, 1)]), ["P1.0", "P2.0"]);
+  assert.deepEqual(order([block(2, 4), block(2, 1)], [block(2, 1), block(2, 4)]), ["P1.0 P2.1", "P1.1 P2.0"]);
+  // One part may vary different measures of the same line on the same run.
+  assert.deepEqual(order([block(2, 1), block(2, 1)], [block(2, 1)]), ["P1.0 P2.0", "P1.1"]);
 });
 
 // Bow and parenthesis spans.

@@ -234,7 +234,7 @@ Leaving it to the arranger is the only workable answer here. กลับต้�
 
 ## Variant endings
 
-Place the arranger’s annotation above the replacement rows below the section. A replacement row keeps the same measure positions as the original line. Inherited cells stay blank, and written rests print as usual. Parts sharing the same run selector and source lines can share a block. Keep distinct instructions legible when variations differ across parts.
+Place the arranger’s annotation above the replacement rows below the section. A replacement row keeps the same measure positions as the original line. Inherited cells stay blank, and written rests print as usual. Parts sharing the same run selector and source lines can share a block. Order the blocks so that each part’s variations appear in the order it writes them. Where parts have no shared order, or disagree, follow the first part that writes each block. Keep distinct instructions legible when variations differ across parts.
 
 ## Early-exit cues
 
